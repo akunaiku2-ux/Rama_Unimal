@@ -238,7 +238,13 @@ fn main() {
             }
         }
         Err(err) => {
-            eprintln!("inspeksi gagal: {}", ctx.san.clean(&err.to_string()));
+            let message = ctx.san.clean(&err.to_string());
+            eprintln!("inspeksi gagal: {message}");
+            let _ = write_report(
+                &ctx,
+                "99-galat",
+                &format!("Galat inspeksi mode={mode}: {message}\n"),
+            );
             std::process::exit(1);
         }
     }
