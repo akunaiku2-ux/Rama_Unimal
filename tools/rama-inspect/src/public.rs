@@ -153,6 +153,8 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
         "/view/creators/",
     ];
     let mut detail_urls: Vec<String> = Vec::new();
+    let mut browse_candidates: Vec<String> = Vec::new();
+    let mut script_srcs: Vec<String> = Vec::new();
 
     for path in paths {
         let url = format!("{}{}", ctx.base, path);
@@ -175,6 +177,22 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     response.body.contains("Please select"),
                     response.body.contains(&format!("{pat}/20")),
                 ));
+                for candidate in cgi_urls_in_page(&response.body, 8) {
+                    if !browse_candidates.contains(&candidate) {
+                        browse_candidates.push(candidate);
+                    }
+                }
+                for src in links(&doc, "script[src]", 8)? {
+                    let clean = src
+                        .href
+                        .split(['?', '#'])
+                        .next()
+                        .unwrap_or_default()
+                        .to_string();
+                    if !clean.is_empty() && !script_srcs.contains(&clean) {
+                        script_srcs.push(clean);
+                    }
+                }
                 // Sub-halaman nyata: segmen tambahan setelah pola path
                 // (mis. /view/year/2027.html); tautan nav ke diri sendiri
                 // (akhiran "/") dikesampingkan.
@@ -198,6 +216,69 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                 }
             }
             Err(err) => report.push_str(&format!("\n## `{path}`\n\n- Gagal: {err}\n")),
+        }
+    }
+
+    // Daftar pada cangkang index year/divisions/subjects tampak dimuat JS;
+    // halaman detail tahun pola baku EPrints tetap dicoba langsung.
+    report.push_str("\n## Detail tahun (pola baku `/view/year/<tahun>.html`)\n");
+    for year in ["2026", "2025"] {
+        let url = format!("{}/view/year/{year}.html", ctx.base);
+        let Ok(response) = get_ok(client, &url) else {
+            continue;
+        };
+        let doc = Html::parse_document(&response.body);
+        let items = count_item_links(&doc);
+        let has_offset = response.body.contains("search_offset");
+        let cap_context = context_around(&response.body, "2000", 90);
+        report.push_str(&format!(
+            "\n### {}\n\n- Status: {} · Judul dokumen: {}\n- Panjang badan: {}\n- Jumlah tautan item: {items}\n- Mengandung `search_offset`: {has_offset}\n- Konteks pola \"2000\": {}\n",
+            response.url,
+            response.status,
+            page_title(&doc),
+            response.body.len(),
+            cap_context
+                .map(|c| format!("`{c}`"))
+                .unwrap_or_else(|| "tidak ditemukan".to_string()),
+        ));
+    }
+
+    report.push_str("\n## Skrip pada cangkang index\n\n");
+    if script_srcs.is_empty() {
+        report.push_str("- tidak ada `<script src>` terdeteksi\n");
+    }
+    for src in &script_srcs {
+        report.push_str(&format!("- `{src}`\n"));
+    }
+
+    report.push_str("\n## Kandidat endpoint browse (dari skrip cangkang)\n");
+    for candidate in browse_candidates.iter().take(3) {
+        let full = absolutize(&ctx.base, candidate);
+        match get_ok(client, &full) {
+            Ok(response) => {
+                let shape = if response.is_json() {
+                    match serde_json::from_str::<serde_json::Value>(&response.body) {
+                        Ok(value) => format!("JSON:\n```\n{}\n```", json_shape(&value, 2, 10)),
+                        Err(_) => "bukan JSON valid".to_string(),
+                    }
+                } else if response.is_html() {
+                    let sub = Html::parse_document(&response.body);
+                    format!("HTML · judul: {}", page_title(&sub))
+                } else {
+                    format!(
+                        "konten lain ({})",
+                        response.content_type.as_deref().unwrap_or("-")
+                    )
+                };
+                report.push_str(&format!(
+                    "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Panjang: {}\n- {}\n",
+                    response.status,
+                    response.url,
+                    response.body.len(),
+                    shape
+                ));
+            }
+            Err(err) => report.push_str(&format!("\n### `{candidate}`\n\n- Gagal: {err}\n")),
         }
     }
 
