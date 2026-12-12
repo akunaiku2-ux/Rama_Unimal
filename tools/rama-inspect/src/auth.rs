@@ -59,6 +59,9 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
     }
 
     let mut client = InspectClient::new(MethodPolicy::LoginOnly, &ua(ctx), ctx.budget)?;
+    // Server menjaga /cgi/users/* dengan HTTP Basic (bukti: 98-diag-login.md,
+    // WWW-Authenticate Basic realm="RAMA Universitas Malikussaleh").
+    client.set_basic_auth(user.clone(), pass.clone());
     let mut summary = RunSummary::default();
 
     // 1. Halaman login (anonim) untuk mengetahui bentuk form.

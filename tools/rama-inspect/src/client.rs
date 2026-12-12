@@ -66,6 +66,9 @@ pub struct InspectClient {
     budget: usize,
     used: usize,
     validators: HashMap<String, (Option<String>, Option<String>)>,
+    /// Kredensial HTTP Basic — hanya untuk mode auth; dilampirkan sebagai
+    /// header permintaan dan tidak pernah dicetak maupun disimpan di laporan.
+    basic: Option<(String, String)>,
 }
 
 impl InspectClient {
@@ -90,7 +93,14 @@ impl InspectClient {
             budget,
             used: 0,
             validators: HashMap::new(),
+            basic: None,
         })
+    }
+
+    /// Lampirkan autentikasi HTTP Basic pada semua permintaan klien ini
+    /// (server menjaga `/cgi/users/*` dengan tantangan Basic).
+    pub fn set_basic_auth(&mut self, user: String, pass: String) {
+        self.basic = Some((user, pass));
     }
 
     /// Allowlist metode — diuji unit di bawah.
@@ -166,6 +176,9 @@ impl InspectClient {
         let mut attempt = 0u32;
         loop {
             let mut req = client.request(method.clone(), url);
+            if let Some((user, pass)) = &self.basic {
+                req = req.basic_auth(user, Some(pass));
+            }
             if conditional {
                 if let Some((etag, last_mod)) = self.validators.get(url) {
                     if let Some(etag) = etag {
@@ -244,12 +257,14 @@ impl InspectClient {
         }
         self.wait_turn()?;
         let encoded = form_encode(fields);
-        let resp = self
+        let mut builder = self
             .follow
             .post(url)
-            .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
-            .body(encoded)
-            .send()?;
+            .header(CONTENT_TYPE, "application/x-www-form-urlencoded");
+        if let Some((user, pass)) = &self.basic {
+            builder = builder.basic_auth(user, Some(pass));
+        }
+        let resp = builder.body(encoded).send()?;
         let status = resp.status().as_u16();
         let content_type = header_str(&resp, CONTENT_TYPE);
         let location = header_str(&resp, LOCATION);
