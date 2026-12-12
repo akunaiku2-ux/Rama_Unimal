@@ -69,7 +69,8 @@ mod tests {
     }
 
     fn fast_client() -> RamaClient {
-        let mut cfg = ClientConfig::new("RamaUnimalMobile/0.1.0 (https://example.test; klien tidak resmi)");
+        let mut cfg =
+            ClientConfig::new("RamaUnimalMobile/0.1.0 (https://example.test; klien tidak resmi)");
         cfg.min_interval = std::time::Duration::from_millis(5);
         RamaClient::new(rama_http::MethodPolicy::ReadOnly, cfg).unwrap()
     }
@@ -156,7 +157,9 @@ mod tests {
                 "HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
             )
             .await;
-            let lain = verify(&fast_client(), &format!("{basis_500}/x")).await.unwrap();
+            let lain = verify(&fast_client(), &format!("{basis_500}/x"))
+                .await
+                .unwrap();
             assert_eq!(lain, AuthOutcome::Other(500));
         });
     }

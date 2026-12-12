@@ -108,12 +108,7 @@ mod tests {
         // "User Workarea" duplikat dibuang; "By Years" bukan URL dashboard
         assert_eq!(
             labels,
-            vec![
-                "User Workarea",
-                "Profile",
-                "Saved searches",
-                "Logout"
-            ]
+            vec!["User Workarea", "Profile", "Saved searches", "Logout"]
         );
         assert!(links[1].href.contains("screen=User%3A%3AView"));
 
