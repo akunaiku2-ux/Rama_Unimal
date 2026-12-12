@@ -183,7 +183,12 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     }
                 }
                 for src in links(&doc, "script[src]", 8)? {
-                    let clean = src.href.split(['?', '#']).next().unwrap_or_default().to_string();
+                    let clean = src
+                        .href
+                        .split(['?', '#'])
+                        .next()
+                        .unwrap_or_default()
+                        .to_string();
                     if !clean.is_empty() && !script_srcs.contains(&clean) {
                         script_srcs.push(clean);
                     }
@@ -260,7 +265,10 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     let sub = Html::parse_document(&response.body);
                     format!("HTML · judul: {}", page_title(&sub))
                 } else {
-                    format!("konten lain ({})", response.content_type.as_deref().unwrap_or("-"))
+                    format!(
+                        "konten lain ({})",
+                        response.content_type.as_deref().unwrap_or("-")
+                    )
                 };
                 report.push_str(&format!(
                     "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Panjang: {}\n- {}\n",
