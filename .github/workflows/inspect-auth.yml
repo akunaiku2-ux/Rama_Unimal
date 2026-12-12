@@ -52,21 +52,38 @@ jobs:
           RAMA_TEST_USER: ${{ secrets.RAMA_TEST_USER }}
           RAMA_TEST_PASS: ${{ secrets.RAMA_TEST_PASS }}
         run: |
-          cargo run --locked -p rama-inspect -- auth \
+          if cargo run --locked -p rama-inspect -- auth \
             --out out/inspect-auth \
             --base-url "https://rama.unimal.ac.id" \
             --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
             --app-version "0.1.0" \
             --stamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --run-id "${{ github.run_id }}" \
-            --budget 60
+            --budget 60 2>&1 | tee /tmp/rama-auth.log; then
+            :
+          else
+            status=${PIPESTATUS[0]}
+            if [ -f out/inspect-auth/99-galat.md ]; then
+              echo "::error title=Galat inspeksi auth::$(tr '\n' ';' < out/inspect-auth/99-galat.md)"
+            else
+              echo "::error title=Galat inspeksi auth (tanpa 99-galat.md)::$(tail -c 1200 /tmp/rama-auth.log | tr '\n' ';')"
+            fi
+            exit "$status"
+          fi
 
       - name: Gerbang PII (gagal = laporan tidak keluar)
         id: gate
         if: always()
         env:
           RAMA_TEST_USER: ${{ secrets.RAMA_TEST_USER }}
-        run: python3 scripts/leak-scan/pii_scan.py out/inspect-auth
+        run: |
+          set -o pipefail
+          if python3 scripts/leak-scan/pii_scan.py out/inspect-auth | tee /tmp/rama-gate.log; then
+            :
+          else
+            echo "::error title=Gerbang PII gagal::$(tr '\n' ';' < /tmp/rama-gate.log)"
+            exit 1
+          fi
 
       - name: Ringkasan ke halaman run
         if: always()
