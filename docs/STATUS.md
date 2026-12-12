@@ -10,7 +10,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | --- | --- | --- |
 | F0 — bootstrap repo + CI | **LULUS** | Bukti di bawah |
 | F1 — inspeksi RAMA (read-only) | **selesai** | Laporan publik run **48935103833** (42/60) + autentikasi run **48947693442** (7/60) → `docs/rea/rama/` (00–10 + ringkasan), lolos gerbang PII di CI & lokal |
-| F2 — UI aplikasi (statis/mock) | berjalan | Cakupan dikonfirmasi pemilih (D-016): 4 tab + detail + pencarian + pengaturan, fixture dummy, tanpa dependensi baru |
+| F2 — UI aplikasi (statis/mock) | **LULUS** | Cakupan pemilih (D-016): 4 tab + detail + pencarian + pengaturan; fixture dummy; tanpa dependensi baru. [HASIL-CI] run **49006424030** (head `7a26d24`): 5/5 job hijau — compile, 18 uji unit JVM, lint, assembleDebug, verifikasi APK |
 
 ## Bukti gerbang F0 [HASIL-CI]
 
