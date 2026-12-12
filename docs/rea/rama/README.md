@@ -18,5 +18,8 @@ Aturan untuk setiap berkas di sini:
 4. Metode: lewat workflow manual `inspect-public.yml` / `inspect-auth.yml`,
    bukan dari mesin agen (lingkungan agen tidak dapat mencapai server).
 
-Fase F0 selesai (lihat tag `gate-f0`); laporan F1 menyusul setelah
-workflow manual dijalankan dan lolos gerbang PII.
+Fase F0 selesai (tag `gate-f0`). **Laporan inspeksi publik F1 sudah ada**
+di direktori ini — dihasilkan run CI **48935103833** (2026-12-12, 42/60
+permintaan, lolos gerbang PII di CI dan verifikasi ulang lokal). Sisi
+autentikasi menyusul setelah secret owner terpasang (STATUS.md —
+pertanyaan terbuka #5).
