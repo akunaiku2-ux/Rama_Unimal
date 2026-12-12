@@ -1,0 +1,80 @@
+# Arsitektur CI
+
+Semua pekerjaan build dan pengujian berjalan di GitHub Actions pada runner
+`ubuntu-latest`. Tidak ada server build lain.
+
+## Prinsip
+
+| Prinsip | Penerapan |
+| --- | --- |
+| Izin minimum | setiap workflow menetapkan `permissions:`; bawaan `contents: read` |
+| Action pihak ketiga di-pin | semua `uses:` memakai commit SHA penuh beserta komentar versi |
+| Tanpa eksekusi kode fork yang memakai secret | tidak ada `pull_request_target` atau `workflow_run` |
+| Tanpa kredensial di checkout | `persist-credentials: false` kecuali pada job yang memang mendorong ref |
+| Batas waktu dan konkurensi | `timeout-minutes` per job; `concurrency` dengan `cancel-in-progress` |
+| Tanpa `curl \| sh` | paket SDK dipasang lewat `sdkmanager`; alat Rust dipasang lewat `cargo install --locked` dari crates.io (checksum diverifikasi indeks crates.io) |
+| Bukti yang dapat diaudit | laporan tiap run: `ci-report.md`, anotasi, dan git notes |
+
+## `ci.yml`
+
+Dijalankan pada `push` ke `main`, `dev`, `agent/**`, `arena/**`, pada
+`pull_request` ke `main`, dan secara manual.
+
+```text
+rust-check ──────┐
+                 ├─► android-debug ─► apk-verify ─┐
+rust-supply ─────┘                                 ├─► report (ci-report + outbox)
+                                                   │
+```
+
+| Job | Isi |
+| --- | --- |
+| `rust / fmt + clippy + test` | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, serta artefak `rust-dependency-tree` sebagai bukti versi yang ter-resolve |
+| `rust / supply-chain (deny + audit)` | `cargo-deny` (lisensi, advisory, sumber) dan `cargo-audit` (basis data RustSec) |
+| `android / APK debug` | `cargo ndk` untuk `arm64-v8a` dan `armeabi-v7a`, pembangkitan binding Kotlin UniFFI, `assembleDebug`, `lintDebug`, `testDebugUnitTest`; artefak `apk-debug` |
+| `apk / verifikasi` | ABI yang diizinkan, `zipalign -c -P 16`, `apksigner verify`, ukuran, pemindaian konten terlarang |
+| `report / ci-report + outbox` | laporan status job/langkah, ekor log langkah yang gagal (diredaksi), dan penyimpanan keluaran ke git notes |
+
+`Cargo.lock` dihasilkan CI bila belum ada dan disalurkan lewat outbox untuk
+di-commit. Setelah ada, semua build memakai `--locked`.
+
+## Kanal umpan balik: git notes
+
+Lingkungan agen tidak dapat mengunduh artefak atau log Actions. Karena itu job
+`report` menyimpan keluarannya sebagai git notes:
+
+- Ref: `refs/notes/ci-out/<run_id>`.
+- Catatan yang menempel pada commit run memuat indeks `sha  jalur-berkas`.
+- Setiap berkas lain disimpan sebagai catatan pada SHA blob-nya sendiri.
+
+Pemakaian dari klon repo:
+
+```bash
+git fetch origin refs/notes/ci-out/<run_id>:refs/notes/ci-out/<run_id>
+git notes --ref=ci-out/<run_id> show <commit-run>        # indeks
+git notes --ref=ci-out/<run_id> show <sha-pada-indeks>   # isi berkas
+```
+
+Hanya teks yang sudah diredaksi yang disimpan; APK tidak disalurkan lewat kanal
+ini. Ref yang sudah dikonsumsi dapat dihapus dengan
+`git push origin --delete refs/notes/ci-out/<run_id>`.
+
+## Problem matcher
+
+`.github/problem-matchers/rust.json` dan `kotlin.json` mengubah baris galat
+`rustc` dan `kotlinc` menjadi anotasi check run, sehingga galat kompilasi dapat
+dibaca langsung lewat API GitHub tanpa mengunduh log.
+
+## Workflow lain
+
+| Workflow | Pemicu | Fungsi |
+| --- | --- | --- |
+| `inspect-public.yml` | manual; serta `push` ke cabang agen yang mengubah alat inspeksi | Inspeksi RAMA bersifat baca-saja pada jalur yang diizinkan `robots.txt` |
+| `inspect-auth.yml` | manual, environment `rama-inspect` | Inspeksi terautentikasi baca-saja (perlu secret dan persetujuan pemilik) |
+| `leak-scan.yml` | manual, environment `rama-inspect` | Memindai repo, riwayat git, APK, dan log terhadap nilai kredensial uji |
+| `smoke-public.yml` | manual | Uji asap ringan |
+| `nightly.yml` | jadwal | Laporan ketergantungan usang (tidak menyentuh RAMA) |
+| `release.yml` | tag `v*` | Build release, tanda tangan, checksum, GitHub Release |
+
+Workflow berpemicu `workflow_dispatch` hanya dapat dijalankan setelah berkasnya
+ada di cabang `main` (aturan GitHub).

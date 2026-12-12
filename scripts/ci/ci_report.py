@@ -56,11 +56,26 @@ def gh_text(endpoint: str) -> str:
 def job_log(repo: str, run_id: str, job: dict, diagnostics: list[str]) -> str:
     """Log lengkap satu job: lewat API, lalu lewat `gh run view` sebagai cadangan."""
     endpoint = f"repos/{repo}/actions/jobs/{job['id']}/logs"
-    proc = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True)
+    proc = subprocess.run(
+        ["gh", "api", endpoint, "--allow-escape-sequences"],
+        capture_output=True,
+        text=True,
+    )
     if proc.returncode == 0 and proc.stdout.strip():
         return proc.stdout
     fallback = subprocess.run(
-        ["gh", "run", "view", run_id, "--repo", repo, "--job", str(job["id"]), "--log"],
+        [
+            "gh",
+            "run",
+            "view",
+            run_id,
+            "--repo",
+            repo,
+            "--job",
+            str(job["id"]),
+            "--log",
+            "--allow-escape-sequences",
+        ],
         capture_output=True,
         text=True,
     )
@@ -86,7 +101,8 @@ def dump_logs(
     for job in jobs:
         slug = re.sub(r"[^A-Za-z0-9.-]+", "_", job.get("name", "job"))[:80]
         log = redact(job_log(repo, run_id, job, diagnostics))
-        (logs_dir / f"{slug}.log").write_text(log, encoding="utf-8")
+        if log.strip():
+            (logs_dir / f"{slug}.log").write_text(log, encoding="utf-8")
 
 
 def main() -> int:
