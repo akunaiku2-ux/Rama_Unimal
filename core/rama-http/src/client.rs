@@ -194,7 +194,9 @@ impl RamaClient {
         self.send(Method::HEAD, url, false, false).await
     }
 
-    async fn send(
+    /// Kiriman generik; kebijakan metode ditegakkan sebelum jaringan.
+    /// Publik agar pengujian integrasi dapat memverifikasi penolakan.
+    pub async fn send(
         &self,
         method: Method,
         url: &str,
