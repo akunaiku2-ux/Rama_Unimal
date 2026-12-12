@@ -37,33 +37,36 @@ ERROR_HINT = re.compile(
 )
 
 
-def gh_json(endpoint: str) -> dict:
-    out = subprocess.run(
-        ["gh", "api", endpoint], check=False, capture_output=True, text=True
+def _run(cmd: list[str]) -> subprocess.CompletedProcess:
+    """Jalankan perintah tanpa membiarkan byte tak-valid menghancurkan laporan."""
+    return subprocess.run(
+        cmd, check=False, capture_output=True, encoding="utf-8", errors="replace"
     )
-    if out.returncode != 0:
+
+
+def gh_json(endpoint: str) -> dict:
+    out = _run(["gh", "api", endpoint])
+    if out.returncode != 0 or not out.stdout.strip():
         return {}
-    return json.loads(out.stdout) if out.stdout else {}
+    try:
+        data = json.loads(out.stdout)
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def gh_text(endpoint: str) -> str:
-    out = subprocess.run(
-        ["gh", "api", endpoint], check=False, capture_output=True, text=True
-    )
+    out = _run(["gh", "api", endpoint])
     return out.stdout if out.returncode == 0 else ""
 
 
 def job_log(repo: str, run_id: str, job: dict, diagnostics: list[str]) -> str:
     """Log lengkap satu job: lewat API, lalu lewat `gh run view` sebagai cadangan."""
     endpoint = f"repos/{repo}/actions/jobs/{job['id']}/logs"
-    proc = subprocess.run(
-        ["gh", "api", endpoint, "--allow-escape-sequences"],
-        capture_output=True,
-        text=True,
-    )
+    proc = _run(["gh", "api", endpoint, "--allow-escape-sequences"])
     if proc.returncode == 0 and proc.stdout.strip():
         return proc.stdout
-    fallback = subprocess.run(
+    fallback = _run(
         [
             "gh",
             "run",
@@ -75,9 +78,7 @@ def job_log(repo: str, run_id: str, job: dict, diagnostics: list[str]) -> str:
             str(job["id"]),
             "--log",
             "--allow-escape-sequences",
-        ],
-        capture_output=True,
-        text=True,
+        ]
     )
     diagnostics.append(
         f"{job.get('name')}: api rc={proc.returncode} bytes={len(proc.stdout)}; "
@@ -140,6 +141,30 @@ def main() -> int:
             continue
         failed_any = True
         lines += ["", f"## {job.get('name', '?')}", ""]
+        try:
+            _job_section(repo, job, lines)
+        except Exception as exc:  # laporan parsial lebih baik daripada kegagalan total
+            lines += ["", f"(galat menyusun bagian ini: {type(exc).__name__})", ""]
+    if not failed_any:
+        lines += ["", "Semua job berhasil.", ""]
+
+    if args.logs_dir:
+        try:
+            dump_logs(repo, run_id, jobs, Path(args.logs_dir), diagnostics)
+            (Path(args.logs_dir) / "_diagnostics.txt").write_text("\n".join(diagnostics))
+        except Exception as exc:
+            diagnostics.append(f"dump_logs gagal: {type(exc).__name__}: {exc}")
+
+    report = "\n".join(lines) + "\n"
+    sys.stdout.write(report)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as handle:
+            handle.write(report)
+    return 0
+
+
+def _job_section(repo: str, job: dict, lines: list[str]) -> None:
         for step in job.get("steps", []):
             conclusion = step.get("conclusion") or step.get("status") or "?"
             mark = "x" if conclusion == "failure" else " "
@@ -158,18 +183,6 @@ def main() -> int:
             lines += ["", f"Ekor log (maks. {TAIL_LINES} baris, diredaksi):", "", "```text"]
             lines += [line[:400] for line in tail]
             lines += ["```"]
-
-    if args.logs_dir:
-        dump_logs(repo, run_id, jobs, Path(args.logs_dir), diagnostics)
-        (Path(args.logs_dir) / "_diagnostics.txt").write_text("\n".join(diagnostics))
-
-    report = "\n".join(lines) + "\n"
-    sys.stdout.write(report)
-    summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary:
-        with open(summary, "a", encoding="utf-8") as handle:
-            handle.write(report)
-    return 0
 
 
 if __name__ == "__main__":

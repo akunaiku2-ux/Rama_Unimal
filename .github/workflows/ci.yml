@@ -60,10 +60,12 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        # --message-format short membuat galat muncul sebagai anotasi
+        # (problem matcher rust.json mengenali pola file:baris:kolom: error:).
+        run: cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings
 
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --message-format short
 
       - name: Dependency tree (bukti versi yang ter-resolve)
         run: cargo tree --workspace --locked -e normal,build --depth 1 > dependency-tree.txt
@@ -302,7 +304,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -rf outbox/artifacts/apk-debug
-          python3 scripts/ci/ci_report.py --logs-dir outbox/logs > outbox/ci-report.md
+          python3 -u scripts/ci/ci_report.py --logs-dir outbox/logs > outbox/ci-report.md
           cat outbox/ci-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Simpan outbox sebagai git notes
