@@ -185,6 +185,9 @@ jobs:
           fi
           gradle --console=plain $EXTRA_ARGS :app:assembleDebug
           gradle --console=plain lintDebug testDebugUnitTest
+          mkdir -p android-test-results
+          gradle --console=plain :app:dependencies --configuration debugRuntimeClasspath \
+            > android-test-results/gradle-runtime-classpath.txt || true
 
       - name: Salin APK dengan nama bermakna
         env:
@@ -214,6 +217,7 @@ jobs:
             android/**/build/test-results/**
             android/**/build/reports/lint-results-debug.xml
             android/**/build/reports/lint-results-debug.txt
+            android-test-results/gradle-runtime-classpath.txt
           retention-days: 14
           if-no-files-found: ignore
 

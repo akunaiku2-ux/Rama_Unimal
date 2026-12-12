@@ -51,7 +51,44 @@ def forbidden_values() -> list[bytes]:
     return [line.strip().encode("utf-8") for line in raw.splitlines() if line.strip()]
 
 
-def scan_entries(apk: zipfile.ZipFile, secrets: list[bytes]) -> dict[str, str]:
+def dex_referrers(dex: bytes, pattern: re.Pattern[bytes], build_tools: Path, limit: int = 3) -> str:
+    """Menyebut kelas di dalam dex yang merujuk pola terlarang (lewat dexdump)."""
+    dexdump = build_tools / "dexdump"
+    if not dexdump.is_file():
+        return ""
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(suffix=".dex", delete=False) as handle:
+        handle.write(dex)
+        tmp = handle.name
+    try:
+        proc = subprocess.run(
+            [str(dexdump), "-d", tmp], capture_output=True, text=True, errors="replace"
+        )
+    finally:
+        os.unlink(tmp)
+    if proc.returncode != 0:
+        return ""
+    try:
+        text_pattern = re.compile(pattern.pattern.decode("ascii"))
+    except UnicodeDecodeError:
+        return ""
+    current = ""
+    found: list[str] = []
+    for line in proc.stdout.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("Class descriptor"):
+            current = stripped.split("'")[1] if "'" in stripped else stripped
+        elif current and text_pattern.search(line) and current not in found:
+            found.append(current)
+            if len(found) >= limit:
+                break
+    return "; ".join(found)
+
+
+def scan_entries(
+    apk: zipfile.ZipFile, secrets: list[bytes], build_tools: Path
+) -> dict[str, str]:
     findings: dict[str, str] = {}
     for info in apk.infolist():
         if info.is_dir():
@@ -60,7 +97,12 @@ def scan_entries(apk: zipfile.ZipFile, secrets: list[bytes]) -> dict[str, str]:
         data = apk.read(info)
         for label, pattern in FORBIDDEN_PATTERNS.items():
             if pattern.search(data):
-                findings.setdefault(label, f"ditemukan di {name}")
+                detail = f"ditemukan di {name}"
+                if name.endswith(".dex"):
+                    referrers = dex_referrers(data, pattern, build_tools)
+                    if referrers:
+                        detail += f" — dirujuk oleh {referrers}"
+                findings.setdefault(label, detail)
         for index, secret in enumerate(secrets, start=1):
             variants = {
                 secret,
@@ -105,7 +147,7 @@ def main() -> int:
             expected = next((abi for abi in ALLOWED_ABIS if f"-{abi}-" in apk.name), None)
             if expected:
                 checks.append((f"APK {expected} hanya memuat {expected}", abis == [expected], ", ".join(abis)))
-            findings = scan_entries(archive, secrets)
+            findings = scan_entries(archive, secrets, build_tools)
             checks.append(
                 ("pemindaian konten terlarang", not findings, "; ".join(f"{k}: {v}" for k, v in findings.items()) or "bersih"),
             )
