@@ -19,6 +19,8 @@ object ScreenKey {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val DETAIL_PREFIX = "detail:"
+    /** Layar baca PDF (F5). */
+    const val READER = "reader"
 
     fun detail(id: String): String = DETAIL_PREFIX + id
 }
