@@ -1,0 +1,45 @@
+# Manifest akar workspace Cargo.
+#
+# Catatan (docs/DECISION_LOG.md D-002): manifest workspace diletakkan di akar repo,
+# bukan di dalam /core, agar `tools/*` (rama-inspect, rama-sanitize, bindgen) dapat
+# berbagi satu lockfile dan langsung memakai parser/klien HTTP yang sama dengan aplikasi.
+# Seluruh crate inti tetap berada di /core.
+
+[workspace]
+resolver = "3"
+members = ["core/*", "tools/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/akunaiku2-ux/Rama_Unimal"
+
+[workspace.dependencies]
+rama-types = { path = "core/rama-types" }
+uniffi = { version = "0.33", features = ["tokio"] }
+
+# Aturan kualitas yang berlaku untuk seluruh crate (diaktifkan per crate dengan
+# `[lints] workspace = true`). Jalur produksi dilarang memakai unwrap/expect/panic.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+# Profil rilis untuk pustaka yang dikirim di dalam APK. Angka (ukuran) hanya boleh
+# dikutip dari pengukuran CI; lihat docs/PERFORMANCE.md.
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+# panic tetap "unwind": batas FFI UniFFI mengandalkan unwind untuk mengubah panic
+# menjadi error bertipe. Jangan ubah ke "abort" tanpa bukti dari spike (bagian 7.3).
+panic = "unwind"

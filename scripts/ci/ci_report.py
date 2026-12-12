@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Menyusun laporan CI (ci-report.md) dari hasil run GitHub Actions.
+
+Isi: status setiap job dan langkah, ringkasan galat rustc/Gradle, serta ekor log
+langkah yang gagal. Semua keluaran diredaksi (alamat email dan token disamarkan);
+tidak ada rahasia yang ikut dicetak.
+
+Pemakaian: python3 scripts/ci/ci_report.py > ci-report.md
+Butuh env: GH_TOKEN (GITHUB_TOKEN bawaan runner), GITHUB_REPOSITORY, GITHUB_RUN_ID.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+TAIL_LINES = 60
+REDACTIONS = [
+    (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "<email>"),
+    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "<token>"),
+    (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), "<token>"),
+    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "<token>"),
+    (re.compile(r"\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"), "<token>"),
+    (re.compile(r"(?i)(password|passwd|secret|token)(\s*[:=]\s*)\S+"), r"\1\2<redacted>"),
+]
+ERROR_HINT = re.compile(
+    r"(^error(\[E\d+\])?:|error: could not compile|FAILURE: Build failed|"
+    r"^\* What went wrong:|e: file:|Execution failed|panicked at|test result: FAILED|"
+    r"^\s+--> |Caused by:|Ran \d+ tests?.*FAILED)",
+    re.MULTILINE,
+)
+
+
+def gh_json(endpoint: str) -> dict:
+    out = subprocess.run(
+        ["gh", "api", endpoint], check=False, capture_output=True, text=True
+    )
+    if out.returncode != 0:
+        return {}
+    return json.loads(out.stdout) if out.stdout else {}
+
+
+def gh_text(endpoint: str) -> str:
+    out = subprocess.run(
+        ["gh", "api", endpoint], check=False, capture_output=True, text=True
+    )
+    return out.stdout if out.returncode == 0 else ""
+
+
+def redact(text: str) -> str:
+    for pattern, replacement in REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+def main() -> int:
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    sha = os.environ.get("GITHUB_SHA", "")
+    ref = os.environ.get("GITHUB_REF", "")
+    if not repo or not run_id:
+        print("ci_report: GITHUB_REPOSITORY/GITHUB_RUN_ID tidak tersedia", file=sys.stderr)
+        return 1
+
+    jobs = gh_json(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100").get("jobs", [])
+    lines = [
+        "# Laporan CI",
+        "",
+        f"- Run: [{run_id}](https://github.com/{repo}/actions/runs/{run_id})",
+        f"- Referensi: `{ref}`",
+        f"- Commit: `{sha[:12]}`",
+        "",
+        "| Job | Kesimpulan |",
+        "| --- | --- |",
+    ]
+    for job in jobs:
+        conclusion = job.get("conclusion") or job.get("status") or "?"
+        lines.append(f"| {job.get('name', '?')} | {conclusion} |")
+
+    failed_any = False
+    for job in jobs:
+        if job.get("conclusion") == "success":
+            continue
+        failed_any = True
+        lines += ["", f"## {job.get('name', '?')}", ""]
+        for step in job.get("steps", []):
+            conclusion = step.get("conclusion") or step.get("status") or "?"
+            mark = "x" if conclusion == "failure" else " "
+            lines.append(f"- [{mark}] {step.get('name', '?')} — {conclusion}")
+            if conclusion != "failure":
+                continue
+            log = redact(
+                gh_text(f"repos/{repo}/actions/jobs/{job['id']}/logs")
+            )
+            hints = [m.group(0).strip() for m in ERROR_HINT.finditer(log)]
+            if hints:
+                lines += ["", "Ringkasan galat:", "", "```"]
+                lines += [f"- {hint[:300]}" for hint in hints[:40]]
+                lines += ["```"]
+            tail = log.strip("\n").splitlines()[-TAIL_LINES:]
+            lines += ["", f"Ekor log (maks. {TAIL_LINES} baris, diredaksi):", "", "```text"]
+            lines += [line[:400] for line in tail]
+            lines += ["```"]
+
+    report = "\n".join(lines) + "\n"
+    sys.stdout.write(report)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as handle:
+            handle.write(report)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

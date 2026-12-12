@@ -1,0 +1,34 @@
+// Binding Kotlin hasil generate UniFFI ditulis ke build/generated/uniffi/kotlin
+// oleh CI (atau scripts/gen-uniffi.sh secara lokal) dan didaftarkan sebagai
+// direktori sumber statis lewat Variant API.
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+android {
+    namespace = "app.ramaunimal.core.bridge"
+    compileSdk = 37
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+val uniffiGeneratedDir = layout.buildDirectory.dir("generated/uniffi/kotlin")
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.kotlin?.addStaticSourceDirectory(uniffiGeneratedDir.get().asFile.absolutePath)
+    }
+}
+
+dependencies {
+    implementation(libs.kotlinx.coroutines.core)
+    // UniFFI memanggil Rust lewat JNA; artefak @aar membawa libjnidispatch.so.
+    implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
+}
