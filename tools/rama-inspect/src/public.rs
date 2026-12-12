@@ -166,11 +166,14 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                 let matches = links(&doc, &format!("a[href*='{pat}']"), 300)?;
                 let categories = matches.len();
                 report.push_str(&format!(
-                    "\n## `{path}`\n\n- Status: {} · URL akhir: `{}`\n- Judul dokumen: {}\n- Judul bagian pertama: {}\n- Tautan item `/id/eprint/`: {items}\n- Tautan sub-kategori terdeteksi: {categories}\n",
+                    "\n## `{path}`\n\n- Status: {} · URL akhir: `{}`\n- Judul dokumen: {}\n- Judul bagian pertama: {}\n- Tautan item `/id/eprint/`: {items}\n- Tautan sub-kategori terdeteksi: {categories}\n- Diagnostik badan: panjang {} · mengandung \"Please select\": {} · mengandung pola \"{pat}/20\": {}\n",
                     response.status,
                     response.url,
                     page_title(&doc),
                     headings(&doc, 1)?.first().cloned().unwrap_or_default(),
+                    response.body.len(),
+                    response.body.contains("Please select"),
+                    response.body.contains(&format!("{pat}/20")),
                 ));
                 // Sub-halaman nyata: segmen tambahan setelah pola path
                 // (mis. /view/year/2027.html); tautan nav ke diri sendiri
