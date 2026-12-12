@@ -18,8 +18,9 @@ Aturan untuk setiap berkas di sini:
 4. Metode: lewat workflow manual `inspect-public.yml` / `inspect-auth.yml`,
    bukan dari mesin agen (lingkungan agen tidak dapat mencapai server).
 
-Fase F0 selesai (tag `gate-f0`). **Laporan inspeksi publik F1 sudah ada**
-di direktori ini — dihasilkan run CI **48935103833** (2026-12-12, 42/60
-permintaan, lolos gerbang PII di CI dan verifikasi ulang lokal). Sisi
-autentikasi menyusul setelah secret owner terpasang (STATUS.md —
-pertanyaan terbuka #5).
+Fase F0 selesai (tag `gate-f0`). **Laporan inspeksi F1 lengkap** di
+direktori ini — publik dari run CI **48935103833** (2026-12-12, 42/60
+permintaan) dan autentikasi dari run **48947693442** (7/60 permintaan);
+semua lolos gerbang PII di CI dan verifikasi ulang lokal. Temuan kunci:
+server memakai **HTTP Basic** untuk `/cgi/users/*` (08-login.md), tanpa
+formulir login HTML — lihat D-015.

@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | Fase | Status | Keterangan |
 | --- | --- | --- |
 | F0 — bootstrap repo + CI | **LULUS** | Bukti di bawah |
-| F1 — inspeksi RAMA (read-only) | berjalan (publik selesai) | Laporan publik: run **48935103833** (42/60 permintaan, lolos gerbang PII) → `docs/rea/rama/*.md`; sisi autentikasi: run 48935669199 gagal — diagnostik galat sedang ditambahkan; menunggu secret owner |
+| F1 — inspeksi RAMA (read-only) | **selesai** | Laporan publik run **48935103833** (42/60) + autentikasi run **48947693442** (7/60) → `docs/rea/rama/` (00–10 + ringkasan), lolos gerbang PII di CI & lokal |
 | F2–F9 | belum mulai | |
 
 ## Bukti gerbang F0 [HASIL-CI]
@@ -84,12 +84,11 @@ Rincian run hijau pertama:
    dapat 401, sambungkan ulang GitHub di Arena.
 4. ~~**Runner → rama.unimal.ac.id**~~ — **SELESAI (2026-12-12)**: teruji
    berulang dari CI (run 48927289452 s/d 48935103833, sukses).
-5. **Inspeksi autentikasi (F1)** — butuh secret `RAMA_TEST_USER`/`RAMA_TEST_PASS`
-   pada environment `rama-inspect` (owner-only). **Terkonfirmasi belum dipasang**
-   [HASIL-CI anotasi run 48939967759, commit 80d2eab]: "kredensial uji tidak
-   tersedia (RAMA_TEST_USER / RAMA_TEST_PASS)". Setelah owner memasang secret,
-   dispatch ulang `inspect-auth` — jalur bukti (99-galat.md, anotasi, gerbang
-   PII, outbox) sudah teruji aktif di run tersebut.
+5. ~~**Inspeksi autentikasi (F1)**~~ — **SELESAI (2026-12-12)**: owner
+   memasang secret `RAMA_TEST_USER`/`RAMA_TEST_PASS` pada environment
+   `rama-inspect`; run **48947693442** sukses (7/60 permintaan) → laporan
+   08-login (tantangan HTTP Basic), 09-dashboard (struktur), 10-restricted
+   (HEAD 404 tanpa pengalihan) di `docs/rea/rama/`.
 
 ## Belum diverifikasi
 
