@@ -1,0 +1,249 @@
+//! Uji integrasi klien HTTP terhadap server uji lokal dalam proses
+//! (tanpa jaringan eksternal): User-Agent, cache bersyarat, probe
+//! pengalihan, backoff 429, anggaran, dan lampiran Basic.
+
+#![allow(clippy::unwrap_used)]
+
+use std::time::{Duration, Instant};
+
+use rama_http::{ClientConfig, MethodPolicy, RamaClient};
+use reqwest::Method;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+/// Jalankan future pada runtime current-thread (tanpa makro tokio).
+fn block_on<F: std::future::Future>(f: F) -> F::Output {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(f)
+}
+
+/// Server uji minimal: satu respons tulus per koneksi, merekam setiap
+/// permintaan yang diterima melalui kanal.
+async fn serve(responses: Vec<String>) -> (String, tokio::sync::mpsc::UnboundedReceiver<String>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+    tokio::spawn(async move {
+        for response in responses {
+            let Ok((mut sock, _)) = listener.accept().await else {
+                break;
+            };
+            let mut buf = vec![0u8; 16384];
+            let n = sock.read(&mut buf).await.unwrap_or(0);
+            let _ = tx.send(String::from_utf8_lossy(&buf[..n]).to_string());
+            let _ = sock.write_all(response.as_bytes()).await;
+            let _ = sock.shutdown().await;
+        }
+    });
+    (format!("http://{addr}"), rx)
+}
+
+fn response(status: &str, headers: &[(&str, &str)], body: &str) -> String {
+    let mut out = format!("HTTP/1.1 {status}\r\nConnection: close\r\n");
+    for (name, value) in headers {
+        out.push_str(&format!("{name}: {value}\r\n"));
+    }
+    out.push_str(&format!("Content-Length: {}\r\n\r\n", body.len()));
+    out.push_str(body);
+    out
+}
+
+fn fast_config() -> ClientConfig {
+    let mut cfg =
+        ClientConfig::new("RamaUnimalMobile/0.1.0 (https://example.test; klien tidak resmi)");
+    cfg.min_interval = Duration::from_millis(5);
+    cfg
+}
+
+#[test]
+fn get_mengirim_user_agent_dan_mengembalikan_badan() {
+    block_on(async {
+        let (base, mut rx) = serve(vec![response(
+            "200 OK",
+            &[("Content-Type", "text/html; charset=utf-8")],
+            "<html><title>OK</title></html>",
+        )])
+        .await;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        let fetched = client.get(&format!("{base}/view/year/")).await.unwrap();
+        assert_eq!(fetched.status, 200);
+        assert!(fetched.is_html());
+        assert!(fetched.ok_status());
+        assert!(fetched.body.contains("<title>OK</title>"));
+        let request = rx.recv().await.unwrap();
+        assert!(request.starts_with("GET /view/year/ HTTP/1.1"));
+        assert!(
+            request
+                .to_ascii_lowercase()
+                .contains("user-agent: ramaunimalmobile/0.1.0"),
+            "User-Agent aplikasi wajib terkirim: {request}"
+        );
+    });
+}
+
+#[test]
+fn cache_bersyarat_memakai_etag_lalu_304() {
+    block_on(async {
+        let (base, mut rx) = serve(vec![
+            response(
+                "200 OK",
+                &[
+                    ("Content-Type", "text/html"),
+                    ("ETag", "W/\"v1\""),
+                    ("Last-Modified", "Mon, 01 Jan 2026 00:00:00 GMT"),
+                ],
+                "<html>v1</html>",
+            ),
+            response("304 Not Modified", &[], ""),
+        ])
+        .await;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        let url = format!("{base}/id/eprint/1");
+        let pertama = client.get(&url).await.unwrap();
+        assert_eq!(pertama.status, 200);
+        assert!(!pertama.not_modified);
+
+        let kedua = client.get(&url).await.unwrap();
+        assert_eq!(kedua.status, 304);
+        assert!(kedua.not_modified);
+        assert!(kedua.body.is_empty());
+
+        rx.recv().await.unwrap();
+        let request_kedua = rx.recv().await.unwrap();
+        assert!(
+            request_kedua
+                .to_ascii_lowercase()
+                .contains("if-none-match: w/\"v1\""),
+            "validator ETag wajib dikirim pada permintaan kedua: {request_kedua}"
+        );
+        assert!(
+            request_kedua
+                .to_ascii_lowercase()
+                .contains("if-modified-since: mon, 01 jan 2026 00:00:00 gmt"),
+            "validator Last-Modified wajib dikirim: {request_kedua}"
+        );
+    });
+}
+
+#[test]
+fn probe_tidak_mengikuti_pengalihan_tetapi_get_mengikuti() {
+    block_on(async {
+        let (base, _rx) = serve(vec![
+            response("302 Found", &[("Location", "/cgi/users/login")], ""),
+            response("302 Found", &[("Location", "/cgi/users/login")], ""),
+            response(
+                "200 OK",
+                &[("Content-Type", "text/html")],
+                "<html>ikut</html>",
+            ),
+        ])
+        .await;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+
+        let probe = client
+            .get_no_redirect(&format!("{base}/cgi/users/home"))
+            .await
+            .unwrap();
+        assert_eq!(probe.status, 302);
+        assert_eq!(probe.location.as_deref(), Some("/cgi/users/login"));
+
+        let ikut = client.get(&format!("{base}/cgi/users/home")).await.unwrap();
+        assert_eq!(ikut.status, 200);
+        assert!(ikut.url.ends_with("/cgi/users/login"));
+        assert!(ikut.body.contains("ikut"));
+    });
+}
+
+#[test]
+fn backoff_429_menghormati_retry_after_lalu_berhasil() {
+    block_on(async {
+        let (base, mut rx) = serve(vec![
+            response("429 Too Many Requests", &[("Retry-After", "0")], ""),
+            response(
+                "200 OK",
+                &[("Content-Type", "text/plain")],
+                "setelah backoff",
+            ),
+        ])
+        .await;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        let fetched = client.get(&format!("{base}/limited")).await.unwrap();
+        assert_eq!(fetched.status, 200);
+        assert_eq!(fetched.body, "setelah backoff");
+        let pertama = rx.recv().await.unwrap();
+        let kedua = rx.recv().await.unwrap();
+        assert!(pertama.starts_with("GET /limited"));
+        assert!(kedua.starts_with("GET /limited"));
+    });
+}
+
+#[test]
+fn anggaran_menghentikan_permintaan_berlebih() {
+    block_on(async {
+        let (base, _rx) = serve(vec![response("200 OK", &[], "satu")]).await;
+        let mut cfg = fast_config();
+        cfg.budget = 1;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, cfg).unwrap();
+        let pertama = client.get(&format!("{base}/a")).await.unwrap();
+        assert_eq!(pertama.status, 200);
+        let err = client.get(&format!("{base}/b")).await.unwrap_err();
+        assert!(matches!(err, rama_http::Error::BudgetExceeded(1)));
+        assert_eq!(client.used(), 1);
+    });
+}
+
+#[test]
+fn metode_terlarang_ditolak_tanpa_jaringan() {
+    block_on(async {
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        let err = client
+            .send(Method::DELETE, "http://127.0.0.1:9/id/eprint/1", true, true)
+            .await
+            .unwrap_err();
+        assert!(matches!(err, rama_http::Error::MethodNotAllowed(_)));
+        assert_eq!(client.used(), 0, "penolakan metode tak memakan anggaran");
+    });
+}
+
+#[test]
+fn basic_auth_terlampir_pada_permintaan() {
+    block_on(async {
+        let (base, mut rx) = serve(vec![response("200 OK", &[], "terautentikasi")]).await;
+        let mut client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        client.set_basic_auth("uji-user".to_string(), "uji-pass".to_string());
+        let fetched = client.get(&format!("{base}/cgi/users/home")).await.unwrap();
+        assert_eq!(fetched.status, 200);
+        let request = rx.recv().await.unwrap();
+        assert!(
+            request
+                .to_ascii_lowercase()
+                .contains("authorization: basic "),
+            "header Authorization wajib ada: {request}"
+        );
+    });
+}
+
+#[test]
+fn laju_minimum_antar_permintaan_diterapkan() {
+    block_on(async {
+        let (base, _rx) = serve(vec![
+            response("200 OK", &[], "a"),
+            response("200 OK", &[], "b"),
+        ])
+        .await;
+        let mut cfg = fast_config();
+        cfg.min_interval = Duration::from_millis(80);
+        let client = RamaClient::new(MethodPolicy::ReadOnly, cfg).unwrap();
+        let mulai = Instant::now();
+        client.get(&format!("{base}/1")).await.unwrap();
+        client.get(&format!("{base}/2")).await.unwrap();
+        let berlalu = mulai.elapsed();
+        assert!(
+            berlalu >= Duration::from_millis(80),
+            "jarak minimum 80 ms wajib terasa, terukur {berlalu:?}"
+        );
+    });
+}
