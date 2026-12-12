@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use reqwest::blocking::{Client, Response};
 use reqwest::header::{
     CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION, RETRY_AFTER,
+    WWW_AUTHENTICATE,
 };
 use reqwest::redirect::Policy;
 use reqwest::Method;
@@ -31,6 +32,8 @@ pub struct Fetched {
     pub content_type: Option<String>,
     /// Header `Location` bila respons memiliki pengalihan (probe tanpa ikut).
     pub location: Option<String>,
+    /// Header `WWW-Authenticate` (mis. tantangan HTTP Basic pada 401).
+    pub www_authenticate: Option<String>,
     pub body: String,
     pub not_modified: bool,
 }
@@ -201,6 +204,7 @@ impl InspectClient {
                     status: 304,
                     content_type: None,
                     location: None,
+                    www_authenticate: None,
                     body: String::new(),
                     not_modified: true,
                 });
@@ -210,6 +214,7 @@ impl InspectClient {
             let last_mod = header_str(&resp, LAST_MODIFIED);
             let content_type = header_str(&resp, CONTENT_TYPE);
             let location = header_str(&resp, LOCATION);
+            let www_authenticate = header_str(&resp, WWW_AUTHENTICATE);
             let final_url = resp.url().to_string();
             let body = if method == Method::HEAD {
                 String::new()
@@ -224,6 +229,7 @@ impl InspectClient {
                 status: code,
                 content_type,
                 location,
+                www_authenticate,
                 body,
                 not_modified: false,
             });
@@ -247,6 +253,7 @@ impl InspectClient {
         let status = resp.status().as_u16();
         let content_type = header_str(&resp, CONTENT_TYPE);
         let location = header_str(&resp, LOCATION);
+        let www_authenticate = header_str(&resp, WWW_AUTHENTICATE);
         let final_url = resp.url().to_string();
         let body = resp.text()?;
         Ok(Fetched {
@@ -254,6 +261,7 @@ impl InspectClient {
             status,
             content_type,
             location,
+            www_authenticate,
             body,
             not_modified: false,
         })
