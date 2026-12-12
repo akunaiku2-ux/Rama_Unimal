@@ -163,6 +163,27 @@ Catatan: versi cargo-audit sempat salah ditulis `0.34.1` (itu adalah tag repo
   `armv7-linux-androideabi` dari `rust-toolchain.toml` serta argumen `-t` di
   `.github/workflows/ci.yml`.
 
+## D-013 — Pengecualian tunggal pada pemindaian WebView (kelas LinkifyCompat)
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Aturan produk melarang WebView. Pemindaian APK debug menemukan
+  rujukan `Landroid/webkit/WebView;` pada `classes9.dex`.
+- **Temuan [HASIL-CI]:** run 48916773299 — rujukan berasal dari
+  `Landroidx/core/text/util/LinkifyCompat;` saja. Berkas sumbernya
+  (`LinkifyCompat.java` di `androidx-main` AOSP) berisi
+  `import android.webkit.WebView;` — fitur linkify lama dari `androidx.core`,
+  yang merupakan dependensi wajib setiap aplikasi Android (lewat `core-ktx`).
+- **Keputusan:**
+  - APK **debug**: rujukan dari `LinkifyCompat` sahaja dicatat sebagai catatan,
+    bukan kegagalan. Rujukan dari kelas lain apa pun tetap membuat pemindaian gagal.
+  - APK **release**: pemindaian tetap ketat tanpa pengecualian. R8 membuang
+    kelas yang tidak terpakai, sehingga `LinkifyCompat` diperkirakan tidak ada;
+    hal ini diverifikasi pada F8 dengan bukti nyata.
+  - Aplikasi ini tidak pernah memanggil `LinkifyCompat` atau membuat objek
+    WebView; tidak ada kode produk yang menyentuh `android.webkit`.
+- **Bukti:** log job `apk / verifikasi` run 48916773299 (outbox) dan sumber
+  AOSP di atas.
+
 ## D-012 — Konfigurasi R8 untuk UniFFI dan JNA bersifat konservatif
 
 - **Tanggal:** 2026-12-12

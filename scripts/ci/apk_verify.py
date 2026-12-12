@@ -25,6 +25,14 @@ import zipfile
 from pathlib import Path
 
 ALLOWED_ABIS = {"arm64-v8a", "armeabi-v7a"}
+# Rujukan yang dikecualikan per label: hanya boleh berasal dari kelas-kelas ini.
+# `androidx.core` (wajib ada di setiap aplikasi) memuat LinkifyCompat yang
+# mengimpor android.webkit.WebView; kelas itu tidak akan ada pada APK release
+# hasil R8 (diverifikasi pada F8). Rujukan lain tetap gagal.
+ALLOWED_REFERRERS = {
+    "kelas WebView": frozenset({"Landroidx/core/text/util/LinkifyCompat;"}),
+}
+
 FORBIDDEN_PATTERNS = {
     "kunci pribadi": re.compile(rb"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----"),
     "token GitHub": re.compile(rb"\bgh[pousr]_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{22,}\b"),
@@ -51,8 +59,8 @@ def forbidden_values() -> list[bytes]:
     return [line.strip().encode("utf-8") for line in raw.splitlines() if line.strip()]
 
 
-def dex_referrers(dex: bytes, pattern: re.Pattern[bytes], build_tools: Path, limit: int = 3) -> str:
-    """Menyebut kelas di dalam dex yang merujuk pola terlarang (lewat dexdump)."""
+def dex_referrers(dex: bytes, pattern: re.Pattern[bytes], build_tools: Path) -> list[str]:
+    """Semua kelas di dalam dex yang merujuk pola terlarang (lewat dexdump)."""
     dexdump = build_tools / "dexdump"
     if not dexdump.is_file():
         return ""
@@ -81,15 +89,17 @@ def dex_referrers(dex: bytes, pattern: re.Pattern[bytes], build_tools: Path, lim
             current = stripped.split("'")[1] if "'" in stripped else stripped
         elif current and text_pattern.search(line) and current not in found:
             found.append(current)
-            if len(found) >= limit:
-                break
-    return "; ".join(found)
+    return found
 
 
 def scan_entries(
     apk: zipfile.ZipFile, secrets: list[bytes], build_tools: Path
-) -> dict[str, str]:
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Mengembalikan (temuan gagal, catatan yang dikecualikan)."""
     findings: dict[str, str] = {}
+    notes: dict[str, str] = {}
+    referrers_by_label: dict[str, set[str]] = {}
+    matched_at: dict[str, str] = {}
     for info in apk.infolist():
         if info.is_dir():
             continue
@@ -97,12 +107,11 @@ def scan_entries(
         data = apk.read(info)
         for label, pattern in FORBIDDEN_PATTERNS.items():
             if pattern.search(data):
-                detail = f"ditemukan di {name}"
+                matched_at.setdefault(label, name)
                 if name.endswith(".dex"):
-                    referrers = dex_referrers(data, pattern, build_tools)
-                    if referrers:
-                        detail += f" — dirujuk oleh {referrers}"
-                findings.setdefault(label, detail)
+                    referrers_by_label.setdefault(label, set()).update(
+                        dex_referrers(data, pattern, build_tools)
+                    )
         for index, secret in enumerate(secrets, start=1):
             variants = {
                 secret,
@@ -114,7 +123,23 @@ def scan_entries(
             variants.add(urllib.parse.quote_plus(secret.decode("utf-8", "replace")).encode("ascii"))
             if any(variant and variant in data for variant in variants):
                 findings.setdefault(f"nilai rahasia #{index}", f"ditemukan di {name}")
-    return findings
+
+    for label, at in matched_at.items():
+        referrers = referrers_by_label.get(label, set())
+        allowed = ALLOWED_REFERRERS.get(label, frozenset())
+        if referrers and referrers <= allowed:
+            notes[label] = (
+                f"hanya dirujuk {', '.join(sorted(referrers))} (rujukan wajib "
+                "androidx.core; APK release diverifikasi terpisah)"
+            )
+        else:
+            detail = f"ditemukan di {at}"
+            if referrers:
+                detail += " — dirujuk oleh " + "; ".join(sorted(referrers))
+            else:
+                detail += " — penelusuran kelas tidak tersedia"
+            findings.setdefault(label, detail)
+    return findings, notes
 
 
 def main() -> int:
@@ -147,10 +172,13 @@ def main() -> int:
             expected = next((abi for abi in ALLOWED_ABIS if f"-{abi}-" in apk.name), None)
             if expected:
                 checks.append((f"APK {expected} hanya memuat {expected}", abis == [expected], ", ".join(abis)))
-            findings = scan_entries(archive, secrets, build_tools)
-            checks.append(
-                ("pemindaian konten terlarang", not findings, "; ".join(f"{k}: {v}" for k, v in findings.items()) or "bersih"),
+            findings, notes = scan_entries(archive, secrets, build_tools)
+            scan_detail = (
+                "; ".join(f"{k}: {v}" for k, v in findings.items())
+                or "; ".join(f"catatan {k}: {v}" for k, v in notes.items())
+                or "bersih"
             )
+            checks.append(("pemindaian konten terlarang", not findings, scan_detail))
 
         code, out = run([str(zipalign), "-c", "-P", "16", "-v", "4", str(apk)])
         checks.append(("zipalign -c -P 16 (penyelarasan halaman 16 KB)", code == 0, ""))
