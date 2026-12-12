@@ -130,10 +130,17 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - name: Pasang paket SDK yang di-pin
+        # Catatan: `platforms;android-37` TIDAK ada di repo sdkmanager (peringatan
+        # "Failed to find package"), padahal gambar runner sudah membawa direktori
+        # platforms/android-37.0. Paket itu sengaja tidak dipasang; pipa juga tidak
+        # dipakai agar kegagalan sdkmanager terlihat.
         run: |
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;36.0.0" "ndk;28.2.13676358" 2>&1 | tail -n 15
+          set -o pipefail
+          sdkmanager --list 2>/dev/null | grep -E "platforms;android-37|ndk;28\\.2" | head -n 20 || true
+          sdkmanager "platform-tools" "build-tools;36.0.0" "ndk;28.2.13676358"
           echo "ANDROID_HOME=$ANDROID_HOME"
           ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+          test -d "$ANDROID_NDK_HOME" || { echo "NDK tidak ada di $ANDROID_NDK_HOME"; exit 1; }
 
       - name: Cache Rust
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
