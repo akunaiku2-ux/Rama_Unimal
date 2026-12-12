@@ -166,6 +166,84 @@ pub fn parse_eprint_list(doc: &Html, limit: usize) -> Result<Vec<ItemSummary>> {
     Ok(out)
 }
 
+/// Tautan dokumen (mis. PDF) pada halaman item — URL absolut + label +
+/// perkiraan ukuran dari teks tautan ("Download (418kB)" [HASIL-INSPEKSI
+/// 06-item: dua contoh nyata]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentLink {
+    pub url: String,
+    pub label: String,
+    /// Perkiraan ukuran byte dari pola `(n kB|MB|B)` — [HIPOTESIS] pola
+    /// EPrints, diverifikasi terhadap dua contoh laporan; hanya petunjuk.
+    pub bytes: Option<u64>,
+}
+
+/// Kumpulkan tautan `.pdf` dari halaman item; absolut terhadap `base`,
+/// dedupe URL (tautan kosong-berlabel digabung dengan ber-label).
+pub fn parse_document_links(doc: &Html, base: &str, limit: usize) -> Result<Vec<DocumentLink>> {
+    // Selector `a[href]` + penyaringan `.pdf` huruf-kecil-di-kode:
+    // atribut CSS bersifat case-sedangkan `laporan.PDF` nyata ada.
+    let link_sel = sel("a[href]")?;
+    let mut out: Vec<DocumentLink> = Vec::new();
+    let mut indeks: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for element in doc.select(&link_sel) {
+        let href = element.value().attr("href").unwrap_or_default();
+        if href.is_empty() {
+            continue;
+        }
+        let Ok(url) = rama_parse::absolutize(base, href) else {
+            continue;
+        };
+        let bersih = url
+            .split(['?', '#'])
+            .next()
+            .unwrap_or(&url)
+            .to_ascii_lowercase();
+        if !bersih.ends_with(".pdf") {
+            continue;
+        }
+        let teks = rama_parse::squash(&element.text().collect::<String>());
+        let label = rama_parse::clip(&teks, 80);
+        let bytes = parse_size_hint(&teks);
+        match indeks.get(&url) {
+            Some(&idx) => {
+                if out[idx].label.is_empty() && !label.is_empty() {
+                    out[idx].label = label;
+                    if out[idx].bytes.is_none() {
+                        out[idx].bytes = bytes;
+                    }
+                }
+            }
+            None => {
+                indeks.insert(url.clone(), out.len());
+                out.push(DocumentLink { url, label, bytes });
+                if out.len() >= limit {
+                    break;
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Perkiraan ukuran byte dari pola `(418kB)` / `(1.5MB)` dalam teks.
+pub fn parse_size_hint(text: &str) -> Option<u64> {
+    let mulai = text.find('(')?;
+    let rest = &text[mulai + 1..];
+    let akhir = rest.find(')')?;
+    let inner = rest[..akhir].trim();
+    let batas = inner.find(|c: char| !c.is_ascii_digit() && c != '.')?;
+    let angka: f64 = inner[..batas].parse().ok()?;
+    let satuan = inner[batas..].trim().to_ascii_lowercase();
+    let faktor: f64 = match satuan.as_str() {
+        "b" => 1.0,
+        "kb" => 1024.0,
+        "mb" => 1024.0 * 1024.0,
+        _ => return None,
+    };
+    Some((angka * faktor) as u64)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
@@ -279,5 +357,49 @@ mod tests {
 
         let kosong = parse("<html><body><p>tidak ada</p></body></html>");
         assert!(parse_eprint_list(&kosong, 5).unwrap().is_empty());
+    }
+
+    #[test]
+    fn parse_size_hint_pola_laporan_item() {
+        assert_eq!(parse_size_hint("Download (418kB)"), Some(418 * 1024));
+        assert_eq!(parse_size_hint("Download (1MB)"), Some(1024 * 1024));
+        assert_eq!(parse_size_hint("(512B)"), Some(512));
+        assert_eq!(parse_size_hint("(1.5MB)"), Some(1024 * 1024 + 512 * 1024));
+        assert_eq!(parse_size_hint("tanpa ukuran"), None);
+        assert_eq!(parse_size_hint("(12GB)"), None);
+        assert_eq!(parse_size_hint("()"), None);
+    }
+
+    #[test]
+    fn parse_dokumen_absolut_dedupe_dan_label() {
+        let html = r#"<!DOCTYPE html>
+<html><body>
+<a href="/id/eprint/1/1/01-Panduan.pdf"></a>
+<a href="/id/eprint/1/1/01-Panduan.pdf">Download (418kB)</a>
+<a href="/id/eprint/1/2/02-Panduan.pdf">Download (1MB)</a>
+<a href="/id/eprint/1/3/catatan.txt">Bukan PDF</a>
+<a href="https://contoh.test/laporan.pdf">Eksternal</a>
+<a href="/id/eprint/1/4/laporan.PDF?x=1">Bertanya</a>
+</body></html>"#;
+        let doc = parse(html);
+        let base = "https://rama.unimal.ac.id/id/eprint/1/";
+        let docs = parse_document_links(&doc, base, 10).unwrap();
+        let urls: Vec<&str> = docs.iter().map(|d| d.url.as_str()).collect();
+        assert_eq!(
+            urls,
+            vec![
+                "https://rama.unimal.ac.id/id/eprint/1/1/01-Panduan.pdf",
+                "https://rama.unimal.ac.id/id/eprint/1/2/02-Panduan.pdf",
+                "https://contoh.test/laporan.pdf",
+                "https://rama.unimal.ac.id/id/eprint/1/4/laporan.PDF?x=1",
+            ]
+        );
+        // tautan kosong digabung dengan ber-label
+        assert_eq!(docs[0].label, "Download (418kB)");
+        assert_eq!(docs[0].bytes, Some(418 * 1024));
+        assert_eq!(docs[1].bytes, Some(1024 * 1024));
+
+        let dibatasi = parse_document_links(&doc, base, 2).unwrap();
+        assert_eq!(dibatasi.len(), 2);
     }
 }
