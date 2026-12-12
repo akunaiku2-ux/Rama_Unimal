@@ -1,0 +1,85 @@
+name: Inspeksi RAMA (publik, manual)
+
+# Fase F1 — inspeksi baca-saja terhadap server RAMA.
+# Hanya workflow_dispatch (tidak pernah otomatis saat PR, tidak pernah dari fork).
+# Kebijakan robots.txt: lihat docs/DECISION_LOG.md D-014 (permintaan izin oleh
+# pemilik). Yang tetap berlaku: jarak ≥1,1 detik antar-permintaan, GET/HEAD
+# saja, User-Agent resmi, anggaran permintaan, tanpa crawl massal.
+# Laporan melewati sanitisasi di dalam alat LALU gerbang PII sebelum keluar.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inspect-public
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  inspect:
+    name: inspeksi / publik (baca-saja)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write # hanya untuk mendorong outbox (git notes)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target"
+
+      - name: Toolchain dan lockfile
+        run: |
+          rustup toolchain install
+          if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
+            echo "::warning::Cargo.lock basi — diperbarui untuk alat inspeksi"
+            cargo metadata --format-version 1 > /dev/null
+            mkdir -p outbox/artifacts/cargo-lock
+            cp Cargo.lock outbox/artifacts/cargo-lock/Cargo.lock
+          fi
+
+      - name: Inspeksi publik (GET/HEAD saja, jarak 1,1 detik)
+        run: |
+          cargo run --locked -p rama-inspect -- public \
+            --out out/inspect \
+            --base-url "https://rama.unimal.ac.id" \
+            --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
+            --app-version "0.1.0" \
+            --stamp "${{ github.run_started_at }}" \
+            --run-id "${{ github.run_id }}" \
+            --budget 60
+
+      - name: Gerbang PII (gagal = laporan tidak keluar)
+        run: python3 scripts/leak-scan/pii_scan.py out/inspect
+
+      - name: Ringkasan ke halaman run
+        if: always()
+        run: |
+          if [ -f out/inspect/_ringkasan.md ]; then
+            cat out/inspect/_ringkasan.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Simpan laporan (artefak)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inspect-reports
+          path: out/inspect
+          if-no-files-found: error
+
+      - name: Simpan outbox (git notes)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p outbox/inspect
+          cp -r out/inspect/. outbox/inspect/
+          scripts/ci/outbox_push.sh "${GITHUB_RUN_ID}" outbox
