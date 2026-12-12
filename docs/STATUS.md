@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | Fase | Status | Keterangan |
 | --- | --- | --- |
 | F0 — bootstrap repo + CI | **LULUS** | Bukti di bawah |
-| F1 — inspeksi RAMA (read-only) | berjalan | Alat `tools/rama-inspect`, gerbang PII, dan workflow manual siap (D-014 membuka jalur `/cgi/`); laporan menyusul dari run CI |
+| F1 — inspeksi RAMA (read-only) | berjalan (publik selesai) | Laporan publik: run **48935103833** (42/60 permintaan, lolos gerbang PII) → `docs/rea/rama/*.md`; sisi autentikasi: run 48935669199 gagal — diagnostik galat sedang ditambahkan; menunggu secret owner |
 | F2–F9 | belum mulai | |
 
 ## Bukti gerbang F0 [HASIL-CI]
@@ -82,7 +82,11 @@ Rincian run hijau pertama:
    dibaca dari agen (API 403); lihat `docs/REPO_SETUP.md`.
 3. **Token GitHub** habis berlaku 2026-12-12 08:45 UTC — bila sesi berikutnya
    dapat 401, sambungkan ulang GitHub di Arena.
-4. **Runner → rama.unimal.ac.id** — belum pernah diuji dari CI.
+4. ~~**Runner → rama.unimal.ac.id**~~ — **SELESAI (2026-12-12)**: teruji
+   berulang dari CI (run 48927289452 s/d 48935103833, sukses).
+5. **Inspeksi autentikasi (F1)** — butuh secret `RAMA_TEST_USER`/`RAMA_TEST_PASS`
+   pada environment `rama-inspect` (owner-only). Run pertama 48935669199 gagal;
+   penyebab persis menyusul lewat bukti `99-galat.md` (langkah diagnostik).
 
 ## Belum diverifikasi
 
