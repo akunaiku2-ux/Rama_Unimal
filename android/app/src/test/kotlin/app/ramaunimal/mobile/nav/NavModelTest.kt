@@ -36,9 +36,11 @@ class NavModelTest {
     }
 
     @Test
-    fun selectActiveTabKeepsStackUnchanged() {
+    fun selectActiveTabResetsStackToRoot() {
+        // Menekan tab yang sedang aktif mengembalikan ke akar tab (bukan
+        // mempertahankan layar terdorong di atasnya).
         val stack = listOf(ScreenKey.HOME, ScreenKey.SEARCH)
-        assertEquals(stack, NavModel.selectTab(stack, Tab.Home))
+        assertEquals(listOf(ScreenKey.HOME), NavModel.selectTab(stack, Tab.Home))
     }
 
     @Test

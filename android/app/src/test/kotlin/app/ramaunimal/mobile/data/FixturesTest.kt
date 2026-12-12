@@ -77,9 +77,13 @@ class FixturesTest {
         assertTrue(results.isNotEmpty())
         assertTrue(results.all { it.title.contains("Pemodelan", ignoreCase = true) })
 
-        // Kata yang hanya ada di abstrak tidak boleh kena pada penyaring Judul.
-        val abstractOnly = searchFixtures("telemedisin", SearchField.Title)
+        // Kata yang hanya ada di abstrak (bukan judul mana pun) tidak boleh
+        // kena pada penyaring Judul: "regresi" hanya muncul di abstrak 101.
+        val abstractOnly = searchFixtures("regresi", SearchField.Title)
         assertTrue(abstractOnly.isEmpty())
+        assertTrue(
+            Fixtures.items.none { it.title.contains("regresi", ignoreCase = true) },
+        )
     }
 
     @Test
