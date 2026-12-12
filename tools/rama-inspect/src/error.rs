@@ -25,7 +25,6 @@ pub enum Error {
     #[error("selector CSS tidak valid: {0}")]
     Selector(String),
 
-
     #[error("kredensial uji tidak tersedia (RAMA_TEST_USER / RAMA_TEST_PASS)")]
     CredentialsMissing,
 
