@@ -315,7 +315,7 @@ mod tests {
     }
 
     #[test]
-    fn allowlist_readonly_hanya_get_head() -> Result<(), crate::error::Error> {
+    fn allowlist_readonly_hanya_get_head() -> crate::error::Result<()> {
         let c = client(MethodPolicy::ReadOnly)?;
         assert!(c.allows(&Method::GET, "/"));
         assert!(c.allows(&Method::HEAD, "/id/eprint/1"));
@@ -326,7 +326,7 @@ mod tests {
     }
 
     #[test]
-    fn allowlist_loginonly_post_hanya_path_login() -> Result<(), crate::error::Error> {
+    fn allowlist_loginonly_post_hanya_path_login() -> crate::error::Result<()> {
         let c = client(MethodPolicy::LoginOnly)?;
         assert!(c.allows(&Method::POST, "/cgi/users/login"));
         assert!(!c.allows(&Method::POST, "/cgi/users/home"));

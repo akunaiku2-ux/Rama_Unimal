@@ -166,7 +166,7 @@ fn inspect_restricted_files(
     let Some(item_url) = item_url else {
         summary
             .highlights
-            .highlights_push("tidak ada tautan item untuk uji berkas terbatas");
+            .push("tidak ada tautan item untuk uji berkas terbatas".to_string());
         return Ok(());
     };
 

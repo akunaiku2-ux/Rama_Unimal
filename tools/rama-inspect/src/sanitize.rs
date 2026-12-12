@@ -65,7 +65,7 @@ mod tests {
     }
 
     #[test]
-    fn redaksi_email() -> Result<(), crate::error::Error> {
+    fn redaksi_email() -> crate::error::Result<()> {
         let s = san()?;
         assert_eq!(
             s.clean("hubungi rama.admin@unimal.ac.id sekarang"),
@@ -75,7 +75,7 @@ mod tests {
     }
 
     #[test]
-    fn redaksi_ipv4_bukan_versi_tiga_komponen() -> Result<(), crate::error::Error> {
+    fn redaksi_ipv4_bukan_versi_tiga_komponen() -> crate::error::Result<()> {
         let s = san()?;
         assert_eq!(
             s.clean("server 10.0.0.8 dan EPrints 3.3.16"),
@@ -85,7 +85,7 @@ mod tests {
     }
 
     #[test]
-    fn redaksi_telepon_dan_nik() -> Result<(), crate::error::Error> {
+    fn redaksi_telepon_dan_nik() -> crate::error::Result<()> {
         let s = san()?;
         assert_eq!(s.clean("081234567890"), "[TELEPON-DIRED]");
         assert_eq!(s.clean("3275064502900001"), "[NIK-DIRED]");
@@ -93,7 +93,7 @@ mod tests {
     }
 
     #[test]
-    fn redaksi_sesi_dan_sandi() -> Result<(), crate::error::Error> {
+    fn redaksi_sesi_dan_sandi() -> crate::error::Result<()> {
         let s = san()?;
         assert_eq!(
             s.clean("Cookie: eprints_session=abc123; x=1"),
@@ -104,7 +104,7 @@ mod tests {
     }
 
     #[test]
-    fn redaksi_literal_tambahan_huruf_besar_kecil() -> Result<(), crate::error::Error> {
+    fn redaksi_literal_tambahan_huruf_besar_kecil() -> crate::error::Result<()> {
         let s = san()?;
         assert_eq!(
             s.clean("User RevoBayuerlangga login"),

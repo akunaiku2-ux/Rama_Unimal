@@ -38,12 +38,6 @@ pub struct RunSummary {
     pub highlights: Vec<String>,
 }
 
-impl RunSummary {
-    fn highlights_push(&mut self, value: &str) {
-        self.highlights.push(value.to_string());
-    }
-}
-
 pub fn ua(ctx: &Ctx) -> String {
     format!(
         "RamaUnimalMobile/{} (+{}; klien tidak resmi)",
