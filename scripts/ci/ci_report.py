@@ -6,16 +6,19 @@ langkah yang gagal. Semua keluaran diredaksi (alamat email dan token disamarkan)
 tidak ada rahasia yang ikut dicetak.
 
 Pemakaian: python3 scripts/ci/ci_report.py > ci-report.md
+           python3 scripts/ci/ci_report.py --logs-dir outbox/logs
 Butuh env: GH_TOKEN (GITHUB_TOKEN bawaan runner), GITHUB_REPOSITORY, GITHUB_RUN_ID.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 TAIL_LINES = 60
 REDACTIONS = [
@@ -56,7 +59,20 @@ def redact(text: str) -> str:
     return text
 
 
+def dump_logs(repo: str, jobs: list[dict], logs_dir: Path) -> None:
+    """Menyimpan log lengkap setiap job (diredaksi) ke berkas terpisah."""
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    for job in jobs:
+        slug = re.sub(r"[^A-Za-z0-9.-]+", "_", job.get("name", "job"))[:80]
+        log = redact(gh_text(f"repos/{repo}/actions/jobs/{job['id']}/logs"))
+        (logs_dir / f"{slug}.log").write_text(log, encoding="utf-8")
+
+
 def main() -> int:
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--logs-dir", default="")
+    args = cli.parse_args()
+
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     sha = os.environ.get("GITHUB_SHA", "")
@@ -104,6 +120,9 @@ def main() -> int:
             lines += ["", f"Ekor log (maks. {TAIL_LINES} baris, diredaksi):", "", "```text"]
             lines += [line[:400] for line in tail]
             lines += ["```"]
+
+    if args.logs_dir:
+        dump_logs(repo, jobs, Path(args.logs_dir))
 
     report = "\n".join(lines) + "\n"
     sys.stdout.write(report)
