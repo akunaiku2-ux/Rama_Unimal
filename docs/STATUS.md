@@ -85,8 +85,11 @@ Rincian run hijau pertama:
 4. ~~**Runner → rama.unimal.ac.id**~~ — **SELESAI (2026-12-12)**: teruji
    berulang dari CI (run 48927289452 s/d 48935103833, sukses).
 5. **Inspeksi autentikasi (F1)** — butuh secret `RAMA_TEST_USER`/`RAMA_TEST_PASS`
-   pada environment `rama-inspect` (owner-only). Run pertama 48935669199 gagal;
-   penyebab persis menyusul lewat bukti `99-galat.md` (langkah diagnostik).
+   pada environment `rama-inspect` (owner-only). **Terkonfirmasi belum dipasang**
+   [HASIL-CI anotasi run 48939967759, commit 80d2eab]: "kredensial uji tidak
+   tersedia (RAMA_TEST_USER / RAMA_TEST_PASS)". Setelah owner memasang secret,
+   dispatch ulang `inspect-auth` — jalur bukti (99-galat.md, anotasi, gerbang
+   PII, outbox) sudah teruji aktif di run tersebut.
 
 ## Belum diverifikasi
 
