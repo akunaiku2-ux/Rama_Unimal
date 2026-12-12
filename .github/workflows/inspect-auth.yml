@@ -62,6 +62,8 @@ jobs:
             --budget 60
 
       - name: Gerbang PII (gagal = laporan tidak keluar)
+        id: gate
+        if: always()
         env:
           RAMA_TEST_USER: ${{ secrets.RAMA_TEST_USER }}
         run: python3 scripts/leak-scan/pii_scan.py out/inspect-auth
@@ -74,6 +76,7 @@ jobs:
           fi
 
       - name: Simpan laporan (artefak)
+        if: always() && steps.gate.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: inspect-auth-reports
@@ -81,6 +84,7 @@ jobs:
           if-no-files-found: error
 
       - name: Simpan outbox (git notes)
+        if: always() && steps.gate.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
