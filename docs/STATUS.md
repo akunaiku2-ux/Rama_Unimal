@@ -12,6 +12,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | F1 — inspeksi RAMA (read-only) | **selesai** | Laporan publik run **48935103833** (42/60) + autentikasi run **48947693442** (7/60) → `docs/rea/rama/` (00–10 + ringkasan), lolos gerbang PII di CI & lokal |
 | F2 — UI aplikasi (statis/mock) | **LULUS** | Cakupan pemilih (D-016): 4 tab + detail + pencarian + pengaturan; fixture dummy; tanpa dependensi baru. [HASIL-CI] run **49006424030** (head `7a26d24`): 5/5 job hijau — compile, 18 uji unit JVM, lint, assembleDebug, verifikasi APK |
 | F3 — inti Rust (9 crate) | **LULUS** | `rama-http` (aturan jaringan, D-017), `rama-parse`, `rama-browse`, `rama-search`, `rama-auth` (D-015), `rama-account`, `rama-cite` (D-019), `rama-store` (D-018), `rama-download` (D-020). [HASIL-CI] PR #22/#23/#24/#25 → main `973eefc`; run hijau: **49011566247**, **49013065930**, **49015087689**, **49017132060** (5/5 job, uji workspace lulus) |
+| F4 — performa (baseline) | **LULUS** | Bagian F4 fase gabung F4+F5 (D-021, D-022): baseline [HASIL-CI] run pascamerge F3 **49019066079** — APK debug 13,39/13,24 MB per ABI (+0,18 MB vs F0), wall CI 3m31s; anggaran debug ≤14,5 MB/ABI; `DEVICE_TEST_PLAN.md` siap untuk metrik perangkat |
 
 ## Bukti gerbang F0 [HASIL-CI]
 

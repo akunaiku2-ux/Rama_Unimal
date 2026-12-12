@@ -336,3 +336,34 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
 - **Bukti:** uji parser pada run
   [49013065930](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49013065930)
   (PR #23) hijau.
+
+## D-021 — F4+F5 digabung satu fase, PDF didahulukan
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Peta fase memisahkan F4 (performa) dan F5 (baca/PDF);
+  pemilik dimintai konfirmasi cakupan.
+- **Keputusan (pilihan pemilik):**
+  1. F4 dan F5 dikerjakan **gabung** dalam satu fase berurutan: bagian
+     performa (baseline + anggaran ukuran) lebih dulu → gerbang `gate-f4`,
+     lalu bagian baca/PDF → gerbang `gate-f5`. Tag tetap per fase.
+  2. Untuk baca, **PDF didahulukan** — `android.graphics.pdf.PdfRenderer`
+     + Compose, tanpa WebView, tanpa dependensi Gradle baru; EPUB/AI
+     menyusul pada fase lanjutan.
+- **Bukti:** konfirmasi pemilik pada sesi (ask_user), tercatat di ringkasan
+  sesi; eksekusi di PR berikutnya.
+
+## D-022 — F4: baseline performa dari CI, bukan perkiraan
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** F4 menuntut angka performa; aturan bukti mengizinkan angka
+  hanya dari CI atau perangkat nyata. Metrik perangkat (cold start, RAM,
+  baterai, render PDF) tidak bisa diukur CI.
+- **Keputusan:**
+  1. Baseline ukuran APK + durasi job diukur dari run pascamerge F3
+     **49019066079** dan dicatat di `PERFORMANCE.md` [HASIL-CI].
+  2. Anggaran ukuran: debug per ABI ≤ 14,5 MB (pengukuran `apk /
+     verifikasi`); batas keras < 15 MB release tetap gerbang F8.
+  3. Metrik perangkat tetap `[BELUM DIVERIFIKASI DI PERANGKAT]` sampai
+     pemilik menjalankan `DEVICE_TEST_PLAN.md` pada F5+ (skenario 5–7).
+- **Bukti:** run [49019066079](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49019066079)
+  5/5 hijau — ukuran & durasi terlampir di `PERFORMANCE.md`.
