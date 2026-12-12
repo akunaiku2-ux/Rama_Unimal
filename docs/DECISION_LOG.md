@@ -227,3 +227,23 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   (keputusan lama di bagian atas log; F2–F8 mengikuti keputusan lanjutan
   pemilik bila diperlukan).
 
+## D-015 — Autentikasi RAMA: HTTP Basic, bukan formulir HTML
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Inspeksi autentikasi F1 gagal tiga kali:
+  `CredentialsMissing` (secret belum ada), lalu `AuthFormMissing` dua kali.
+  Diagnostik 98-diag-login.md (run 48945371017) membuktikan:
+  `GET /cgi/users/login` tanpa kredensial menjawab **401** dengan
+  `WWW-Authenticate: Basic realm="RAMA Universitas Malikussaleh"` dan badan
+  Apache 381 byte tanpa `<form>`.
+- **Keputusan:**
+  1. Alur login disesuaikan ke bukti: rekam **tantangan** anonim
+     (status + header + struktur badan) ke `08-login.md`, lalu permintaan
+     ber-Basic yang langsung berakhir di `/cgi/users/home` (dasbor).
+  2. Kebijakan klien tidak berubah: POST tetap hanya diizinkan ke
+     `/cgi/users/login` (tak terpakai pada alur ini — `post_form` dipertahankan
+     dengan `#[allow(dead_code)]`); kredensial hidup sebagai header
+     permintaan, tidak pernah dicetak/dilaporkan.
+  3. Varian galat `AuthFormMissing` dihapus (tidak ada formulir untuk dicari).
+- **Bukti:** run 48947693442 sukses; laporan 08/09/10 + ringkasan
+  (7/60 permintaan) lolos gerbang PII di CI dan lokal.
