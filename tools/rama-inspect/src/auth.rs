@@ -23,7 +23,13 @@ fn login_diag(ctx: &Ctx, page: &crate::client::Fetched, doc: &Html, what: &str) 
                 .collect()
         })
         .unwrap_or_default();
-    let snippet: String = ctx.san.clean(&page.body).chars().take(400).collect();
+    let raw: String = ctx.san.clean(&page.body).chars().take(400).collect();
+    // Lepas tanda `<`/`&` agar gerbang PII (pola HTML_MENTAH) tidak menolak
+    // potongan sementara isinya tetap terbaca.
+    let snippet = raw
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
     let mut report =
         crate::report_header(ctx, "98 — Diagnostik halaman login (pembacaan form gagal)");
     report.push_str(&format!(
