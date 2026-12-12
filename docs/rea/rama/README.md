@@ -11,10 +11,12 @@ Aturan untuk setiap berkas di sini:
    (nama field, hierarki halaman) — bukan nilai.
 2. **Label bukti** wajib di setiap pernyataan teknis (lihat README tingkat
    repo).
-3. **Kepatuhan `robots.txt`**: jalur `/cgi/` dilarang robots. Sebelum
-   menginspeksi jalur tersebut, keputusan pemilik tercatat di
-   `docs/DECISION_LOG.md` (lihat STATUS.md — pertanyaan terbuka).
+3. **`robots.txt`**: jalur `/cgi/` memang dilarang robots, tetapi pemilik
+   memberi izin inspeksi F1 — keputusan tercatat di `docs/DECISION_LOG.md`
+   **D-014** (2026-12-12). Yang tetap berlaku: jarak ≥1,1 detik antar-
+   permintaan, GET/HEAD saja, User-Agent resmi, dan tanpa crawl massal.
 4. Metode: lewat workflow manual `inspect-public.yml` / `inspect-auth.yml`,
    bukan dari mesin agen (lingkungan agen tidak dapat mencapai server).
 
-Belum ada laporan pada fase F0.
+Fase F0 selesai (lihat tag `gate-f0`); laporan F1 menyusul setelah
+workflow manual dijalankan dan lolos gerbang PII.

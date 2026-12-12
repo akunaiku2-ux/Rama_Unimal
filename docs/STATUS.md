@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | Fase | Status | Keterangan |
 | --- | --- | --- |
 | F0 — bootstrap repo + CI | **LULUS** | Bukti di bawah |
-| F1 — inspeksi RAMA (read-only) | belum mulai | Terblokir keputusan `robots.txt` (lihat "Pertanyaan terbuka") |
+| F1 — inspeksi RAMA (read-only) | berjalan | Alat `tools/rama-inspect`, gerbang PII, dan workflow manual siap (D-014 membuka jalur `/cgi/`); laporan menyusul dari run CI |
 | F2–F9 | belum mulai | |
 
 ## Bukti gerbang F0 [HASIL-CI]
@@ -75,9 +75,9 @@ Rincian run hijau pertama:
 
 ## Pertanyaan terbuka (butuh keputusan/tindakan pemilik)
 
-1. **`robots.txt` melarang `/cgi/`** — tetapi OAI-PMH, AJAX, dan pencarian
-   berada di bawah `/cgi/`. Aturan proyek menaatinya; F1 perlu keputusan
-   pemilik sebelum inspeksi jalur tersebut. (Dari inspeksi 2026-12-12.)
+1. ~~**`robots.txt` melarang `/cgi/`**~~ — **SELESAI (2026-12-12)**: pemilik
+   menyatakan sudah meminta izin ke pengelola RAMA dan memerintahkan lanjut;
+   keputusan tercatat di D-014 (batas kecepatan tetap berlaku).
 2. **Dependabot & secret scanning** — status di pengaturan repo tidak dapat
    dibaca dari agen (API 403); lihat `docs/REPO_SETUP.md`.
 3. **Token GitHub** habis berlaku 2026-12-12 08:45 UTC — bila sesi berikutnya
