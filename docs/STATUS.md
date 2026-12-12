@@ -13,6 +13,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | F2 — UI aplikasi (statis/mock) | **LULUS** | Cakupan pemilih (D-016): 4 tab + detail + pencarian + pengaturan; fixture dummy; tanpa dependensi baru. [HASIL-CI] run **49006424030** (head `7a26d24`): 5/5 job hijau — compile, 18 uji unit JVM, lint, assembleDebug, verifikasi APK |
 | F3 — inti Rust (9 crate) | **LULUS** | `rama-http` (aturan jaringan, D-017), `rama-parse`, `rama-browse`, `rama-search`, `rama-auth` (D-015), `rama-account`, `rama-cite` (D-019), `rama-store` (D-018), `rama-download` (D-020). [HASIL-CI] PR #22/#23/#24/#25 → main `973eefc`; run hijau: **49011566247**, **49013065930**, **49015087689**, **49017132060** (5/5 job, uji workspace lulus) |
 | F4 — performa (baseline) | **LULUS** | Bagian F4 fase gabung F4+F5 (D-021, D-022): baseline [HASIL-CI] run pascamerge F3 **49019066079** — APK debug 13,39/13,24 MB per ABI (+0,18 MB vs F0), wall CI 3m31s; anggaran debug ≤14,5 MB/ABI; `DEVICE_TEST_PLAN.md` siap untuk metrik perangkat |
+| F5 — baca/PDF (gabungan, D-021) | **LULUS** | Bagian PDF fase gabungan: PR-a **#28** parse tautan dokumen + FFI `download_document` (allowlist host RAMA, D-023) [HASIL-CI] **49024910226**; PR-b **#29** pembaca Android `PdfRenderer` self-contained (D-024) + 5 uji `ReaderModelTest` [HASIL-CI] **49026881677**; pascamerge PR-b **49027341687** — semua 5/5 job hijau. Sisa F5 (EPUB, ringkasan AI) menyusul |
 
 ## Bukti gerbang F0 [HASIL-CI]
 
@@ -68,6 +69,24 @@ APK, report):
 - Keputusan F3: D-017…D-020 di [DECISION_LOG.md](DECISION_LOG.md);
   keterbatasan F3 no. 14–19 di [LIMITATIONS.md](LIMITATIONS.md).
 - Gerbang F3 ditutup dengan tag `gate-f3` pada pohon `main` setelah CI
+  pascamerge dokumen ini hijau.
+
+## Bukti gerbang F5 [HASIL-CI]
+
+Fase gabung F4+F5 (D-021): bagian PDF dikerjakan dua PR cabang
+(squash-merge ke `main`), masing-masing dengan run hijau penuh:
+
+| PR | Isi | Run hijau | Hasil squash di main |
+| --- | --- | --- | --- |
+| #28 | `parse_document_links` + `rama-ffi::download_document` (D-023) | [49024910226](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49024910226) — uji workspace + 3 uji unduh server lokal lulus | `4dbddf3` |
+| #29 | Pembaca Android `PdfRenderer` + `ReaderModel` (D-024) | [49026881677](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49026881677) — 5 uji `ReaderModelTest` + lint + assembleDebug lulus | `8536d53` |
+| — | CI pascamerge PR #29 di `main` | [49027341687](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49027341687) — 5/5 job hijau | — |
+
+- Keputusan F5: D-023, D-024 di [DECISION_LOG.md](DECISION_LOG.md);
+  keterbatasan F5 no. 20–25 di [LIMITATIONS.md](LIMITATIONS.md).
+- Metrik render PDF di perangkat tetap
+  `[BELUM DIVERIFIKASI DI PERANGKAT]` (`DEVICE_TEST_PLAN.md` skenario 6–7).
+- Gerbang F5 ditutup dengan tag `gate-f5` pada pohon `main` setelah CI
   pascamerge dokumen ini hijau.
 
 ## Riwayat run (urutan)

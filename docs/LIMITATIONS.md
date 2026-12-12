@@ -5,9 +5,9 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Umum
 
-1. **F1 selesai; F2 (UI statis) berjalan; F3–F9 belum.** Belum ada klien
-   HTTP produksi, penyimpanan lokal, sitasi, PDF, rilis, maupun audit keamanan.
-   Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
+1. **F0–F4 lulus; F5 (baca/PDF) selesai untuk bagian PDF; F6–F9 belum.**
+   EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul; belum ada
+   rilis maupun audit keamanan. Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
    data server di UI; pengaturan tampilan belum persisten (sesi saja);
    membuka detail dari Jelajah mengosongkan state drill-down kategori;
    tombol unduh/kutip/masuk dinonaktifkan dengan catatan jujur di layar.
@@ -71,3 +71,23 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     ekstraksi data pribadi (aturan: isi terautentikasi tidak dicetak).
 19. `verify` autentikasi (`rama-auth`) menilai tantangan/hasil; belum ada
     uji terhadap server sungguhan dari CI (alur live hanya workflow manual).
+
+## F5 — baca PDF
+
+20. Zoom pembaca bersifat dasar: skala 1–4× dari titik sentuh, tetapi
+    geser-pijah (pan) saat zoom > 1 belum aktif — gambar tetap terpusat
+    (TODO di `ReaderRoute.kt`).
+21. Halaman dirender ulang setiap navigasi/resize tanpa cache bitmap LRU;
+    pemakaian memori per halaman = lebar × tinggi × 4 byte (ARGB) dan
+    `PdfRenderer` wajib diakses dari satu thread saja.
+22. Satu-satunya PDF yang dapat diunduh pembaca adalah PDF contoh dengan
+    URL tetap hasil inspeksi F1 (allowlist host RAMA, D-023); belum ada
+    pemilihan berkas pengguna, file picker, maupun kaitan PDF-per-item
+    (semua item membuka PDF contoh yang sama).
+23. Tombol "Unduh" dan "Kutip" di layar detail tetap nonaktif (fixture);
+    ekspor sitasi menunggu F lanjutan sesuai D-019.
+24. EPUB dan ringkasan AI belum dikerjakan (urutan pemilik: PDF dahulu,
+    D-021).
+25. Kecepatan render PDF, waktu unduh jaringan nyata, dan konsumsi memori
+    pembaca: `[BELUM DIVERIFIKASI DI PERANGKAT]` — rencana di
+    `DEVICE_TEST_PLAN.md` skenario 6–7.

@@ -73,6 +73,10 @@ Detail: [CI_ARCHITECTURE.md](CI_ARCHITECTURE.md).
 | D-018 | Penyimpanan lokal = JSON per item, tanpa database native |
 | D-019 | Sitasi dihasilkan klien (endpoint ekspor server = 404) |
 | D-020 | Parser bertahap — penulis/tahun menyusul di F4/F5 |
+| D-021 | F4+F5 digabung; PDF didahulukan (tanpa WebView) |
+| D-022 | Baseline performa dari CI, bukan perkiraan |
+| D-023 | Unduh dokumen hanya host RAMA (allowlist + galat satuan) |
+| D-024 | Pembaca PDF self-contained dengan PDF contoh nyata |
 
 Rincian dan alasan: [DECISION_LOG.md](DECISION_LOG.md).
 
@@ -97,3 +101,21 @@ maks. 2 permintaan bersamaan, anggaran 60 permintaan per klien, redirect 10,
 timeout 30 detik; allowlist metode GET/HEAD (POST hanya path login).
 Seluruh kebijakan terpusat di satu loop dan diuji terhadap server uji lokal
 in-process — tanpa jaringan eksternal pada uji.
+
+## Pembaca PDF (F5)
+
+Alur ujung-ke-ujung tanpa WebView dan tanpa dependensi Gradle baru:
+
+1. `DetailRoute` → tombol **Baca PDF** → `ScreenKey.READER` → `ReaderRoute`
+   (tumpukan navigasi satu berkas, D-024).
+2. Tombol "Unduh PDF contoh" memanggil `RamaCore.downloadDocument` (suspend,
+   binding UniFFI async) → `rama-ffi::download_document` → `rama-download`
+   lewat `RamaClient` global (aturan jaringan D-017; tujuan dibatasi
+   allowlist host RAMA, D-023) → berkas di `filesDir/baca/`.
+3. `PdfPageSource` membuka berkas dengan `PdfRenderer` (platform) dan
+   merender halaman aktif ke Bitmap width-fit pada `Dispatchers.IO`
+   (satu thread; `page.close()` eksplisit).
+4. `ReaderModel` (murni, diuji JVM) memegang state
+   Idle/Loading/Ready/Failed; `ReaderRoute` memetakan state ke Compose:
+   tap sepertiga kiri/kanan (prev/next), pinch-zoom 1–4×, indikator halaman
+   bergaya tabular.
