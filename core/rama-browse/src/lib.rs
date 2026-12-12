@@ -181,7 +181,9 @@ pub struct DocumentLink {
 /// Kumpulkan tautan `.pdf` dari halaman item; absolut terhadap `base`,
 /// dedupe URL (tautan kosong-berlabel digabung dengan ber-label).
 pub fn parse_document_links(doc: &Html, base: &str, limit: usize) -> Result<Vec<DocumentLink>> {
-    let link_sel = sel("a[href*=\".pdf\"]")?;
+    // Selector `a[href]` + penyaringan `.pdf` huruf-kecil-di-kode:
+    // atribut CSS bersifat case-sedangkan `laporan.PDF` nyata ada.
+    let link_sel = sel("a[href]")?;
     let mut out: Vec<DocumentLink> = Vec::new();
     let mut indeks: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for element in doc.select(&link_sel) {
@@ -189,7 +191,9 @@ pub fn parse_document_links(doc: &Html, base: &str, limit: usize) -> Result<Vec<
         if href.is_empty() {
             continue;
         }
-        let url = rama_parse::absolutize(base, href)?;
+        let Ok(url) = rama_parse::absolutize(base, href) else {
+            continue;
+        };
         let bersih = url
             .split(['?', '#'])
             .next()
