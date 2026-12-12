@@ -1,0 +1,305 @@
+# CI utama: pemeriksaan Rust, rantai pasokan, build APK debug, verifikasi APK,
+# dan laporan. Semua Action pihak ketiga di-pin ke commit SHA penuh.
+# Aturan keamanan: izin minimum, tanpa pull_request_target, kredensial checkout
+# tidak dipertahankan, dan setiap job punya batas waktu.
+name: CI
+
+on:
+  push:
+    branches: [main, dev, "agent/**", "arena/**"]
+    tags-ignore: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-check:
+    name: rust / fmt + clippy + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Problem matcher (galat rustc menjadi anotasi)
+        run: echo "::add-matcher::.github/problem-matchers/rust.json"
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install
+          rustc --version
+          cargo --version
+
+      - name: Lockfile
+        id: lockfile
+        run: |
+          if [ ! -f Cargo.lock ]; then
+            cargo generate-lockfile
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Dependency tree (bukti versi yang ter-resolve)
+        run: cargo tree --workspace --locked -e normal,build --depth 1 > dependency-tree.txt
+
+      - name: Upload lockfile hasil generate
+        if: steps.lockfile.outputs.generated == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          retention-days: 1
+
+      - name: Upload dependency tree
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-dependency-tree
+          path: dependency-tree.txt
+          retention-days: 14
+
+  rust-supply:
+    name: rust / supply-chain (deny + audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Toolchain dan lockfile
+        run: |
+          rustup toolchain install
+          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+
+      - name: cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check
+          arguments: --all-features
+
+      - name: cargo-audit (dipasang dari crates.io, versi terkunci)
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
+
+  android-debug:
+    name: android / APK debug
+    needs: rust-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (command-line tools dan lisensi)
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Pasang paket SDK yang di-pin
+        # Catatan: `platforms;android-37` tidak ada di repo (yang ada 37.0, 37.1,
+        # 37.2 — terlihat lewat `--list`). Compose 1.13.1 mensyaratkan compileSdk
+        # 37.1+, jadi 37.1 yang dipasang; pipa tidak dipakai agar kegagalan
+        # sdkmanager terlihat.
+        run: |
+          set -o pipefail
+          sdkmanager --list 2>/dev/null | grep -E "platforms;android-37|ndk;28\\.2" | head -n 20 || true
+          sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+          test -d "$ANDROID_NDK_HOME" || { echo "NDK tidak ada di $ANDROID_NDK_HOME"; exit 1; }
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Problem matcher (galat rustc/kotlinc menjadi anotasi)
+        run: |
+          echo "::add-matcher::.github/problem-matchers/rust.json"
+          echo "::add-matcher::.github/problem-matchers/kotlin.json"
+
+      - name: Bangun pustaka Rust untuk kedua ABI
+        env:
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
+        run: |
+          rustup toolchain install
+          cargo install cargo-ndk --version 4.1.2 --locked
+          cargo ndk --platform 26 -t arm64-v8a -t armeabi-v7a \
+            -o android/core-bridge/src/main/jniLibs \
+            build --release --locked -p rama-ffi
+          ls -la android/core-bridge/src/main/jniLibs/*/librama_ffi.so
+
+      - name: Bangkitkan binding Kotlin UniFFI
+        run: |
+          cargo build --locked -p rama-ffi
+          cargo run --locked -p uniffi-bindgen -- generate \
+            --library target/debug/librama_ffi.so \
+            --language kotlin \
+            --out-dir android/core-bridge/build/generated/uniffi/kotlin
+          find android/core-bridge/build/generated/uniffi -name '*.kt' -exec wc -l {} +
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "9.6.0"
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Assemble + lint + unit test
+        working-directory: android
+        run: |
+          EXTRA_ARGS=""
+          if [ ! -f gradle/verification-metadata.xml ]; then
+            EXTRA_ARGS="--write-verification-metadata sha256"
+          fi
+          gradle --console=plain $EXTRA_ARGS :app:assembleDebug
+          gradle --console=plain lintDebug testDebugUnitTest
+          mkdir -p android-test-results
+          gradle --console=plain :app:dependencies --configuration debugRuntimeClasspath \
+            > android-test-results/gradle-runtime-classpath.txt || true
+
+      - name: Salin APK dengan nama bermakna
+        env:
+          SHA7: ${{ github.sha }}
+        working-directory: android
+        run: |
+          mkdir -p ../out
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            cp "$apk" "../out/RAMA-UNIMAL-debug-${SHA7:0:7}-$(basename "$apk")"
+          done
+          ls -la ../out
+
+      - name: Upload APK debug
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-debug
+          path: out/*.apk
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload laporan lint dan uji unit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-test-results
+          path: |
+            android/**/build/test-results/**
+            android/**/build/reports/lint-results-debug.xml
+            android/**/build/reports/lint-results-debug.txt
+            android-test-results/gradle-runtime-classpath.txt
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload verification metadata (hanya saat pertama kali dibangkitkan)
+        if: hashFiles('android/gradle/verification-metadata.xml') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-verification-metadata
+          path: android/gradle/verification-metadata.xml
+          retention-days: 14
+
+  apk-verify:
+    name: apk / verifikasi
+    needs: android-debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unduh APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-debug
+          path: apks
+
+      - name: Build tools
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: build-tools;36.0.0
+
+      - name: Verifikasi APK
+        env:
+          ANDROID_BUILD_TOOLS: /usr/local/lib/android/sdk/build-tools/36.0.0
+        run: python3 scripts/ci/apk_verify.py --apk-dir apks --report apk-verify.md --variant debug
+
+      - name: Ringkasan verifikasi
+        if: always()
+        run: cat apk-verify.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload laporan verifikasi
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-verify
+          path: apk-verify.md
+          retention-days: 14
+
+  report:
+    name: report / ci-report + outbox
+    if: always()
+    needs: [rust-check, rust-supply, android-debug, apk-verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # hanya untuk mendorong refs/notes/ci-out/<run_id>
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Kumpulkan artefak job lain
+        if: always()
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: outbox/artifacts
+
+      - name: Susun laporan
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf outbox/artifacts/apk-debug
+          python3 scripts/ci/ci_report.py --logs-dir outbox/logs > outbox/ci-report.md
+          cat outbox/ci-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Simpan outbox sebagai git notes
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          scripts/ci/outbox_push.sh "$GITHUB_RUN_ID" outbox

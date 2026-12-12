@@ -1,0 +1,41 @@
+# Konfigurasi cargo-deny (pemeriksaan rantai pasokan Rust di CI).
+# Skema mengikuti cargo-deny 0.22; lihat https://embarkstudios.github.io/cargo-deny/.
+
+[graph]
+all-features = true
+
+[output]
+feature-depth = 1
+
+[advisories]
+yanked = "deny"
+# Advisory yang sengaja ditoleransi harus dicantumkan di sini beserta alasan dan
+# tanggal kedaluwarsa. Saat ini: tidak ada.
+ignore = []
+
+[licenses]
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+    "MPL-2.0",
+    "CC0-1.0",
+    "OpenSSL",
+]
+# Pengecualian/klarifikasi lisensi ditambahkan HANYA setelah teks lisensi crate
+# terkait diperiksa, beserta alasan dan tautan sumbernya. Saat ini: tidak ada.
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

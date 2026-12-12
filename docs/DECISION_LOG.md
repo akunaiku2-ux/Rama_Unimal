@@ -1,0 +1,203 @@
+# Decision Log
+
+Setiap keputusan dicatat dengan: ID, tanggal, konteks, pilihan, alasan, dan
+bukti. Label kejujuran: `[TERVERIFIKASI-KODE]`, `[HASIL-INSPEKSI]`,
+`[DARI-DOKUMENTASI]`, `[HASIL-CI]`, `[HASIL-PERANGKAT]`, `[HIPOTESIS]`.
+
+## D-001 — Lisensi proyek: MIT (bukan default Apache-2.0)
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Aturan proyek menetapkan Apache-2.0 sebagai bawaan. Namun
+  repositori sudah memiliki berkas `LICENSE` berisi lisensi MIT
+  ("Copyright (c) 2026 akunaiku2-ux") yang dipilih pemilik ketika membuat repo.
+- **Keputusan:** lisensi proyek tetap **MIT**.
+- **Alasan:** mengganti lisensi adalah keputusan pemilik; MIT sudah dipilihnya
+  dan kompatibel dengan seluruh dependensi yang dipakai.
+- **Bukti:** `[TERVERIFIKASI-KODE]` berkas `LICENSE` pada commit awal `6989f1b`.
+
+## D-002 — Manifest workspace Cargo berada di akar repo
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Struktur yang diminta: `/core` adalah workspace Cargo dan
+  `/tools` berisi alat CI. Cargo mensyaratkan anggota workspace berada di dalam
+  direktori akar workspace.
+- **Keputusan:** `[workspace]` diletakkan di `Cargo.toml` akar dengan anggota
+  `core/*` dan `tools/*`. Seluruh crate inti tetap berada di `/core`.
+- **Alasan:** alat inspeksi harus memakai parser dan klien HTTP yang *sama*
+  dengan aplikasi, dan semua crate harus berbagi satu `Cargo.lock`.
+- **Bukti:** `[HASIL-CI]` run 48909959282 — job `rust / fmt + clippy + test` lulus.
+
+## D-003 — Satu cabang kerja untuk seluruh sesi (penyimpangan dari alur `agent/*`)
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Aturan proyek meminta cabang `agent/<fase>-<topik>`, cabang
+  `dev`, dan cabang `ci-feedback`. Platform tempat agen berjalan mengikat satu
+  sesi ke **satu cabang** dan melarang pembuatan atau pendorongan cabang lain.
+- **Keputusan:** seluruh kerja berada di cabang `arena/3b38b920-rama-unimal`.
+  Workflow di-trigger oleh `push` pada `main`, `dev`, `agent/**`, dan `arena/**`.
+  Pull request ke `main` dibuka dari cabang ini. Umpan balik CI disalurkan lewat
+  git notes (lihat D-005), bukan cabang `ci-feedback`.
+- **Alasan:** batasan platform; hasil akhirnya tetap satu PR ke `main`.
+- **Bukti:** `[HASIL-CI]` run 48909959282 berjalan pada `refs/heads/arena/3b38b920-rama-unimal`.
+
+## D-004 — Semua build dan inspeksi berjalan di GitHub Actions
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Lingkungan agen tidak memiliki kompiler bawaan dan jaringannya
+  dibatasi ke `github.com`, `api.github.com`, `codeload.github.com`,
+  `registry.npmjs.org`, `pypi.org`, dan `files.pythonhosted.org`.
+  `rama.unimal.ac.id` tidak dapat dijangkau dari lingkungan agen.
+- **Keputusan:** kompilasi, pengujian, build APK, dan inspeksi RAMA hanya
+  berjalan di runner GitHub Actions. Di lingkungan agen hanya dilakukan
+  pemeriksaan awal: `cargo fmt`, kompilasi crate **tanpa dependensi**, pemeriksaan
+  sintaks YAML/JSON/Python, dan pemeriksaan kontras palet.
+- **Catatan alat lokal:** untuk pemeriksaan awal itu, agen memakai salinan
+  toolchain Rust 1.99.0 yang didistribusikan ulang lewat paket npm
+  `@toolchain-bin/*` (bukan sumber resmi). Nomor commit sumbernya
+  (`b940084d7eb6a299eb4bfeb8e34901bc051e7ac4`) cocok dengan riwayat resmi
+  `rust-lang/rust`. Toolchain ini dijalankan dengan lingkungan bersih (tanpa
+  token) dan **tidak pernah** menghasilkan artefak yang dirilis.
+- **Bukti:** hasil resmi selalu berasal dari CI; lihat [STATUS.md](STATUS.md).
+
+## D-005 — Umpan balik CI lewat git notes (`refs/notes/ci-out/<run_id>`)
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Unduhan artefak dan log Actions mengarah ke host penyimpanan blob
+  (`*.blob.core.windows.net`, `results-receiver.actions.githubusercontent.com`)
+  yang tidak dapat dijangkau agen. Cabang `ci-feedback` juga tidak tersedia (D-003).
+- **Keputusan:** job `report` menyimpan laporan, log yang sudah diredaksi, dan
+  artefak teks sebagai **git notes** pada `refs/notes/ci-out/<run_id>`, lalu
+  mendorong ref tersebut. Galat kompilasi juga dilaporkan sebagai anotasi lewat
+  *problem matcher*, yang dapat dibaca lewat API `api.github.com`.
+- **Alasan:** tidak menambah commit ke cabang kerja, tidak memakai host ketiga,
+  dan tetap berada di dalam repo yang ditunjuk.
+- **Batasan:** berkas biner (APK) tidak disalurkan lewat kanal ini.
+- **Bukti:** `[HASIL-CI]` run 48910632773 — ref `refs/notes/ci-out/48910632773` berhasil dibuat.
+
+## D-006 — Orion-Store: hanya ide desain, tanpa kode
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Aturan proyek meminta adaptasi bahasa desain dari
+  `RookieEnough/Orion-Store` setelah lisensinya diperiksa.
+- **Temuan:** repositori tersebut berlisensi **GPL-3.0** `[HASIL-INSPEKSI]`
+  (GitHub API `repos/RookieEnough/Orion-Store` → `license.spdx_id = GPL-3.0`).
+- **Keputusan:** hanya **ide desain** yang diadaptasi (segmented group 24/4 dp
+  dengan jarak 2 dp, ikon tonal, penekanan tipografi terbatas, `LocalSheetClose`,
+  empat mode tonal, sakelar animasi). Tidak ada baris kode dari Orion-Store yang
+  disalin. Berkas `ARCHITECTURE.md` milik Orion-Store juga dipakai sebagai
+  *petunjuk* nama API; keberadaan setiap API diverifikasi terpisah.
+- **Alasan:** GPL-3.0 bersifat copyleft dan tidak kompatibel dengan lisensi MIT
+  proyek ini bila kode disalin.
+- **Bukti:** rincian di [LICENSE-NOTES.md](LICENSE-NOTES.md).
+
+## D-007 — Gradle lewat `gradle/actions/setup-gradle`, tanpa `gradle-wrapper.jar`
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** wrapper Gradle memuat berkas biner `gradle-wrapper.jar`.
+- **Keputusan:** CI memasang Gradle lewat `gradle/actions/setup-gradle` (di-pin
+  ke commit SHA) dengan `gradle-version` yang ditetapkan. Berkas wrapper jar
+  tidak di-commit. Verifikasi checksum dependensi memakai
+  `gradle/verification-metadata.xml` yang dibangkitkan CI dan di-commit.
+- **Alasan:** aturan melarang commit biner yang tidak perlu; versi Gradle tetap
+  terkunci dan dapat direproduksi.
+
+## D-008 — UniFFI 0.33 dengan proc-macro saja
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** perlu memilih cara mendefinisikan kontrak FFI.
+- **Temuan:** `[DARI-DOKUMENTASI]` manual UniFFI v0.33.0 ("Setup for crates using
+  only proc macros"): untuk crate yang hanya memakai proc-macro, `build.rs`
+  boleh dilewati; cukup `uniffi::setup_scaffolding!()` di `lib.rs`.
+- **Keputusan:** `rama-ffi` memakai proc-macro (`#[uniffi::export]`,
+  `#[derive(uniffi::Record)]`, dan lain-lain), tanpa UDL dan tanpa `build.rs`.
+  Binding Kotlin memakai paket `uniffi.rama`, pustaka `rama_ffi`, dan
+  `java_8_compatible = true` karena `minSdk` 26 < 28.
+- **Bukti:** `[HASIL-CI]` versi yang ter-resolve: `uniffi 0.33.0` (artefak
+  `rust-dependency-tree`, run 48910632773).
+
+## D-009 — Binding Kotlin UniFFI dibangkitkan di CI, tidak di-commit
+
+- **Tanggal:** 2026-12-12
+- **Keputusan:** `ci.yml` menjalankan `uniffi-bindgen` sebelum Gradle dan
+  mendaftarkan direktori hasil generate sebagai sumber Kotlin lewat Variant API
+  (`variant.sources.kotlin?.addStaticSourceDirectory(...)`).
+- **Alasan:** hasil generate selalu sinkron dengan kode Rust, dan ukuran repo
+  tetap kecil. Build lokal memakai `android/core-bridge/scripts/gen-uniffi.sh`
+  (dibuat pada F0; komentar yang menunjuknya sebelumnya adalah cacat).
+- **Rujukan:** `[DARI-DOKUMENTASI]` developer.android.com
+  "Migrate to built-in Kotlin" (AGP 9).
+
+## D-010 — Versi platform Android dan Compose (diperiksa 2026-12-12)
+
+Seluruh versi di bawah diperiksa ke registry atau dokumentasi resmi pada
+2026-12-12; bukan dari ingatan model.
+
+| Komponen | Versi | Sumber pemeriksaan |
+| --- | --- | --- |
+| Android Gradle Plugin | 9.5.3 | developer.android.com, catatan rilis AGP 9.5.0 (rilis Oktober 2026; butuh Gradle 9.6.0, JDK 17, build-tools 36.0.0, NDK 28.2.13676358) |
+| Gradle | 9.6.0 | versi minimum sekaligus bawaan AGP 9.5 (dokumentasi yang sama) |
+| Kotlin Gradle Plugin | 2.4.21 | Maven Central `kotlin-gradle-plugin` + rilis GitHub JetBrains/kotlin (2.4.21: 2026-10-08). Kotlin 2.5.0 baru terbit 2026-12-02 sehingga belum dipilih |
+| Compose BOM | 2026.12.00 | developer.android.com "BOM to library version mapping" → compose 1.13.1, material3 1.5.0 |
+| activity-compose | 1.13.0 | terkonfirmasi resolusi Gradle CI `[HASIL-CI]` run 48917397773 |
+| core-ktx / core-splashscreen | 1.19.1 / 1.2.0 | terkonfirmasi resolusi Gradle CI `[HASIL-CI]` (juga `verification-metadata.xml`) |
+| lifecycle | 2.11.0 | terkonfirmasi resolusi Gradle CI `[HASIL-CI]` |
+| kotlinx-coroutines | 1.11.0 | rilis GitHub Kotlin/kotlinx.coroutines (2026-05-08) |
+| JNA | 5.19.1 | Maven Central `net.java.dev.jna:jna` |
+| UniFFI | 0.33.0 | GitHub mozilla/uniffi-rs tag `v0.33.0` + `Cargo.lock` |
+| cargo-ndk | 4.1.2 | GitHub bbqsrc/cargo-ndk tag `v4.1.2` |
+| cargo-audit | 0.23.0 | crates.io API (`cargo-audit` → `newest_version 0.23.0`, 2026-11-10) |
+
+Catatan: versi cargo-audit sempat salah ditulis `0.34.1` (itu adalah tag repo
+`rustsec/v0.34.1`, bukan versi crate). Kesalahan tersebut dikoreksi pada commit
+`9142f18` setelah diperiksa ke crates.io. Seluruh tabel di atas kini juga
+dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
+(run 48917397773) berisi checksum setiap artefak yang benar-benar dipakai.
+
+## D-011 — ABI, SDK minimum, dan SDK target
+
+- **Tanggal:** 2026-12-12
+- **Keputusan:** APK per ABI untuk `arm64-v8a` dan `armeabi-v7a` (tanpa APK
+  universal), `minSdk = 26`, `compileSdk = 37` dengan `compileSdkMinor = 1`,
+  `targetSdk = 37`.
+- **Tambahan 2026-12-12 [HASIL-CI]:** Compose 1.13.1 mensyaratkan API 37.1+
+  (galat AAR metadata pada run 48914720539); CI memasang
+  `platforms;android-37.1` dan ketiga modul memakai `compileSdkMinor = 1`.
+  Peta `compileSdk = 37` → direktori `platforms/android-37.0` juga terbukti
+  dari galat yang sama.
+- **Alasan:** sesuai aturan proyek; API 37 adalah level maksimum yang didukung
+  AGP 9.5 `[DARI-DOKUMENTASI]`. `minSdk` 26 juga membuat `java.time` tersedia
+  tanpa desugaring.
+- **Cara mempersempit ke arm64 saja:** hapus `"armeabi-v7a"` dari `include(...)`
+  pada blok `splits.abi` di `android/app/build.gradle.kts`, dan hapus target
+  `armv7-linux-androideabi` dari `rust-toolchain.toml` serta argumen `-t` di
+  `.github/workflows/ci.yml`.
+
+## D-013 — Pengecualian tunggal pada pemindaian WebView (kelas LinkifyCompat)
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Aturan produk melarang WebView. Pemindaian APK debug menemukan
+  rujukan `Landroid/webkit/WebView;` pada `classes9.dex`.
+- **Temuan [HASIL-CI]:** run 48916773299 — rujukan berasal dari
+  `Landroidx/core/text/util/LinkifyCompat;` saja. Berkas sumbernya
+  (`LinkifyCompat.java` di `androidx-main` AOSP) berisi
+  `import android.webkit.WebView;` — fitur linkify lama dari `androidx.core`,
+  yang merupakan dependensi wajib setiap aplikasi Android (lewat `core-ktx`).
+- **Keputusan:**
+  - APK **debug**: rujukan dari `LinkifyCompat` sahaja dicatat sebagai catatan,
+    bukan kegagalan. Rujukan dari kelas lain apa pun tetap membuat pemindaian gagal.
+  - APK **release**: pemindaian tetap ketat tanpa pengecualian. R8 membuang
+    kelas yang tidak terpakai, sehingga `LinkifyCompat` diperkirakan tidak ada;
+    hal ini diverifikasi pada F8 dengan bukti nyata.
+  - Aplikasi ini tidak pernah memanggil `LinkifyCompat` atau membuat objek
+    WebView; tidak ada kode produk yang menyentuh `android.webkit`.
+- **Bukti:** log job `apk / verifikasi` run 48916773299 (outbox) dan sumber
+  AOSP di atas.
+
+## D-012 — Konfigurasi R8 untuk UniFFI dan JNA bersifat konservatif
+
+- **Tanggal:** 2026-12-12
+- **Keputusan:** `consumer-rules.pro` modul `core-bridge` mempertahankan paket
+  `uniffi.**` dan kelas JNA.
+- **Status:** `[HIPOTESIS]` sampai build release lulus dan binding terbukti
+  termuat pada runtime (uji emulator atau perangkat). Nilai ukuran akibatnya
+  dicatat di [PERFORMANCE.md](PERFORMANCE.md).
