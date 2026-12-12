@@ -45,7 +45,11 @@ pub fn page_title(doc: &Html) -> Option<String> {
     let selector = sel("title").ok()?;
     let text = doc.select(&selector).next()?.text().collect::<String>();
     let title = clip(&text, 120);
-    if title.is_empty() { None } else { Some(title) }
+    if title.is_empty() {
+        None
+    } else {
+        Some(title)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

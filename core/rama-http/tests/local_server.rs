@@ -52,7 +52,8 @@ fn response(status: &str, headers: &[(&str, &str)], body: &str) -> String {
 }
 
 fn fast_config() -> ClientConfig {
-    let mut cfg = ClientConfig::new("RamaUnimalMobile/0.1.0 (https://example.test; klien tidak resmi)");
+    let mut cfg =
+        ClientConfig::new("RamaUnimalMobile/0.1.0 (https://example.test; klien tidak resmi)");
     cfg.min_interval = Duration::from_millis(5);
     cfg
 }
@@ -75,7 +76,9 @@ fn get_mengirim_user_agent_dan_mengembalikan_badan() {
         let request = rx.recv().await.unwrap();
         assert!(request.starts_with("GET /view/year/ HTTP/1.1"));
         assert!(
-            request.to_ascii_lowercase().contains("user-agent: ramaunimalmobile/0.1.0"),
+            request
+                .to_ascii_lowercase()
+                .contains("user-agent: ramaunimalmobile/0.1.0"),
             "User-Agent aplikasi wajib terkirim: {request}"
         );
     });
@@ -111,7 +114,9 @@ fn cache_bersyarat_memakai_etag_lalu_304() {
         rx.recv().await.unwrap();
         let request_kedua = rx.recv().await.unwrap();
         assert!(
-            request_kedua.to_ascii_lowercase().contains("if-none-match: w/\"v1\""),
+            request_kedua
+                .to_ascii_lowercase()
+                .contains("if-none-match: w/\"v1\""),
             "validator ETag wajib dikirim pada permintaan kedua: {request_kedua}"
         );
         assert!(
@@ -127,17 +132,13 @@ fn cache_bersyarat_memakai_etag_lalu_304() {
 fn probe_tidak_mengikuti_pengalihan_tetapi_get_mengikuti() {
     block_on(async {
         let (base, _rx) = serve(vec![
+            response("302 Found", &[("Location", "/cgi/users/login")], ""),
+            response("302 Found", &[("Location", "/cgi/users/login")], ""),
             response(
-                "302 Found",
-                &[("Location", "/cgi/users/login")],
-                "",
+                "200 OK",
+                &[("Content-Type", "text/html")],
+                "<html>ikut</html>",
             ),
-            response(
-                "302 Found",
-                &[("Location", "/cgi/users/login")],
-                "",
-            ),
-            response("200 OK", &[("Content-Type", "text/html")], "<html>ikut</html>"),
         ])
         .await;
         let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
@@ -161,7 +162,11 @@ fn backoff_429_menghormati_retry_after_lalu_berhasil() {
     block_on(async {
         let (base, mut rx) = serve(vec![
             response("429 Too Many Requests", &[("Retry-After", "0")], ""),
-            response("200 OK", &[("Content-Type", "text/plain")], "setelah backoff"),
+            response(
+                "200 OK",
+                &[("Content-Type", "text/plain")],
+                "setelah backoff",
+            ),
         ])
         .await;
         let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
@@ -213,7 +218,9 @@ fn basic_auth_terlampir_pada_permintaan() {
         assert_eq!(fetched.status, 200);
         let request = rx.recv().await.unwrap();
         assert!(
-            request.to_ascii_lowercase().contains("authorization: basic "),
+            request
+                .to_ascii_lowercase()
+                .contains("authorization: basic "),
             "header Authorization wajib ada: {request}"
         );
     });
