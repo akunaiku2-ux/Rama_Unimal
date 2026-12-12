@@ -29,6 +29,7 @@ import app.ramaunimal.mobile.ui.browse.BrowseRoute
 import app.ramaunimal.mobile.ui.detail.DetailRoute
 import app.ramaunimal.mobile.ui.home.HomeRoute
 import app.ramaunimal.mobile.ui.library.LibraryRoute
+import app.ramaunimal.mobile.ui.reader.ReaderRoute
 import app.ramaunimal.mobile.ui.search.SearchRoute
 import app.ramaunimal.mobile.ui.settings.DisplaySettings
 import app.ramaunimal.mobile.ui.settings.SettingsRoute
@@ -139,11 +140,17 @@ fun RamaApp(
                 modifier = modifier,
             )
 
+            ScreenKey.READER -> ReaderRoute(
+                onBack = { commit(NavModel.pop(stack)) },
+                modifier = modifier,
+            )
+
             else -> {
                 if (key.startsWith(ScreenKey.DETAIL_PREFIX)) {
                     DetailRoute(
                         itemId = key.removePrefix(ScreenKey.DETAIL_PREFIX),
                         onBack = { commit(NavModel.pop(stack)) },
+                        onOpenReader = { commit(NavModel.push(stack, ScreenKey.READER)) },
                         modifier = modifier,
                     )
                 } else {

@@ -36,13 +36,15 @@ import app.ramaunimal.mobile.ui.components.SectionHeader
 /**
  * Layar detail karya — struktur mengikuti temuan inspeksi F1 pada halaman
  * item (judul, penulis, metadata, abstrak, label akses berkas). Tombol unduh
- * dan kutip dinonaktifkan: pengunduhan nyata menunggu inti jaringan (F3+).
+ * dan kutip dinonaktifkan: pengunduhan nyata menunggu inti jaringan (F3+);
+ * tombol "Baca PDF" membuka pembaca F5 ([onOpenReader]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailRoute(
     itemId: String,
     onBack: () -> Unit,
+    onOpenReader: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val item = Fixtures.byId(itemId)
@@ -81,6 +83,7 @@ fun DetailRoute(
         }
         DetailContent(
             item = item,
+            onOpenReader = onOpenReader,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -89,7 +92,11 @@ fun DetailRoute(
 }
 
 @Composable
-private fun DetailContent(item: FixtureItem, modifier: Modifier = Modifier) {
+private fun DetailContent(
+    item: FixtureItem,
+    onOpenReader: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
@@ -152,6 +159,12 @@ private fun DetailContent(item: FixtureItem, modifier: Modifier = Modifier) {
 
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onOpenReader,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.detail_read_button))
+                }
                 Button(
                     onClick = {},
                     enabled = false,
