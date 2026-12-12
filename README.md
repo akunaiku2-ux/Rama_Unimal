@@ -20,9 +20,9 @@
 
 ## Status
 
-Fase F0 (bootstrap + CI) **LULUS** — bukti di
-[docs/STATUS.md](docs/STATUS.md). Fase berikutnya: F1 inspeksi RAMA
-(read-only, hasil di `docs/rea/rama/`).
+Fase F0 (bootstrap + CI) dan F1 (inspeksi RAMA) **LULUS** — bukti di
+[docs/STATUS.md](docs/STATUS.md), hasil inspeksi di `docs/rea/rama/`.
+Fase F2: UI aplikasi lengkap (statis, data dummy) pada `android/app`.
 
 ## Struktur
 

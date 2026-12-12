@@ -5,8 +5,12 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Umum
 
-1. **F1–F9 belum berjalan.** Belum ada inspeksi RAMA, klien HTTP, kredensial
-   uji, penyimpanan, sitasi, PDF, rilis, maupun audit keamanan.
+1. **F1 selesai; F2 (UI statis) berjalan; F3–F9 belum.** Belum ada klien
+   HTTP produksi, penyimpanan lokal, sitasi, PDF, rilis, maupun audit keamanan.
+   Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
+   data server di UI; pengaturan tampilan belum persisten (sesi saja);
+   membuka detail dari Jelajah mengosongkan state drill-down kategori;
+   tombol unduh/kutip/masuk dinonaktifkan dengan catatan jujur di layar.
 2. **`docs/SECURITY_AUDIT.md` belum ada** — akan ditulis pada F7
    (`SECURITY.md` dan `AGENTS.md` sudah menunjuknya).
 3. **Metrik perangkat belum ada** — semua angka perangkat berlabel
