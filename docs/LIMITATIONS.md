@@ -52,3 +52,22 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     memerlukan sambung-ulang.
 13. Pemeriksaan lokal `cargo clippy`/`test` tidak dapat dijalankan agen
     (tanpa akses indeks crates.io); kepatuhan Rust dibuktikan oleh CI saja.
+
+## F3 — crate inti
+
+14. `ItemSummary` dari parser F3 (`rama-browse`/`rama-search`) belum memuat
+    penulis/tahun/subjek — struktur teks listing tidak tercatat dalam
+    sanitasi laporan F1; diisi kosong sampai fixture halaman nyata di F4/F5
+    (D-020).
+15. Pagination pencarian memakai parameter `search_offset` yang diambil dari
+    tautan halaman hasil; perilaku halaman berikutnya belum diuji dari
+    aplikasi terhadap server sungguhan (uji F3 = server lokal in-process)
+    [HIPOTESIS].
+16. URL detail kategori selain tahun (`/view/subjects/<id>.html`,
+    `/view/divisions/<id>.html`) belum diverifikasi [HIPOTESIS].
+17. Penyimpanan item (`rama-store`) JSON tanpa enkripsi di luar sandbox
+    aplikasi, tanpa backup/sinkronisasi (D-018).
+18. `rama-account` hanya mengekstrak struktur navigasi dashboard; tidak ada
+    ekstraksi data pribadi (aturan: isi terautentikasi tidak dicetak).
+19. `verify` autentikasi (`rama-auth`) menilai tantangan/hasil; belum ada
+    uji terhadap server sungguhan dari CI (alur live hanya workflow manual).
