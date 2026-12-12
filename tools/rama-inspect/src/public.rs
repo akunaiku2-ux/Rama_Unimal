@@ -160,10 +160,11 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
             Ok(response) => {
                 let doc = Html::parse_document(&response.body);
                 let items = count_item_links(&doc);
-                let categories = links(&doc, "a[href]", 400)?
-                    .iter()
-                    .filter(|l| l.href.contains(path.trim_matches('/')))
-                    .count();
+                // Selector bertarget: href bisa absolut dan widget di setiap
+                // halaman membuat pemindaian "a[href]" umum kehabisan batas.
+                let pat = path.trim_matches('/');
+                let matches = links(&doc, &format!("a[href*='{pat}']"), 300)?;
+                let categories = matches.len();
                 report.push_str(&format!(
                     "\n## `{path}`\n\n- Status: {} · URL akhir: `{}`\n- Judul dokumen: {}\n- Judul bagian pertama: {}\n- Tautan item `/id/eprint/`: {items}\n- Tautan sub-kategori terdeteksi: {categories}\n",
                     response.status,
@@ -171,23 +172,26 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     page_title(&doc),
                     headings(&doc, 1)?.first().cloned().unwrap_or_default(),
                 ));
-                // Sub-halaman nyata: href yang dimulai path dan punya segmen
-                // tambahan (mis. /view/year/2025) — widget hadir di semua
-                // halaman sehingga jumlah item di indeks bukan patokan.
+                // Sub-halaman nyata: segmen tambahan setelah pola path
+                // (mis. /view/year/2027.html); tautan nav ke diri sendiri
+                // (akhiran "/") dikesampingkan.
                 if detail_urls.len() < 5 {
-                    let subs: Vec<String> = links(&doc, "a[href]", 800)?
-                        .into_iter()
-                        .filter(|l| {
-                            let clean = l.href.split('?').next().unwrap_or(&l.href);
-                            clean.starts_with(path)
-                                && clean.len() > path.len() + 1
-                                && !clean.ends_with('/')
+                    let needle = format!("/{pat}");
+                    let subs: Vec<String> = matches
+                        .iter()
+                        .filter_map(|l| {
+                            let clean = l.href.split(['?', '#']).next().unwrap_or_default();
+                            let idx = clean.find(&needle)?;
+                            let rest = clean[idx + needle.len()..].trim_start_matches('/');
+                            if rest.is_empty() {
+                                None
+                            } else {
+                                Some(absolutize(&ctx.base, clean))
+                            }
                         })
-                        .map(|l| absolutize(&ctx.base, &l.href))
+                        .take(1)
                         .collect();
-                    if let Some(first) = subs.first() {
-                        detail_urls.push(first.clone());
-                    }
+                    detail_urls.extend(subs);
                 }
             }
             Err(err) => report.push_str(&format!("\n## `{path}`\n\n- Gagal: {err}\n")),
