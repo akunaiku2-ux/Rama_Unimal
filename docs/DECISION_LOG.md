@@ -201,3 +201,29 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
 - **Status:** `[HIPOTESIS]` sampai build release lulus dan binding terbukti
   termuat pada runtime (uji emulator atau perangkat). Nilai ukuran akibatnya
   dicatat di [PERFORMANCE.md](PERFORMANCE.md).
+
+## D-014 — robots.txt: pemilik memberi izin inspeksi F1 (jalur /cgi/)
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** `robots.txt` RAMA melarang `/cgi/` — di sana berada OAI-PMH,
+  endpoint AJAX Top Downloaded/Top Authors, dan pencarian. F1 terblokir
+  menunggu keputusan (STATUS.md pertanyaan terbuka #1).
+- **Status pemilik [DARI-DOKUMENTASI]:** pemilik repo menyatakan sudah
+  meminta izin ke pengelola RAMA dan memerintahkan inspeksi dilanjutkan
+  ("lanjut, saya sudah minta izin").
+- **Keputusan:**
+  1. Pemeriksaan `robots.txt` tetap dicatat sebagai temuan, tetapi **tidak
+     lagi menghalangi** pengambilan jalur `/cgi/` untuk inspeksi F1.
+  2. Batas sopan **tetap berlaku tanpa pengurangan**: jarak ≥1,1 detik
+     antar-permintaan, GET/HEAD saja (POST hanya formulir login), User-Agent
+     `RamaUnimalMobile/<v> (+<repo>; klien tidak resmi)`, anggaran
+     permintaan, tanpa crawl massal.
+  3. Laporan tetap wajib melewati sanitasi + gerbang PII sebelum diunggah
+     atau di-commit.
+  4. Izin ini diambil dari pernyataan pemilik; surat/pernyataan izin dari
+     pengelola RAMA belum diverifikasi agent — bila suatu saat diperlukan,
+     pemilik menyimpan buktinya di luar repo (aksesibel sesuai izin).
+- **Mencabut:** kepatuhan penuh `robots.txt` sebagai prasyarat F1
+  (keputusan lama di bagian atas log; F2–F8 mengikuti keputusan lanjutan
+  pemilik bila diperlukan).
+

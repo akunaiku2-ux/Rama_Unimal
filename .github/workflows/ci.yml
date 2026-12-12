@@ -48,8 +48,11 @@ jobs:
       - name: Lockfile
         id: lockfile
         run: |
-          if [ ! -f Cargo.lock ]; then
-            cargo generate-lockfile
+          if cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Cargo.lock basi terhadap Cargo.toml — diperbarui otomatis; unduh artefak cargo-lock untuk di-commit"
+            cargo metadata --format-version 1 > /dev/null
             echo "generated=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -57,10 +60,12 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        # --message-format short membuat galat muncul sebagai anotasi
+        # (problem matcher rust.json mengenali pola file:baris:kolom: error:).
+        run: cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings
 
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --message-format short
 
       - name: Dependency tree (bukti versi yang ter-resolve)
         run: cargo tree --workspace --locked -e normal,build --depth 1 > dependency-tree.txt
@@ -96,7 +101,10 @@ jobs:
       - name: Toolchain dan lockfile
         run: |
           rustup toolchain install
-          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+          if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
+            echo "::warning::Cargo.lock basi — diperbarui sebelum deny/audit"
+            cargo metadata --format-version 1 > /dev/null
+          fi
 
       - name: cargo-deny
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
@@ -155,6 +163,9 @@ jobs:
           ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
         run: |
           rustup toolchain install
+          if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
+            cargo metadata --format-version 1 > /dev/null
+          fi
           cargo install cargo-ndk --version 4.1.2 --locked
           cargo ndk --platform 26 -t arm64-v8a -t armeabi-v7a \
             -o android/core-bridge/src/main/jniLibs \
@@ -292,8 +303,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          mkdir -p outbox/artifacts outbox/logs
           rm -rf outbox/artifacts/apk-debug
-          python3 scripts/ci/ci_report.py --logs-dir outbox/logs > outbox/ci-report.md
+          python3 -u scripts/ci/ci_report.py --logs-dir outbox/logs > outbox/ci-report.md
           cat outbox/ci-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Simpan outbox sebagai git notes
