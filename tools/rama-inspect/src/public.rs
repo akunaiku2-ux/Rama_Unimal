@@ -178,7 +178,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     response.body.contains(&format!("{pat}/20")),
                 ));
                 for candidate in cgi_urls_in_page(&response.body, 8) {
-                    if !browse_candidates.iter().any(|c| *c == candidate) {
+                    if !browse_candidates.contains(&candidate) {
                         browse_candidates.push(candidate);
                     }
                 }
