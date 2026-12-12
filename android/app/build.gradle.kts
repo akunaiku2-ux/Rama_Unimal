@@ -53,6 +53,16 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        // API Material 3 Expressive yang dipakai UI masih eksperimental pada material3 1.5.0.
+        optIn.addAll(
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+            "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+        )
+    }
+}
+
 dependencies {
     implementation(project(":core-bridge"))
     implementation(project(":core-designsystem"))

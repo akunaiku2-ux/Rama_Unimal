@@ -1,6 +1,6 @@
 package app.ramaunimal.core.bridge
 
-import uniffi.rama.coreVersion
+import uniffi.rama.coreVersion as ffiCoreVersion
 
 /**
  * Pintu masuk Kotlin ke inti Rust.
@@ -11,5 +11,5 @@ import uniffi.rama.coreVersion
 object RamaCore {
 
     /** Versi semantik inti Rust, misalnya "0.1.0". */
-    fun coreVersion(): String = coreVersion()
+    fun coreVersion(): String = ffiCoreVersion()
 }

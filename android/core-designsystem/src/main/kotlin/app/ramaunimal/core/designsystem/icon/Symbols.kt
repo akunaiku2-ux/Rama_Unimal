@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.unit.dp
 
 /** Registri ikon vektor khusus (varian outline) yang ditulis dari Material Symbols Rounded. */
@@ -270,18 +271,6 @@ object Sym {
             group(translationY = 960f) {
                 addPath(
                     pathData = addPathNodes("M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-520q0-17 11.5-28.5T160-720q17 0 28.5 11.5T200-680v520h400q17 0 28.5 11.5T640-120q0 17-11.5 28.5T600-80H200Zm160-240v-480 480Z"),
-                    fill = SolidColor(Color.Black),
-                )
-            }
-        }
-    }
-
-    /** Simbol `School` (Material Symbols Rounded). */
-    val School: ImageVector by lazy {
-        vector("Rounded.School") {
-            group(translationY = 960f) {
-                addPath(
-                    pathData = addPathNodes("M242-249q-20-11-31-29.5T200-320v-192l-96-53q-11-6-16-15t-5-20q0-11 5-20t16-15l338-184q9-5 18.5-7.5T480-829q10 0 19.5 2.5T518-819l381 208q10 5 15.5 14.5T920-576v256q0 17-11.5 28.5T880-280q-17 0-28.5-11.5T840-320v-236l-80 44v192q0 23-11 41.5T718-249L518-141q-9 5-18.5 7.5T480-131q-10 0-19.5-2.5T442-141L242-249Zm238-203 274-148-274-148-274 148 274 148Zm0 241 200-108v-151l-161 89q-9 5-19 7.5t-20 2.5q-10 0-20-2.5t-19-7.5l-161-89v151l200 108Zm0-241Zm0 121Zm0 0Z"),
                     fill = SolidColor(Color.Black),
                 )
             }
@@ -1237,7 +1226,7 @@ object Sym {
     }
 }
 
-private fun vector(name: String, blocks: () -> ImageVector.Builder.() -> Unit): ImageVector =
+private fun vector(name: String, blocks: ImageVector.Builder.() -> Unit): ImageVector =
     ImageVector.Builder(
         name = name,
         defaultWidth = 24.dp,

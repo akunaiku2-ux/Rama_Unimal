@@ -64,6 +64,17 @@ def main() -> int:
         if line.strip() and not line.startswith("#")
     ]
 
+    props: list[str] = []
+    for entry in names:
+        base = entry[:-1] if entry.endswith("!") else entry
+        props.append(pascal(base))
+        if entry.endswith("!"):
+            props.append(pascal(base) + "Filled")
+    dups = sorted({name for name in props if props.count(name) > 1})
+    if dups:
+        print(f"nama properti kembar: {', '.join(dups)}", file=sys.stderr)
+        return 1
+
     blocks: list[str] = []
     for entry in names:
         filled = entry.endswith("!")
@@ -86,6 +97,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.unit.dp
 
 /** Registri ikon vektor khusus (varian outline) yang ditulis dari Material Symbols Rounded. */
@@ -93,7 +105,7 @@ object Sym {
 '''
     footer = '''}
 
-private fun vector(name: String, blocks: () -> ImageVector.Builder.() -> Unit): ImageVector =
+private fun vector(name: String, blocks: ImageVector.Builder.() -> Unit): ImageVector =
     ImageVector.Builder(
         name = name,
         defaultWidth = 24.dp,

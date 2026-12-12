@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -50,7 +49,6 @@ fun HomeRoute(modifier: Modifier = Modifier) {
                 )
                 Button(
                     onClick = { progress = if (progress >= 1f) 0f else progress + 0.2f },
-                    shape = ButtonDefaults.shapes(),
                 ) {
                     Text(text = "Coba lagi")
                 }
