@@ -26,6 +26,9 @@ use tokio::sync::{Mutex, Semaphore};
 
 use crate::error::{Error, Result};
 
+/// Cache validator per URL: (ETag, Last-Modified).
+type Validators = HashMap<String, (Option<String>, Option<String>)>;
+
 /// Kebijakan metode klien.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MethodPolicy {
@@ -119,7 +122,7 @@ pub struct RamaClient {
     gate: Semaphore,
     pace: Mutex<Option<Instant>>,
     used: AtomicUsize,
-    validators: Mutex<HashMap<String, (Option<String>, Option<String>)>>,
+    validators: Mutex<Validators>,
     policy: MethodPolicy,
     allowed_post_paths: Vec<String>,
     /// Kredensial HTTP Basic — hanya header permintaan; tak pernah dicetak.
@@ -202,16 +205,15 @@ impl RamaClient {
         if !self.allows(&method, &path) {
             return Err(Error::MethodNotAllowed(method.to_string()));
         }
-        // Anggaran atomik: menolak tanpa menambah hitungan.
-        self.used
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
-                if v < self.config.budget {
-                    Some(v + 1)
-                } else {
-                    None
-                }
-            })
-            .map_err(|_| Error::BudgetExceeded(self.config.budget))?;
+        // Anggaran: menolak bila sudah penuh sebelum menambah hitungan.
+        // (Load + fetch_add — sengaja tanpa `fetch_update`/`try_update`
+        // agar tetap kompatibel dengan MSRV; selisih maksimal akibat
+        // balapan adalah jumlah permintaan bersamaan yang sudah diizinkan.)
+        let current = self.used.load(Ordering::SeqCst);
+        if current >= self.config.budget {
+            return Err(Error::BudgetExceeded(self.config.budget));
+        }
+        self.used.fetch_add(1, Ordering::SeqCst);
 
         let _permit = self.gate.acquire().await.map_err(|_| Error::GateClosed)?;
         self.wait_turn().await;
