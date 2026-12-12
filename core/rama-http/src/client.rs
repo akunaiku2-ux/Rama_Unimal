@@ -86,6 +86,41 @@ impl Fetched {
     }
 }
 
+/// Hasil satu permintaan berbadan biner (mis. PDF) — teks tidak boleh
+/// melewati decode UTF-8 agar byte asli utuh.
+#[derive(Clone)]
+pub struct FetchedBytes {
+    pub url: String,
+    pub status: u16,
+    pub content_type: Option<String>,
+    pub body: Vec<u8>,
+    pub not_modified: bool,
+}
+
+impl FetchedBytes {
+    pub fn ok_status(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
+}
+
+impl std::fmt::Debug for FetchedBytes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FetchedBytes")
+            .field("url", &self.url)
+            .field("status", &self.status)
+            .field("content_type", &self.content_type)
+            .field("body_len", &self.body.len())
+            .field("not_modified", &self.not_modified)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Hasil kebijakan sebelum badan dibaca.
+enum SendOutcome {
+    NotModified,
+    Response(reqwest::Response),
+}
+
 /// Konfigurasi klien — default-nya adalah aturan jaringan proyek.
 #[derive(Debug, Clone)]
 pub struct ClientConfig {
@@ -203,8 +238,80 @@ impl RamaClient {
         follow: bool,
         conditional: bool,
     ) -> Result<Fetched> {
+        match self
+            .send_response(&method, url, follow, conditional)
+            .await?
+        {
+            SendOutcome::NotModified => Ok(Fetched {
+                url: url.to_string(),
+                status: 304,
+                content_type: None,
+                location: None,
+                www_authenticate: None,
+                body: String::new(),
+                not_modified: true,
+            }),
+            SendOutcome::Response(resp) => {
+                let code = resp.status().as_u16();
+                let content_type = header_str(&resp, CONTENT_TYPE);
+                let location = header_str(&resp, LOCATION);
+                let www_authenticate = header_str(&resp, WWW_AUTHENTICATE);
+                let final_url = resp.url().to_string();
+                let body = if method == Method::HEAD {
+                    String::new()
+                } else {
+                    resp.text().await?
+                };
+                Ok(Fetched {
+                    url: final_url,
+                    status: code,
+                    content_type,
+                    location,
+                    www_authenticate,
+                    body,
+                    not_modified: false,
+                })
+            }
+        }
+    }
+
+    /// GET berbadan biner (mis. PDF/EPUB) — kebijakan sama dengan [`Self::send`].
+    pub async fn get_bytes(&self, url: &str) -> Result<FetchedBytes> {
+        match self.send_response(&Method::GET, url, true, true).await? {
+            SendOutcome::NotModified => Ok(FetchedBytes {
+                url: url.to_string(),
+                status: 304,
+                content_type: None,
+                body: Vec::new(),
+                not_modified: true,
+            }),
+            SendOutcome::Response(resp) => {
+                let code = resp.status().as_u16();
+                let content_type = header_str(&resp, CONTENT_TYPE);
+                let final_url = resp.url().to_string();
+                let body = resp.bytes().await?.to_vec();
+                Ok(FetchedBytes {
+                    url: final_url,
+                    status: code,
+                    content_type,
+                    body,
+                    not_modified: false,
+                })
+            }
+        }
+    }
+
+    /// Loop kebijakan bersama: allowlist metode → anggaran → gerbang
+    /// konkurensi → jarak laju → backoff 429/503 → cache bersyarat.
+    async fn send_response(
+        &self,
+        method: &Method,
+        url: &str,
+        follow: bool,
+        conditional: bool,
+    ) -> Result<SendOutcome> {
         let path = path_of(url);
-        if !self.allows(&method, &path) {
+        if !self.allows(method, &path) {
             return Err(Error::MethodNotAllowed(method.to_string()));
         }
         // Anggaran: menolak bila sudah penuh sebelum menambah hitungan.
@@ -260,43 +367,18 @@ impl RamaClient {
             }
 
             if code == 304 {
-                return Ok(Fetched {
-                    url: url.to_string(),
-                    status: 304,
-                    content_type: None,
-                    location: None,
-                    www_authenticate: None,
-                    body: String::new(),
-                    not_modified: true,
-                });
+                return Ok(SendOutcome::NotModified);
             }
 
-            let etag = header_str(&resp, ETAG);
-            let last_mod = header_str(&resp, LAST_MODIFIED);
-            let content_type = header_str(&resp, CONTENT_TYPE);
-            let location = header_str(&resp, LOCATION);
-            let www_authenticate = header_str(&resp, WWW_AUTHENTICATE);
-            let final_url = resp.url().to_string();
-            let body = if method == Method::HEAD {
-                String::new()
-            } else {
-                resp.text().await?
-            };
             if code < 300 {
+                let etag = header_str(&resp, ETAG);
+                let last_mod = header_str(&resp, LAST_MODIFIED);
                 self.validators
                     .lock()
                     .await
                     .insert(url.to_string(), (etag, last_mod));
             }
-            return Ok(Fetched {
-                url: final_url,
-                status: code,
-                content_type,
-                location,
-                www_authenticate,
-                body,
-                not_modified: false,
-            });
+            return Ok(SendOutcome::Response(resp));
         }
     }
 

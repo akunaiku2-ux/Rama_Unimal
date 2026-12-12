@@ -7,5 +7,5 @@
 pub mod client;
 pub mod error;
 
-pub use client::{backoff_duration, ClientConfig, Fetched, MethodPolicy, RamaClient};
+pub use client::{backoff_duration, ClientConfig, Fetched, FetchedBytes, MethodPolicy, RamaClient};
 pub use error::{Error, Result};
