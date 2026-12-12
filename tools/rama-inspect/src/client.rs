@@ -47,6 +47,10 @@ impl Fetched {
             .as_deref()
             .is_some_and(|ct| ct.contains("json"))
     }
+
+    pub fn ok_status(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
 }
 
 pub struct InspectClient {
@@ -126,6 +130,16 @@ impl InspectClient {
     pub fn probe(&mut self, url: &str) -> Result<Fetched> {
         let client = self.probe.clone();
         self.request_with(&client, Method::HEAD, url, false)
+    }
+
+    /// GET tanpa mengikuti pengalihan; badan dibuang (hanya status/headers).
+    pub fn probe_get(&mut self, url: &str) -> Result<Fetched> {
+        let mut fetched = {
+            let client = self.probe.clone();
+            self.request_with(&client, Method::GET, url, false)?
+        };
+        fetched.body.clear();
+        Ok(fetched)
     }
 
     fn request(&mut self, method: Method, url: &str, conditional: bool) -> Result<Fetched> {
