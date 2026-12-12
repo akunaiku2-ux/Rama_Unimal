@@ -242,7 +242,7 @@ fn main() {
             eprintln!("inspeksi gagal: {message}");
             let _ = write_report(
                 &ctx,
-                "99-galat",
+                "99-galat.md",
                 &format!("Galat inspeksi mode={mode}: {message}\n"),
             );
             std::process::exit(1);
