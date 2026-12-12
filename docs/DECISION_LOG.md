@@ -367,3 +367,46 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      pemilik menjalankan `DEVICE_TEST_PLAN.md` pada F5+ (skenario 5–7).
 - **Bukti:** run [49019066079](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49019066079)
   5/5 hijau — ukuran & durasi terlampir di `PERFORMANCE.md`.
+
+## D-023 — F5a: allowlist unduh dokumen hanya host RAMA
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** F5a menambah `rama-ffi::download_document` yang menerima URL
+  tujuan; aturan keamanan menuntut pembatasan tujuan agar tidak menjadi
+  alat unduh generik.
+- **Keputusan:**
+  1. `url_diizinkan` hanya menerima `https://rama.unimal.ac.id/` — sama
+     dengan allowlist klien (D-017). Host loopback (`localhost`) diizinkan
+     hanya di balik `cfg!(test)` untuk uji server lokal in-process.
+  2. Galat FFI memakai varian satuan (`FfiError`: UrlNotAllowed, Network,
+     Io, HttpStatus, Budget, Internal) agar lapisan Kotlin dapat menangani
+     per kelas kegagalan.
+- **Alatan:** URL dikontrol aplikasi (bukan pengguna bebas); uji tidak
+  boleh bergantung jaringan eksternal.
+- **Bukti:** `[TERVERIFIKASI-KODE]` `core/rama-ffi/src/lib.rs`; `[HASIL-CI]`
+  run [49024910226](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49024910226)
+  — 3 uji `download_document` lulus terhadap server lokal in-process.
+
+## D-024 — F5b: pembaca PDF self-contained, tanpa argumen navigasi
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Layar baca perlu PDF untuk diunduh; data contoh aplikasi
+  belum terkait dengan dokumen nyata, dan aturan bukti melarang data fiktif
+  yang mengaku nyata.
+- **Keputusan:**
+  1. `ReaderRoute` berdiri sendiri: mulai dari `Idle` → tombol "Unduh PDF
+     contoh" memakai URL nyata hasil inspeksi F1
+     (`/id/eprint/1/1/01-Panduan-Mendaftar-Akun-di-RAMA-Unimal.pdf`) →
+     render. Tanpa argumen nav, tanpa state lintas layar.
+  2. Render memakai `android.graphics.pdf.PdfRenderer` (platform) — nol
+     WebView, nol dependensi Gradle baru; `page.close()` eksplisit dan
+     pemanggilan dari satu thread (`Dispatchers.IO`).
+  3. Navigasi: tap sepertiga kiri/kanan untuk halaman sebelumnya/berikutnya;
+     pinch-zoom dasar 1–4× (geser-pijah saat zoom menyusul).
+  4. State mesin murni di `ReaderModel` (diuji unit JVM); kegagalan
+     dikodekan `empty`/`render`/`download` dan dipetakan ke teks terjemahan
+     di lapisan UI.
+- **Bukti:** `[TERVERIFIKASI-KODE]` `ui/reader/ReaderRoute.kt`,
+  `reader/ReaderModel.kt`; `[HASIL-CI]` run
+  [49026881677](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49026881677)
+  — 5 uji `ReaderModelTest` lulus, lint & assembleDebug hijau.
