@@ -1,0 +1,415 @@
+//! Klien HTTP sopan untuk inti aplikasi (aturan jaringan docs/ARCHITECTURE.md):
+//!
+//! - User-Agent khusus aplikasi (disingkan oleh pemanggil lewat [`ClientConfig`]).
+//! - Maksimum [`ClientConfig::max_concurrent`] permintaan bersamaan (default 2).
+//! - Jarak minimum antar permintaan ([`ClientConfig::min_interval`], default
+//!   1.1 detik — berlaku untuk aplikasi maupun CI).
+//! - Backoff eksponensial + jitter pada 429/503, menghormati `Retry-After`.
+//! - Cache bersyarat ETag/Last-Modified.
+//! - Anggaran permintaan sebagai jaring pengaman anti-crawling.
+//! - Allowlist metode: GET/HEAD; POST hanya ke path login (kebijakan).
+//!
+//! Kredensial HTTP Basic (bila dipasang) hanya hidup sebagai header permintaan;
+//! tidak pernah dicetak, dicatat, atau disimpan di mana pun.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use reqwest::header::{
+    CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION, RETRY_AFTER,
+    WWW_AUTHENTICATE,
+};
+use reqwest::redirect::Policy;
+use reqwest::{Client, Method};
+use tokio::sync::{Mutex, Semaphore};
+
+use crate::error::{Error, Result};
+
+/// Kebijakan metode klien.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MethodPolicy {
+    /// Hanya GET dan HEAD.
+    ReadOnly,
+    /// GET/HEAD, ditambah POST untuk path login yang terdaftar.
+    LoginOnly,
+}
+
+/// Hasil satu permintaan (badan sudah teks; belum diparse).
+/// `Debug` manual: badan TIDAK dicetak (panjang saja) — isi halaman
+/// tidak boleh bocor lewat log.
+#[derive(Clone)]
+pub struct Fetched {
+    pub url: String,
+    pub status: u16,
+    pub content_type: Option<String>,
+    /// Header `Location` bila respons memiliki pengalihan (probe tanpa ikut).
+    pub location: Option<String>,
+    /// Header `WWW-Authenticate` (mis. tantangan HTTP Basic pada 401).
+    pub www_authenticate: Option<String>,
+    pub body: String,
+    pub not_modified: bool,
+}
+
+impl std::fmt::Debug for Fetched {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Fetched")
+            .field("url", &self.url)
+            .field("status", &self.status)
+            .field("content_type", &self.content_type)
+            .field("location", &self.location)
+            .field("www_authenticate", &self.www_authenticate)
+            .field("body_len", &self.body.len())
+            .field("not_modified", &self.not_modified)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Fetched {
+    pub fn is_html(&self) -> bool {
+        self.content_type
+            .as_deref()
+            .is_some_and(|ct| ct.contains("text/html"))
+    }
+
+    pub fn is_json(&self) -> bool {
+        self.content_type
+            .as_deref()
+            .is_some_and(|ct| ct.contains("json"))
+    }
+
+    pub fn ok_status(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
+}
+
+/// Konfigurasi klien — default-nya adalah aturan jaringan proyek.
+#[derive(Debug, Clone)]
+pub struct ClientConfig {
+    pub user_agent: String,
+    /// Jarak minimum antar permintaan (default 1100 ms).
+    pub min_interval: Duration,
+    /// Anggaran permintaan seumur klien (default 60).
+    pub budget: usize,
+    /// Maksimum permintaan bersamaan (default 2 — aturan aplikasi).
+    pub max_concurrent: usize,
+    pub timeout: Duration,
+    pub max_redirects: u32,
+}
+
+impl ClientConfig {
+    /// Konfigurasi default dengan User-Agent aplikasi yang diberikan.
+    pub fn new(user_agent: impl Into<String>) -> Self {
+        Self {
+            user_agent: user_agent.into(),
+            min_interval: Duration::from_millis(1100),
+            budget: 60,
+            max_concurrent: 2,
+            timeout: Duration::from_secs(30),
+            max_redirects: 10,
+        }
+    }
+}
+
+/// Klien HTTP sopan (async) untuk satu sesi permintaan.
+pub struct RamaClient {
+    follow: Client,
+    probe: Client,
+    config: ClientConfig,
+    gate: Semaphore,
+    pace: Mutex<Option<Instant>>,
+    used: AtomicUsize,
+    validators: Mutex<HashMap<String, (Option<String>, Option<String>)>>,
+    policy: MethodPolicy,
+    allowed_post_paths: Vec<String>,
+    /// Kredensial HTTP Basic — hanya header permintaan; tak pernah dicetak.
+    basic: Option<(String, String)>,
+}
+
+impl RamaClient {
+    pub fn new(policy: MethodPolicy, config: ClientConfig) -> Result<Self> {
+        let follow = Client::builder()
+            .user_agent(&config.user_agent)
+            .timeout(config.timeout)
+            .redirect(Policy::limited(config.max_redirects as usize))
+            .build()?;
+        let probe = Client::builder()
+            .user_agent(&config.user_agent)
+            .timeout(config.timeout)
+            .redirect(Policy::none())
+            .build()?;
+        let gate = Semaphore::new(config.max_concurrent.max(1));
+        Ok(Self {
+            follow,
+            probe,
+            config,
+            gate,
+            pace: Mutex::new(None),
+            used: AtomicUsize::new(0),
+            validators: Mutex::new(HashMap::new()),
+            policy,
+            allowed_post_paths: vec!["/cgi/users/login".to_string()],
+            basic: None,
+        })
+    }
+
+    /// Lampirkan autentikasi HTTP Basic pada semua permintaan klien ini
+    /// (server menjaga `/cgi/users/*` dengan tantangan Basic — D-015).
+    pub fn set_basic_auth(&mut self, user: String, pass: String) {
+        self.basic = Some((user, pass));
+    }
+
+    /// Allowlist metode — diuji unit.
+    pub fn allows(&self, method: &Method, path: &str) -> bool {
+        match method {
+            &Method::GET | &Method::HEAD => true,
+            &Method::POST => {
+                self.policy == MethodPolicy::LoginOnly
+                    && self.allowed_post_paths.iter().any(|p| path == *p)
+            }
+            _ => false,
+        }
+    }
+
+    /// Jumlah permintaan yang sudah dibebankan (termasuk yang ditolak anggaran).
+    pub fn used(&self) -> usize {
+        self.used.load(Ordering::SeqCst)
+    }
+
+    /// GET mengikuti pengalihan, dengan cache bersyarat bila validator ada.
+    pub async fn get(&self, url: &str) -> Result<Fetched> {
+        self.send(Method::GET, url, true, true).await
+    }
+
+    /// GET tanpa mengikuti pengalihan (untuk memeriksa 302/401).
+    pub async fn get_no_redirect(&self, url: &str) -> Result<Fetched> {
+        self.send(Method::GET, url, false, false).await
+    }
+
+    /// HEAD tanpa mengikuti pengalihan; badan selalu kosong.
+    pub async fn head(&self, url: &str) -> Result<Fetched> {
+        self.send(Method::HEAD, url, false, false).await
+    }
+
+    async fn send(
+        &self,
+        method: Method,
+        url: &str,
+        follow: bool,
+        conditional: bool,
+    ) -> Result<Fetched> {
+        let path = path_of(url);
+        if !self.allows(&method, &path) {
+            return Err(Error::MethodNotAllowed(method.to_string()));
+        }
+        // Anggaran atomik: menolak tanpa menambah hitungan.
+        self.used
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+                if v < self.config.budget {
+                    Some(v + 1)
+                } else {
+                    None
+                }
+            })
+            .map_err(|_| Error::BudgetExceeded(self.config.budget))?;
+
+        let _permit = self.gate.acquire().await.map_err(|_| Error::GateClosed)?;
+        self.wait_turn().await;
+
+        let client = if follow { &self.follow } else { &self.probe };
+        let mut attempt = 0u32;
+        loop {
+            let mut req = client.request(method.clone(), url);
+            if let Some((user, pass)) = &self.basic {
+                req = req.basic_auth(user, Some(pass));
+            }
+            if conditional {
+                let validators = self.validators.lock().await;
+                if let Some((etag, last_mod)) = validators.get(url) {
+                    if let Some(etag) = etag {
+                        req = req.header(IF_NONE_MATCH, etag.clone());
+                    }
+                    if let Some(last_mod) = last_mod {
+                        req = req.header(IF_MODIFIED_SINCE, last_mod.clone());
+                    }
+                }
+            }
+            let resp = req.send().await?;
+            let code = resp.status().as_u16();
+
+            if code == 429 || code == 503 {
+                attempt += 1;
+                if attempt > 4 {
+                    return Err(Error::HttpStatus {
+                        url: url.to_string(),
+                        status: code,
+                    });
+                }
+                let retry_after = resp
+                    .headers()
+                    .get(RETRY_AFTER)
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|v| v.trim().parse::<u64>().ok());
+                let jitter = self.used.load(Ordering::SeqCst) as u64;
+                tokio::time::sleep(backoff_duration(attempt, retry_after, jitter)).await;
+                continue;
+            }
+
+            if code == 304 {
+                return Ok(Fetched {
+                    url: url.to_string(),
+                    status: 304,
+                    content_type: None,
+                    location: None,
+                    www_authenticate: None,
+                    body: String::new(),
+                    not_modified: true,
+                });
+            }
+
+            let etag = header_str(&resp, ETAG);
+            let last_mod = header_str(&resp, LAST_MODIFIED);
+            let content_type = header_str(&resp, CONTENT_TYPE);
+            let location = header_str(&resp, LOCATION);
+            let www_authenticate = header_str(&resp, WWW_AUTHENTICATE);
+            let final_url = resp.url().to_string();
+            let body = if method == Method::HEAD {
+                String::new()
+            } else {
+                resp.text().await?
+            };
+            if code < 300 {
+                self.validators
+                    .lock()
+                    .await
+                    .insert(url.to_string(), (etag, last_mod));
+            }
+            return Ok(Fetched {
+                url: final_url,
+                status: code,
+                content_type,
+                location,
+                www_authenticate,
+                body,
+                not_modified: false,
+            });
+        }
+    }
+
+    /// Jarak minimum antar permintaan; tidur di luar kunci mutex.
+    async fn wait_turn(&self) {
+        loop {
+            let wait = {
+                let mut pace = self.pace.lock().await;
+                match *pace {
+                    Some(prev) => {
+                        let elapsed = prev.elapsed();
+                        if elapsed >= self.config.min_interval {
+                            *pace = Some(Instant::now());
+                            None
+                        } else {
+                            Some(self.config.min_interval - elapsed)
+                        }
+                    }
+                    None => {
+                        *pace = Some(Instant::now());
+                        None
+                    }
+                }
+            };
+            match wait {
+                None => return,
+                Some(duration) => tokio::time::sleep(duration).await,
+            }
+        }
+    }
+}
+
+/// Backoff eksponensial dengan jitter, dibatasi 60 detik.
+/// `retry_after` (detik dari header) menang bila ada.
+pub fn backoff_duration(attempt: u32, retry_after: Option<u64>, jitter: u64) -> Duration {
+    let base = match retry_after {
+        Some(secs) => secs,
+        None => 1u64 << attempt.min(6),
+    };
+    let spread = base.max(1);
+    let with_jitter = base.saturating_add(jitter % spread);
+    Duration::from_secs(with_jitter.min(60))
+}
+
+fn header_str(resp: &reqwest::Response, name: reqwest::header::HeaderName) -> Option<String> {
+    resp.headers()
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string)
+}
+
+fn path_of(url: &str) -> String {
+    match url.split_once("://") {
+        Some((_, rest)) => match rest.find('/') {
+            Some(idx) => rest[idx..].to_string(),
+            None => "/".to_string(),
+        },
+        None => url.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    fn client(policy: MethodPolicy) -> Result<RamaClient> {
+        RamaClient::new(policy, ClientConfig::new("TestUA/0.0"))
+    }
+
+    #[test]
+    fn allowlist_readonly_hanya_get_head() -> Result<()> {
+        let c = client(MethodPolicy::ReadOnly)?;
+        assert!(c.allows(&Method::GET, "/"));
+        assert!(c.allows(&Method::HEAD, "/id/eprint/1"));
+        assert!(!c.allows(&Method::POST, "/cgi/users/login"));
+        assert!(!c.allows(&Method::DELETE, "/id/eprint/1"));
+        assert!(!c.allows(&Method::PUT, "/cgi/users/home"));
+        Ok(())
+    }
+
+    #[test]
+    fn allowlist_loginonly_post_hanya_path_login() -> Result<()> {
+        let c = client(MethodPolicy::LoginOnly)?;
+        assert!(c.allows(&Method::POST, "/cgi/users/login"));
+        assert!(!c.allows(&Method::POST, "/cgi/users/home"));
+        assert!(!c.allows(&Method::POST, "/id/eprint/1"));
+        assert!(c.allows(&Method::GET, "/cgi/search/simple"));
+        Ok(())
+    }
+
+    #[test]
+    fn config_default_mematuhi_aturan_jaringan() {
+        let cfg = ClientConfig::new("UA/1.0");
+        assert_eq!(cfg.min_interval, Duration::from_millis(1100));
+        assert_eq!(cfg.max_concurrent, 2);
+        assert_eq!(cfg.budget, 60);
+        assert_eq!(cfg.max_redirects, 10);
+    }
+
+    #[test]
+    fn backoff_menghormati_retry_after_dan_batas() {
+        assert_eq!(backoff_duration(1, Some(7), 0), Duration::from_secs(7));
+        assert_eq!(backoff_duration(3, None, 0), Duration::from_secs(8));
+        let with_jitter = backoff_duration(2, None, 3);
+        assert!(with_jitter >= Duration::from_secs(4));
+        assert!(with_jitter <= Duration::from_secs(7));
+        assert_eq!(backoff_duration(9, Some(999), 0), Duration::from_secs(60));
+    }
+
+    #[test]
+    fn path_of_memotong_skema() {
+        assert_eq!(
+            path_of("https://rama.unimal.ac.id/cgi/oai2?verb=Identify"),
+            "/cgi/oai2?verb=Identify"
+        );
+        assert_eq!(path_of("https://example.test"), "/");
+    }
+}

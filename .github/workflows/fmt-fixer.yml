@@ -1,0 +1,42 @@
+name: fmt (sekali pakai)
+
+# Workflow SEMENARA: menjalankan `cargo fmt` dan menulis hasilnya kembali ke
+# cabang kerja, karena lingkungan agen tidak memiliki toolchain Rust lokal.
+# Segera HAPUS berkas ini setelah format beres (jangan pernah digabung ke main).
+
+on:
+  push:
+    paths:
+      - "core/**"
+
+permissions:
+  contents: write
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: rustup toolchain install
+
+      - name: Format dan tulis balik
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cargo fmt --all
+          if git diff --quiet; then
+            echo "sudah terformat"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -m "style: cargo fmt core (F3)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
