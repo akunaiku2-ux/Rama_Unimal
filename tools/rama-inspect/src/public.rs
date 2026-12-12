@@ -180,11 +180,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     let subs: Vec<String> = matches
                         .iter()
                         .filter_map(|l| {
-                            let clean = l
-                                .href
-                                .split(['?', '#'])
-                                .next()
-                                .unwrap_or_default();
+                            let clean = l.href.split(['?', '#']).next().unwrap_or_default();
                             let idx = clean.find(&needle)?;
                             let rest = clean[idx + needle.len()..].trim_start_matches('/');
                             if rest.is_empty() {
