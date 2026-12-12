@@ -8,8 +8,8 @@ use scraper::Html;
 use crate::client::{InspectClient, MethodPolicy};
 use crate::error::Result;
 use crate::extract::{
-    absolutize, cgi_urls_in_page, context_around, count_item_links, forms, headings, json_shape,
-    links, meta_contents, re,
+    absolutize, cgi_urls_in_page, clip, context_around, count_item_links, forms, headings,
+    json_shape, links, meta_contents, re, sel,
 };
 use crate::{ua, write_report, Ctx, RunSummary};
 
@@ -31,6 +31,18 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
 
 fn get_ok(client: &mut InspectClient, url: &str) -> Result<crate::client::Fetched> {
     client.get(url)
+}
+
+/// Judul dokumen (`<title>`) — bukti identitas halaman yang sebenarnya.
+fn page_title(doc: &Html) -> String {
+    match sel("title") {
+        Ok(selector) => doc
+            .select(&selector)
+            .next()
+            .map(|el| clip(&el.text().collect::<String>(), 120))
+            .unwrap_or_default(),
+        Err(_) => String::new(),
+    }
 }
 
 fn inspect_robots(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary) -> Result<()> {
@@ -112,8 +124,9 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                     )
                 };
                 report.push_str(&format!(
-                    "\n### `{candidate}`\n\n- Status: {} · Tipe: {}\n- {}\n",
+                    "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Tipe: {}\n- {}\n",
                     response.status,
+                    response.url,
                     response.content_type.as_deref().unwrap_or("-"),
                     shape
                 ));
@@ -152,8 +165,10 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     .filter(|l| l.href.contains(path.trim_matches('/')))
                     .count();
                 report.push_str(&format!(
-                    "\n## `{path}`\n\n- Status: {} · Judul: {}\n- Tautan item `/id/eprint/`: {items}\n- Tautan sub-kategori terdeteksi: {categories}\n",
+                    "\n## `{path}`\n\n- Status: {} · URL akhir: `{}`\n- Judul dokumen: {}\n- Judul bagian pertama: {}\n- Tautan item `/id/eprint/`: {items}\n- Tautan sub-kategori terdeteksi: {categories}\n",
                     response.status,
+                    response.url,
+                    page_title(&doc),
                     headings(&doc, 1)?.first().cloned().unwrap_or_default(),
                 ));
                 if detail_urls.len() < 4 && items == 0 {
@@ -412,6 +427,20 @@ fn inspect_item_and_exports(
                 if let Some(location) = &p.location {
                     line.push_str(&format!(" → Location: `{location}`"));
                 }
+                if p.status == 404 {
+                    // EPrints kadang menolak HEAD atau nama berkas; coba GET
+                    // tanpa pengalihan dan path dokumen tanpa nama berkas.
+                    if let Ok(get_probe) = client.probe_get(&full) {
+                        line.push_str(&format!("; GET tanpa pengalihan: {}", get_probe.status));
+                    }
+                    let doc_dir = full
+                        .rsplit_once('/')
+                        .map(|(head, _)| head)
+                        .unwrap_or(full.as_str());
+                    if let Ok(dir_probe) = client.probe(doc_dir) {
+                        line.push_str(&format!("; path dokumen: {}", dir_probe.status));
+                    }
+                }
                 line
             }
             Err(err) => format!("gagal: {err}"),
@@ -500,6 +529,56 @@ fn inspect_item_and_exports(
                 ));
             }
             Err(err) => export_report.push_str(&format!("- Gagal: {err}\n")),
+        }
+    }
+
+    // Cadangan: pola baku EPrints `/cgi/export/<id>/<format>/...` bila halaman
+    // item tidak menampilkan tautan ekspor.
+    if export_links.is_empty() {
+        let id_re = re(r"/id/eprint/(\d+)")?;
+        let eprint_id = id_re
+            .captures(&item.url)
+            .and_then(|caps| caps.get(1))
+            .map(|m| m.as_str().to_string());
+        if let Some(id) = eprint_id {
+            export_report.push_str(&format!(
+                "\n## Cadangan pola baku EPrints untuk item {id}\n"
+            ));
+            for format in ["json", "bibtex", "xml", "endnote"] {
+                let url = format!("{}/cgi/export/{id}/{format}/{id}.{format}", ctx.base);
+                export_report.push_str(&format!("\n### `{url}`\n\n"));
+                match get_ok(client, &url) {
+                    Ok(response) => {
+                        export_report.push_str(&format!(
+                            "- Status: {} · Tipe: {}\n",
+                            response.status,
+                            response.content_type.as_deref().unwrap_or("-")
+                        ));
+                        if response.ok_status() && response.is_json() {
+                            if let Ok(value) =
+                                serde_json::from_str::<serde_json::Value>(&response.body)
+                            {
+                                export_report.push_str(&format!(
+                                    "- Bentuk JSON:\n```\n{}\n```\n",
+                                    json_shape(&value, 2, 15)
+                                ));
+                            }
+                        } else if response.ok_status() {
+                            let preview: String = response
+                                .body
+                                .lines()
+                                .filter(|line| !line.trim().is_empty())
+                                .take(8)
+                                .map(|line| format!("  {}", clip(line, 160)))
+                                .collect::<Vec<_>>()
+                                .join("\n");
+                            export_report
+                                .push_str(&format!("- Cuplikan awal:\n```\n{preview}\n```\n"));
+                        }
+                    }
+                    Err(err) => export_report.push_str(&format!("- Gagal: {err}\n")),
+                }
+            }
         }
     }
 
