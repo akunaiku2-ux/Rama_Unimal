@@ -14,7 +14,7 @@ fn squash(text: &str) -> String {
 
 /// Buang kurung kurawal yang bisa merusak struktur BibTeX.
 fn bibtex_escape(text: &str) -> String {
-    text.replace('{', "").replace('}', "")
+    text.replace(['{', '}'], "")
 }
 
 /// Kunci BibTeX: hanya karakter ASCII alfanumerik.
