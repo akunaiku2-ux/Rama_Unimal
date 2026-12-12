@@ -11,6 +11,42 @@ use crate::error::{Error, Result};
 use crate::extract::{absolutize, clip, forms, headings, links, sel};
 use crate::{ua, write_report, Ctx, RunSummary};
 
+/// Menulis diagnostik halaman login (98-diag-login.md) lalu mengembalikan
+/// galat aslinya — hanya dipanggil saat pembacaan form gagal.
+fn login_diag(ctx: &Ctx, page: &crate::client::Fetched, doc: &Html, what: &str) -> Error {
+    let inputs: Vec<String> = sel("input")
+        .ok()
+        .map(|selector| {
+            doc.select(&selector)
+                .filter_map(|el| el.value().attr("name"))
+                .map(|name| name.to_string())
+                .collect()
+        })
+        .unwrap_or_default();
+    let snippet: String = ctx.san.clean(&page.body).chars().take(400).collect();
+    let mut report = crate::report_header(
+        ctx,
+        "98 — Diagnostik halaman login (pembacaan form gagal)",
+    );
+    report.push_str(&format!(
+        "\n- Penyebab: {what}\n- URL: `{}`\n- Status: {}\n- Content-Type: {}\n- Panjang badan: {}\n- Mengandung `<form`: {}\n- Jumlah `<form` mentah: {}\n- `www-authenticate`: {}\n- Nama input: {}\n\n## Potongan badan (disanitasi, 400 karakter pertama)\n\n```\n{snippet}\n```\n",
+        page.url,
+        page.status,
+        page.content_type.as_deref().unwrap_or("-"),
+        page.body.len(),
+        page.body.contains("<form"),
+        page.body.matches("<form").count(),
+        page.www_authenticate.as_deref().unwrap_or("(tidak ada)"),
+        if inputs.is_empty() {
+            "(tidak ada)".to_string()
+        } else {
+            inputs.join(", ")
+        },
+    ));
+    let _ = write_report(ctx, "98-diag-login.md", &report);
+    Error::AuthFormMissing
+}
+
 pub fn run(ctx: &Ctx) -> Result<RunSummary> {
     let user = std::env::var("RAMA_TEST_USER").map_err(|_| Error::CredentialsMissing)?;
     let pass = std::env::var("RAMA_TEST_PASS").map_err(|_| Error::CredentialsMissing)?;
@@ -25,10 +61,20 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
     let login_url = format!("{}/cgi/users/login", ctx.base);
     let page = client.get(&login_url)?;
     let doc = Html::parse_document(&page.body);
-    let form = forms(&doc)?
+    let form = match forms(&doc)?
         .into_iter()
         .find(|f| f.fields.iter().any(|field| field.kind == "password"))
-        .ok_or(Error::AuthFormMissing)?;
+    {
+        Some(form) => form,
+        None => {
+            return Err(login_diag(
+                ctx,
+                &page,
+                &doc,
+                "form dengan field sandi tidak ditemukan",
+            ))
+        }
+    };
 
     let action = if form.action.is_empty() {
         login_url.clone()
@@ -40,13 +86,19 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
         .iter()
         .find(|f| f.kind == "password")
         .ok_or(Error::AuthFormMissing)?;
-    let user_field = form
-        .fields
-        .iter()
-        .find(|f| {
-            f.tag == "input" && f.kind != "password" && f.kind != "hidden" && f.kind != "submit"
-        })
-        .ok_or(Error::AuthFormMissing)?;
+    let user_field = match form.fields.iter().find(|f| {
+        f.tag == "input" && f.kind != "password" && f.kind != "hidden" && f.kind != "submit"
+    }) {
+        Some(field) => field,
+        None => {
+            return Err(login_diag(
+                ctx,
+                &page,
+                &doc,
+                "field pengguna tidak dikenal pada form login",
+            ))
+        }
+    };
 
     let mut fields: Vec<(&str, String)> = Vec::new();
     for field in &form.fields {
