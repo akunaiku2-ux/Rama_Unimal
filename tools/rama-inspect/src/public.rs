@@ -171,11 +171,22 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     page_title(&doc),
                     headings(&doc, 1)?.first().cloned().unwrap_or_default(),
                 ));
-                if detail_urls.len() < 4 && items == 0 {
-                    if let Some(first) = links(&doc, "a[href]", 400)?.iter().find(|l| {
-                        l.href.contains(path.trim_matches('/')) && l.href.len() > path.len() + 2
-                    }) {
-                        detail_urls.push(absolutize(&ctx.base, &first.href));
+                // Sub-halaman nyata: href yang dimulai path dan punya segmen
+                // tambahan (mis. /view/year/2025) — widget hadir di semua
+                // halaman sehingga jumlah item di indeks bukan patokan.
+                if detail_urls.len() < 5 {
+                    let subs: Vec<String> = links(&doc, "a[href]", 800)?
+                        .into_iter()
+                        .filter(|l| {
+                            let clean = l.href.split('?').next().unwrap_or(&l.href);
+                            clean.starts_with(path)
+                                && clean.len() > path.len() + 1
+                                && !clean.ends_with('/')
+                        })
+                        .map(|l| absolutize(&ctx.base, &l.href))
+                        .collect();
+                    if let Some(first) = subs.first() {
+                        detail_urls.push(first.clone());
                     }
                 }
             }
@@ -193,9 +204,10 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
         let has_offset = response.body.contains("search_offset");
         let cap_context = context_around(&response.body, "2000", 90);
         report.push_str(&format!(
-            "\n### {}\n\n- Status: {} · Jumlah tautan item: {items}\n- Mengandung `search_offset`: {has_offset}\n- Konteks pola \"2000\": {}\n",
+            "\n### {}\n\n- Status: {} · Judul dokumen: {}\n- Jumlah tautan item: {items}\n- Mengandung `search_offset`: {has_offset}\n- Konteks pola \"2000\": {}\n",
             response.url,
             response.status,
+            page_title(&doc),
             cap_context
                 .map(|c| format!("`{c}`"))
                 .unwrap_or_else(|| "tidak ditemukan".to_string()),
