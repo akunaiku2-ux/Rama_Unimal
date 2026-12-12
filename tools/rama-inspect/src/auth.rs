@@ -24,10 +24,8 @@ fn login_diag(ctx: &Ctx, page: &crate::client::Fetched, doc: &Html, what: &str) 
         })
         .unwrap_or_default();
     let snippet: String = ctx.san.clean(&page.body).chars().take(400).collect();
-    let mut report = crate::report_header(
-        ctx,
-        "98 — Diagnostik halaman login (pembacaan form gagal)",
-    );
+    let mut report =
+        crate::report_header(ctx, "98 — Diagnostik halaman login (pembacaan form gagal)");
     report.push_str(&format!(
         "\n- Penyebab: {what}\n- URL: `{}`\n- Status: {}\n- Content-Type: {}\n- Panjang badan: {}\n- Mengandung `<form`: {}\n- Jumlah `<form` mentah: {}\n- `www-authenticate`: {}\n- Nama input: {}\n\n## Potongan badan (disanitasi, 400 karakter pertama)\n\n```\n{snippet}\n```\n",
         page.url,
