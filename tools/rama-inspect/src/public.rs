@@ -433,7 +433,10 @@ fn inspect_item_and_exports(
                     if let Ok(get_probe) = client.probe_get(&full) {
                         line.push_str(&format!("; GET tanpa pengalihan: {}", get_probe.status));
                     }
-                    let doc_dir = full.rsplit_once('/').map(|(head, _)| head).unwrap_or(full.as_str());
+                    let doc_dir = full
+                        .rsplit_once('/')
+                        .map(|(head, _)| head)
+                        .unwrap_or(full.as_str());
                     if let Ok(dir_probe) = client.probe(doc_dir) {
                         line.push_str(&format!("; path dokumen: {}", dir_probe.status));
                     }
