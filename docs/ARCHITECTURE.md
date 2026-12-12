@@ -1,6 +1,7 @@
 # Arsitektur
 
-Status dokumen ini mencerminkan **F0** (kerangka). Struktur target per fase
+Status dokumen ini mencerminkan **F2** (UI statis lengkap pada `android/app`
+dengan fixture dummy; logika inti F3 masih rencana). Struktur target per fase
 ikut dinyatakan; yang belum ada ditandai sebagai rencana.
 
 ## Prinsip

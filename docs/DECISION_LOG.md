@@ -247,3 +247,25 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   3. Varian galat `AuthFormMissing` dihapus (tidak ada formulir untuk dicari).
 - **Bukti:** run 48947693442 sukses; laporan 08/09/10 + ringkasan
   (7/60 permintaan) lolos gerbang PII di CI dan lokal.
+
+## D-016 — F2: UI statis lengkap dengan fixture dummy tanpa dependensi baru
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** F1 lulus (tag `gate-f1`); definisi tertulis cakupan F2 tidak
+  tersimpan di repo (tabel fase asli hanya ada di brief). Pemilik dimintai
+  konfirmasi dan memilih: **"UI aplikasi lengkap (statis/mock)"** — semua
+  layar Compose (4 tab, detail, pencarian, pengaturan tema) berisi data dummy,
+  tanpa jaringan; logika inti menyusul F3.
+- **Keputusan:**
+  1. **Tanpa dependensi Gradle baru** — navigasi memakai tumpukan string +
+     `rememberSaveable` + `BackHandler` (menghindari regenerasi
+     `verification-metadata.xml`); logika tumpukan murni Kotlin dan diuji unit.
+  2. **Fixture dummy di lapisan UI** (`data/Fixtures.kt`), diturunkan untuk
+     jelajah/beranda/pencarian agar konsisten; judul-penulis-angka bersifat
+     fiktif dan dinyatakan demikian di KDoc — bukan klaim katalog nyata.
+  3. **Struktur konten mengikuti temuan inspeksi F1** (bagian beranda, kategori
+     jelajah, field pencarian, metadata detail) tanpa menyalin data server.
+  4. **Pengaturan tampilan sesi-saja** (belum persisten) — penyimpanan lokal
+     masuk fase berikutnya; dicatat di LIMITATIONS.md.
+- **Bukti:** uji unit JVM (NavModelTest, FixturesTest) + lint + assembleDebug
+  berjalan di CI `ci.yml`; angka hanya dari run Actions.
