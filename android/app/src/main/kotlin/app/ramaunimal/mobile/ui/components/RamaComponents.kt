@@ -70,9 +70,8 @@ fun ItemRow(
             )
             Text(
                 text = "${item.year} · ${item.subject}",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.tabularNumbers(),
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
