@@ -269,3 +269,70 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      masuk fase berikutnya; dicatat di LIMITATIONS.md.
 - **Bukti:** uji unit JVM (NavModelTest, FixturesTest) + lint + assembleDebug
   berjalan di CI `ci.yml`; angka hanya dari run Actions.
+
+## D-017 — F3: klien HTTP inti sopan, aturan jaringan sebagai default
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** F3 mewajibkan sembilan crate inti; `docs/ARCHITECTURE.md`
+  memetakan aturan jaringan (UA khusus, maks. 2 permintaan bersamaan,
+  backoff + `Retry-After`, cache ETag/Last-Modified, tanpa panen massal).
+  Pola serupa sudah terbukti di `tools/rama-inspect` (F1).
+- **Keputusan:**
+  1. `rama-http` = klien **async** (tokio) dengan `ClientConfig` yang
+     default-nya adalah aturan jaringan: UA aplikasi, jarak minimum
+     1100 ms, maks. 2 permintaan bersamaan, anggaran 60 permintaan/klien,
+     redirect 10, timeout 30 detik.
+  2. Satu loop kebijakan (`send_response`): allowlist metode (GET/HEAD;
+     POST hanya path login) → anggaran → gerbang konkurensi → jarak laju →
+     backoff 429/503 → cache bersyarat. `send` (teks) dan `get_bytes`
+     (biner, tanpa decode UTF-8) memakai jalur yang sama.
+  3. Uji integrasi memakai **server uji lokal in-process** (tanpa jaringan
+     eksternal); `Debug` hasil permintaan hanya mencetak panjang badan —
+     isi halaman tidak pernah tercetak.
+  4. Anggaran memakai load + `fetch_add` (bukan `fetch_update` yang sudah
+     ter-deprecation) agar kompatibel MSRV 1.88.
+- **Bukti:** run [49011566247](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49011566247)
+  (PR #22) 5/5 job hijau — 34 uji workspace lulus.
+
+## D-018 — F3: penyimpanan lokal = JSON per item (tanpa database native)
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** F3 membutuhkan penyimpanan item tersimpan. Dependensi
+  native (mis. rusqlite) menambah beban build Android dan permukaan audit
+  rantai pasok tanpa kebutuhan skala saat ini.
+- **Keputusan:** `rama-store` menulis satu JSON per item
+  (`items/<id>.json`), penulisan atomik (tmp lalu rename), validasi id
+  (ASCII alfanumerik/`-`/`_`, ≤64 karakter) agar lintasan path mustahil;
+  tanpa enkripsi di luar sandbox aplikasi — keterbatasan dicatat di
+  `LIMITATIONS.md`.
+- **Bukti:** uji `rama-store` (tempfile) pada run
+  [49017132060](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49017132060)
+  (PR #25) 5/5 job hijau.
+
+## D-019 — F3: sitasi dihasilkan klien, bukan server
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Endpoint ekspor server `/cgi/export/…` (JSON, BibTeX, EP3,
+  EndNote) balas **404** [HASIL-INSPEKSI `docs/rea/rama/05-exports.md`].
+- **Keputusan:** `rama-cite` menyusun sitasi `plain` dan `bibtex` dari
+  `ItemSummary` secara lokal (fungsi murni, tanpa jaringan); kurung kurawal
+  dibuang dari nilai BibTeX agar struktur tidak rusak; format diverifikasi
+  uji unit.
+- **Bukti:** uji `rama-cite` pada run
+  [49015087689](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49015087689)
+  (PR #24) 5/5 job hijau.
+
+## D-020 — F3: parser bertahap — penulis/tahun menyusul di F4/F5
+
+- **Tanggal:** 2026-12-12
+- **Konteks:** Sanitasi laporan F1 tidak menyimpan struktur teks detail
+  halaman listing, sehingga penarikan penulis/tahun dari HTML belum bisa
+  diverifikasi jujur pada F3.
+- **Keputusan:** `ItemSummary.authors/year/subject` diisi kosong oleh
+  parser F3 (`rama-browse`/`rama-search`); ekstraksi menyusul dengan
+  fixture halaman nyata pada F4/F5 — keterbatasan dicatat di
+  `LIMITATIONS.md`. URL kategori non-tahun (`/view/subjects/<id>.html`,
+  `/view/divisions/<id>.html`) tetap [HIPOTESIS] sampai diuji.
+- **Bukti:** uji parser pada run
+  [49013065930](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49013065930)
+  (PR #23) hijau.

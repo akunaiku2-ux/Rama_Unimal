@@ -11,6 +11,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | F0 — bootstrap repo + CI | **LULUS** | Bukti di bawah |
 | F1 — inspeksi RAMA (read-only) | **selesai** | Laporan publik run **48935103833** (42/60) + autentikasi run **48947693442** (7/60) → `docs/rea/rama/` (00–10 + ringkasan), lolos gerbang PII di CI & lokal |
 | F2 — UI aplikasi (statis/mock) | **LULUS** | Cakupan pemilih (D-016): 4 tab + detail + pencarian + pengaturan; fixture dummy; tanpa dependensi baru. [HASIL-CI] run **49006424030** (head `7a26d24`): 5/5 job hijau — compile, 18 uji unit JVM, lint, assembleDebug, verifikasi APK |
+| F3 — inti Rust (9 crate) | **LULUS** | `rama-http` (aturan jaringan, D-017), `rama-parse`, `rama-browse`, `rama-search`, `rama-auth` (D-015), `rama-account`, `rama-cite` (D-019), `rama-store` (D-018), `rama-download` (D-020). [HASIL-CI] PR #22/#23/#24/#25 → main `973eefc`; run hijau: **49011566247**, **49013065930**, **49015087689**, **49017132060** (5/5 job, uji workspace lulus) |
 
 ## Bukti gerbang F0 [HASIL-CI]
 
@@ -47,6 +48,26 @@ Rincian run hijau pertama:
   `rust-dependency-tree`.
 - **Log & laporan:** kanal outbox git notes
   `refs/notes/ci-out/48917397773` (lihat [CI_ARCHITECTURE.md](CI_ARCHITECTURE.md)).
+
+## Bukti gerbang F3 [HASIL-CI]
+
+Empat PR cabang (squash-merge ke `main`), masing-masing dengan run hijau
+penuh (5 job: rust fmt+clippy+test, supply-chain, android APK, verifikasi
+APK, report):
+
+| PR | Isi | Run hijau | Hasil squash di main |
+| --- | --- | --- | --- |
+| #22 | `rama-http` + `rama-parse` + DTO (PR-A) | [49011566247](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49011566247) — 34 uji workspace lulus | `a7e5c55` |
+| #23 | `rama-browse` + `rama-search` (PR-B) | [49013065930](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49013065930) | `a4c0cdd` |
+| #24 | `rama-auth` + `rama-account` + `rama-cite` (PR-C) | [49015087689](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49015087689) | `c4efe17` |
+| #25 | `rama-store` + `rama-download` + `get_bytes` (PR-D) | [49017132060](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49017132060) | `973eefc` |
+
+- `Cargo.lock` diperbarui dari artefak `cargo-lock` setiap run (kanal
+  outbox git notes); 9 anggota `core/*` aktif di workspace.
+- Keputusan F3: D-017…D-020 di [DECISION_LOG.md](DECISION_LOG.md);
+  keterbatasan F3 no. 14–19 di [LIMITATIONS.md](LIMITATIONS.md).
+- Gerbang F3 ditutup dengan tag `gate-f3` pada pohon `main` setelah CI
+  pascamerge dokumen ini hijau.
 
 ## Riwayat run (urutan)
 

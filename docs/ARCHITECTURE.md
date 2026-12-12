@@ -1,8 +1,8 @@
 # Arsitektur
 
-Status dokumen ini mencerminkan **F2** (UI statis lengkap pada `android/app`
-dengan fixture dummy; logika inti F3 masih rencana). Struktur target per fase
-ikut dinyatakan; yang belum ada ditandai sebagai rencana.
+Status dokumen ini mencerminkan **F3** (UI statis F2 + sembilan crate inti
+Rust lengkap; aturan jaringan diterapkan di `rama-http`). Struktur target per
+fase ikut dinyatakan; yang belum ada ditandai sebagai rencana.
 
 ## Prinsip
 
@@ -31,9 +31,9 @@ ikut dinyatakan; yang belum ada ditandai sebagai rencana.
 ┌──────────────────────────▼───────────────────────────────────┐
 │ core/rama-ffi — permukaan FFI (proc-macro, setup_scaffolding)│
 │ core/rama-types — DTO bersama, CORE_VERSION                  │
-│ ── rencana F3: rama-http, rama-auth, rama-parse,             │
-│    rama-browse, rama-search, rama-cite, rama-store,          │
-│    rama-download, rama-account ──                            │
+│ core/rama-http — klien sopan (aturan jaringan) · rama-parse  │
+│ core/rama-browse · rama-search · rama-auth · rama-account    │
+│ core/rama-cite · rama-store · rama-download — F3 lengkap     │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -69,6 +69,10 @@ Detail: [CI_ARCHITECTURE.md](CI_ARCHITECTURE.md).
 | D-011 | ABI arm64-v8a + armeabi-v7a, minSdk 26, compileSdk 37 minor 1 |
 | D-012 | Aturan R8 konservatif [HIPOTESIS] |
 | D-013 | Pengecualian tunggal LinkifyCompat pada pemindaian WebView (debug) |
+| D-017 | Klien HTTP inti sopan — aturan jaringan sebagai default `ClientConfig` |
+| D-018 | Penyimpanan lokal = JSON per item, tanpa database native |
+| D-019 | Sitasi dihasilkan klien (endpoint ekspor server = 404) |
+| D-020 | Parser bertahap — penulis/tahun menyusul di F4/F5 |
 
 Rincian dan alasan: [DECISION_LOG.md](DECISION_LOG.md).
 
@@ -80,10 +84,16 @@ Rincian dan alasan: [DECISION_LOG.md](DECISION_LOG.md).
 - Aksen: teal, emerald, slate; tanpa gradien ungu/situs; tanpa emoji pada label.
 - Bahasa antarmuka Indonesia; `values-en` untuk Inggris.
 
-## Aturan jaringan (diterapkan pada F3)
+## Aturan jaringan (diterapkan — `rama-http`, D-017)
 
 - User-Agent `RamaUnimalMobile/<versi> (+<URL repo>; klien tidak resmi)`.
 - Maks. 2 permintaan bersamaan di aplikasi; 1/detik di CI; backoff
   eksponensial + jitter pada 429/503 menghormati `Retry-After`;
   cache bersyarat ETag/Last-Modified.
 - Tanpa panen massal; pemanenan hanya atas tindakan pengguna, per halaman.
+
+Default `ClientConfig` (uji unit di `rama-http`): jarak minimum 1100 ms,
+maks. 2 permintaan bersamaan, anggaran 60 permintaan per klien, redirect 10,
+timeout 30 detik; allowlist metode GET/HEAD (POST hanya path login).
+Seluruh kebijakan terpusat di satu loop dan diuji terhadap server uji lokal
+in-process — tanpa jaringan eksternal pada uji.
