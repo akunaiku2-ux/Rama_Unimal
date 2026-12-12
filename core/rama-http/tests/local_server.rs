@@ -230,8 +230,11 @@ fn basic_auth_terlampir_pada_permintaan() {
 fn get_bytes_mengembalikan_byte_asli_tanpa_decode() {
     block_on(async {
         // Badan biner non-UTF8: byte harus utuh, tidak melalui String.
-        let biner: &[u8] = &[0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x00, 0xFF, 0xFE];
-        let mut header = "HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nConnection: close\r\n".to_string();
+        let biner: &[u8] = &[
+            0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x00, 0xFF, 0xFE,
+        ];
+        let mut header =
+            "HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nConnection: close\r\n".to_string();
         header.push_str(&format!("Content-Length: {}\r\n\r\n", biner.len()));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -245,7 +248,10 @@ fn get_bytes_mengembalikan_byte_asli_tanpa_decode() {
             }
         });
         let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
-        let fetched = client.get_bytes(&format!("http://{addr}/id/eprint/1.pdf")).await.unwrap();
+        let fetched = client
+            .get_bytes(&format!("http://{addr}/id/eprint/1.pdf"))
+            .await
+            .unwrap();
         assert_eq!(fetched.status, 200);
         assert_eq!(fetched.body, biner);
         assert_eq!(fetched.content_type.as_deref(), Some("application/pdf"));

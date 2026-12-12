@@ -98,7 +98,8 @@ impl Store {
 fn validate_id(id: &str) -> Result<()> {
     let aman = !id.is_empty()
         && id.len() <= 64
-        && id.chars()
+        && id
+            .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
     if aman {
         Ok(())

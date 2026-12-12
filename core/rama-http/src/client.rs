@@ -238,7 +238,10 @@ impl RamaClient {
         follow: bool,
         conditional: bool,
     ) -> Result<Fetched> {
-        match self.send_response(&method, url, follow, conditional).await? {
+        match self
+            .send_response(&method, url, follow, conditional)
+            .await?
+        {
             SendOutcome::NotModified => Ok(Fetched {
                 url: url.to_string(),
                 status: 304,

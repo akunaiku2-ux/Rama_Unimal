@@ -73,7 +73,8 @@ mod tests {
     }
 
     fn fast_client() -> RamaClient {
-        let mut cfg = ClientConfig::new("RamaUnimalMobile/0.1.0 (https://example.test; klien tidak resmi)");
+        let mut cfg =
+            ClientConfig::new("RamaUnimalMobile/0.1.0 (https://example.test; klien tidak resmi)");
         cfg.min_interval = std::time::Duration::from_millis(5);
         RamaClient::new(MethodPolicy::ReadOnly, cfg).unwrap()
     }
