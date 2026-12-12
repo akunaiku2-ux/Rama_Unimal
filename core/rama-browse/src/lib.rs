@@ -218,7 +218,10 @@ mod tests {
 
     #[test]
     fn eprint_id_dari_href() {
-        assert_eq!(eprint_id_from_href("/id/eprint/110").as_deref(), Some("110"));
+        assert_eq!(
+            eprint_id_from_href("/id/eprint/110").as_deref(),
+            Some("110")
+        );
         assert_eq!(
             eprint_id_from_href("/id/eprint/111?x=1").as_deref(),
             Some("111")

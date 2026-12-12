@@ -92,12 +92,10 @@ mod tests {
 
     #[test]
     fn url_pencarian_dengan_offset() {
-        let url =
-            simple_search_url("https://rama.unimal.ac.id", "uji", Some(20)).unwrap();
+        let url = simple_search_url("https://rama.unimal.ac.id", "uji", Some(20)).unwrap();
         assert!(url.contains("q=uji"));
         assert!(url.contains("search_offset=20"));
-        let url_bersih =
-            simple_search_url("https://rama.unimal.ac.id", "uji", None).unwrap();
+        let url_bersih = simple_search_url("https://rama.unimal.ac.id", "uji", None).unwrap();
         assert!(!url_bersih.contains("search_offset"));
     }
 
@@ -129,9 +127,8 @@ mod tests {
         assert_eq!(page.items[0].id, "101");
         assert_eq!(page.next_offset, Some(20));
 
-        let tanpa_next = Html::parse_document(
-            "<html><body><a href=\"/id/eprint/1\">Satu</a></body></html>",
-        );
+        let tanpa_next =
+            Html::parse_document("<html><body><a href=\"/id/eprint/1\">Satu</a></body></html>");
         let halaman_akhir = parse_results(&tanpa_next, 10).unwrap();
         assert_eq!(halaman_akhir.items.len(), 1);
         assert_eq!(halaman_akhir.next_offset, None);
