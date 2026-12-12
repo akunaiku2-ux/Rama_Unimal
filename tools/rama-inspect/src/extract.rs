@@ -78,11 +78,7 @@ pub fn forms(doc: &Html) -> Result<Vec<FormInfo>> {
     let mut out = Vec::new();
     for form in doc.select(&form_selector) {
         let action = form.value().attr("action").unwrap_or_default().to_string();
-        let method = form
-            .value()
-            .attr("method")
-            .unwrap_or("get")
-            .to_lowercase();
+        let method = form.value().attr("method").unwrap_or("get").to_lowercase();
         let mut fields = Vec::new();
         for field in form.select(&field_selector) {
             let name = field.value().attr("name").unwrap_or_default().to_string();
@@ -212,7 +208,10 @@ fn shape_into(value: &Value, depth: usize, max_keys: usize, level: usize, out: &
                 }
             }
             if map.len() > max_keys {
-                out.push_str(&format!("{pad}- … (+{} kunci lain)\n", map.len() - max_keys));
+                out.push_str(&format!(
+                    "{pad}- … (+{} kunci lain)\n",
+                    map.len() - max_keys
+                ));
             }
         }
         Value::Array(items) => {
@@ -245,13 +244,17 @@ mod tests {
     #[test]
     fn absolutize_menangani_jenis_href() {
         assert_eq!(absolutize("https://x.test", "/a/b"), "https://x.test/a/b");
-        assert_eq!(absolutize("https://x.test", "https://y.test/z"), "https://y.test/z");
+        assert_eq!(
+            absolutize("https://x.test", "https://y.test/z"),
+            "https://y.test/z"
+        );
         assert_eq!(absolutize("https://x.test", "c"), "https://x.test/c");
     }
 
     #[test]
     fn cgi_urls_terdeteksi_dan_terdedup() {
-        let html = r#"var a = "/cgi/ajax/top"; var b = '/cgi/ajax/top'; var c = "/cgi/ajax/authors?x=1";"#;
+        let html =
+            r#"var a = "/cgi/ajax/top"; var b = '/cgi/ajax/top'; var c = "/cgi/ajax/authors?x=1";"#;
         let urls = cgi_urls_in_page(html, 10);
         assert_eq!(urls.len(), 2);
         assert_eq!(urls[0], "/cgi/ajax/top");
@@ -266,7 +269,8 @@ mod tests {
 
     #[test]
     fn json_shape_menyebut_kunci_tanpa_nilai() {
-        let value: Value = serde_json::from_str(r#"{"judul":"RAHASIA","jumlah":3}"#).unwrap_or(Value::Null);
+        let value: Value =
+            serde_json::from_str(r#"{"judul":"RAHASIA","jumlah":3}"#).unwrap_or(Value::Null);
         let shape = json_shape(&value, 2, 10);
         assert!(shape.contains("- jumlah: angka"));
         assert!(!shape.contains("RAHASIA"));

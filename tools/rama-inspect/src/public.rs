@@ -48,11 +48,7 @@ fn inspect_robots(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     Ok(())
 }
 
-fn inspect_home(
-    ctx: &Ctx,
-    client: &mut InspectClient,
-    summary: &mut RunSummary,
-) -> Result<String> {
+fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary) -> Result<String> {
     let url = format!("{}/", ctx.base);
     let fetched = get_ok(client, &url)?;
     let body_html = fetched.body.clone();
@@ -62,7 +58,9 @@ fn inspect_home(
     report.push_str(&format!(
         "- Status: {} · Judul: {}\n",
         fetched.status,
-        headings(&doc, 1).map(|h| h.first().cloned().unwrap_or_default()).unwrap_or_default()
+        headings(&doc, 1)
+            .map(|h| h.first().cloned().unwrap_or_default())
+            .unwrap_or_default()
     ));
 
     report.push_str("\n## Judul bagian (h1–h3)\n\n");
@@ -106,10 +104,7 @@ fn inspect_home(
                     }
                 } else if response.is_html() {
                     let sub = Html::parse_document(&response.body);
-                    format!(
-                        "HTML · judul bagian: {}",
-                        headings(&sub, 6)?.join(" | ")
-                    )
+                    format!("HTML · judul bagian: {}", headings(&sub, 6)?.join(" | "))
                 } else {
                     format!(
                         "konten lain ({})",
@@ -135,7 +130,8 @@ fn inspect_home(
 }
 
 fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary) -> Result<()> {
-    let mut report = crate::report_header(ctx, "03 — View katalog (divisions/year/subjects/authors)");
+    let mut report =
+        crate::report_header(ctx, "03 — View katalog (divisions/year/subjects/authors)");
     let paths = [
         "/view/divisions/",
         "/view/year/",
@@ -161,10 +157,9 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     headings(&doc, 1)?.first().cloned().unwrap_or_default(),
                 ));
                 if detail_urls.len() < 4 && items == 0 {
-                    if let Some(first) = links(&doc, "a[href]", 400)?
-                        .iter()
-                        .find(|l| l.href.contains(path.trim_matches('/')) && l.href.len() > path.len() + 2)
-                    {
+                    if let Some(first) = links(&doc, "a[href]", 400)?.iter().find(|l| {
+                        l.href.contains(path.trim_matches('/')) && l.href.len() > path.len() + 2
+                    }) {
                         detail_urls.push(absolutize(&ctx.base, &first.href));
                     }
                 }
@@ -204,7 +199,10 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     let simple_url = format!("{}/cgi/search/simple", ctx.base);
     let simple = get_ok(client, &simple_url)?;
     let doc = Html::parse_document(&simple.body);
-    report.push_str(&format!("\n## `/cgi/search/simple` (status {})\n\n", simple.status));
+    report.push_str(&format!(
+        "\n## `/cgi/search/simple` (status {})\n\n",
+        simple.status
+    ));
     for form in forms(&doc)? {
         report.push_str(&format!(
             "- Form: action=`{}` method={}\n",
@@ -216,7 +214,8 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
                 field.tag,
                 field.name,
                 field.kind,
-                field.value
+                field
+                    .value
                     .as_ref()
                     .map(|v| format!(" value=`{v}`"))
                     .unwrap_or_default()
@@ -259,7 +258,10 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     let advanced_url = format!("{}/cgi/search/advanced", ctx.base);
     let advanced = get_ok(client, &advanced_url)?;
     let adv_doc = Html::parse_document(&advanced.body);
-    report.push_str(&format!("\n## `/cgi/search/advanced` (status {})\n\n", advanced.status));
+    report.push_str(&format!(
+        "\n## `/cgi/search/advanced` (status {})\n\n",
+        advanced.status
+    ));
     for form in forms(&adv_doc)? {
         report.push_str(&format!(
             "- Form: action=`{}` method={}\n",
@@ -271,7 +273,8 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
                 field.tag,
                 field.name,
                 field.kind,
-                field.value
+                field
+                    .value
                     .as_ref()
                     .map(|v| format!(" value=`{v}`"))
                     .unwrap_or_default()
@@ -305,8 +308,8 @@ fn inspect_oai(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary) 
             Ok(response) => {
                 report.push_str(&format!("\n## {label}\n\n- Status: {}\n", response.status));
                 if let Some(code) = first_capture(&response.body, r#"<error code="([^"]+)""#) {
-                    let message = first_capture(&response.body, r"<error[^>]*>([^<]+)")
-                        .unwrap_or_default();
+                    let message =
+                        first_capture(&response.body, r"<error[^>]*>([^<]+)").unwrap_or_default();
                     report.push_str(&format!("- OAI error: `{code}` — {message}\n"));
                     continue;
                 }
@@ -369,7 +372,9 @@ fn inspect_item_and_exports(
         .find(|l| item_re.is_match(&l.href))
         .map(|l| absolutize(&ctx.base, &l.href));
     let Some(item_url) = item_url else {
-        summary.highlights.push("tautan item tidak ditemukan di beranda".to_string());
+        summary
+            .highlights
+            .push("tautan item tidak ditemukan di beranda".to_string());
         return Ok(());
     };
 
@@ -424,7 +429,10 @@ fn inspect_item_and_exports(
         .into_iter()
         .take(8)
         .collect();
-    let mut export_report = crate::report_header(ctx, "05 — Ekspor data (JSON, BibTeX, EP3, EndNote, Atom, RSS)");
+    let mut export_report = crate::report_header(
+        ctx,
+        "05 — Ekspor data (JSON, BibTeX, EP3, EndNote, Atom, RSS)",
+    );
     export_report.push_str(&format!("\nTautan ekspor pada {}:\n\n", item.url));
     if export_links.is_empty() {
         export_report.push_str("- tidak ditemukan tautan `export` pada halaman item\n");
@@ -441,10 +449,10 @@ fn inspect_item_and_exports(
                 ));
                 if response.is_json() {
                     match serde_json::from_str::<serde_json::Value>(&response.body) {
-                        Ok(value) => {
-                            export_report
-                                .push_str(&format!("- Bentuk JSON:\n```\n{}\n```\n", json_shape(&value, 2, 15)))
-                        }
+                        Ok(value) => export_report.push_str(&format!(
+                            "- Bentuk JSON:\n```\n{}\n```\n",
+                            json_shape(&value, 2, 15)
+                        )),
                         Err(_) => export_report.push_str("- bukan JSON valid\n"),
                     }
                 } else {
@@ -467,7 +475,9 @@ fn inspect_item_and_exports(
     let home_doc2 = Html::parse_document(home_html);
     for alt in links(&home_doc2, "link[rel~='alternate']", 10)? {
         let href_lower = alt.href.to_lowercase();
-        if !(href_lower.contains("rss") || href_lower.contains("atom") || href_lower.contains("xml"))
+        if !(href_lower.contains("rss")
+            || href_lower.contains("atom")
+            || href_lower.contains("xml"))
         {
             continue;
         }
@@ -515,7 +525,10 @@ fn inspect_login_page(
 
     let page = get_ok(client, &login_url)?;
     let doc = Html::parse_document(&page.body);
-    let mut report = crate::report_header(ctx, "07 — Formulir login (tampilan anonim, tanpa kredensial)");
+    let mut report = crate::report_header(
+        ctx,
+        "07 — Formulir login (tampilan anonim, tanpa kredensial)",
+    );
     report.push_str(&format!(
         "\n- URL permintaan: `{login_url}`\n- URL akhir (setelah pengalihan): `{}`\n- Status: {}\n",
         page.url, page.status
@@ -534,7 +547,8 @@ fn inspect_login_page(
                 field.tag,
                 field.name,
                 field.kind,
-                field.value
+                field
+                    .value
                     .as_ref()
                     .map(|v| format!(" value=`{v}`"))
                     .unwrap_or_default()

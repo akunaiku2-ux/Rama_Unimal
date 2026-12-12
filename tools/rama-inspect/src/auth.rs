@@ -43,7 +43,9 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
     let user_field = form
         .fields
         .iter()
-        .find(|f| f.tag == "input" && f.kind != "password" && f.kind != "hidden" && f.kind != "submit")
+        .find(|f| {
+            f.tag == "input" && f.kind != "password" && f.kind != "hidden" && f.kind != "submit"
+        })
         .ok_or(Error::AuthFormMissing)?;
 
     let mut fields: Vec<(&str, String)> = Vec::new();
@@ -149,7 +151,11 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
     Ok(summary)
 }
 
-fn inspect_restricted_files(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary) -> Result<()> {
+fn inspect_restricted_files(
+    ctx: &Ctx,
+    client: &mut InspectClient,
+    summary: &mut RunSummary,
+) -> Result<()> {
     let home = client.get(&format!("{}/", ctx.base))?;
     let home_doc = Html::parse_document(&home.body);
     let item_re = Regex::new(r"/id/eprint/\d+").map_err(Error::Regex)?;
@@ -168,12 +174,10 @@ fn inspect_restricted_files(ctx: &Ctx, client: &mut InspectClient, summary: &mut
     let doc = Html::parse_document(&item.body);
     let file_re = Regex::new(r"/id/eprint/\d+/\d+").map_err(Error::Regex)?;
     let restricted_re =
-        Regex::new(r"(?i)terbatas|restricted|hanya untuk|kalangan|staff|butuh masuk|login").map_err(Error::Regex)?;
+        Regex::new(r"(?i)terbatas|restricted|hanya untuk|kalangan|staff|butuh masuk|login")
+            .map_err(Error::Regex)?;
 
-    let mut report = crate::report_header(
-        ctx,
-        "10 — Perilaku berkas terbatas (Full-text.pdf)",
-    );
+    let mut report = crate::report_header(ctx, "10 — Perilaku berkas terbatas (Full-text.pdf)");
     report.push_str(&format!("\n- Item uji: `{}`\n", item.url));
 
     let candidates: Vec<_> = links(&doc, "a[href]", 600)?

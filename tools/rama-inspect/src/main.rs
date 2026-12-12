@@ -92,37 +92,51 @@ fn parse_args(args: &[String]) -> Result<(String, Ctx)> {
             "public" | "auth" if mode.is_empty() => mode = arg.to_string(),
             "--out" => {
                 index += 1;
-                let value = args.get(index).ok_or_else(|| Error::Usage("--out kekurangan nilai".into()))?;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| Error::Usage("--out kekurangan nilai".into()))?;
                 out = PathBuf::from(value);
             }
             "--base-url" => {
                 index += 1;
-                let value = args.get(index).ok_or_else(|| Error::Usage("--base-url kekurangan nilai".into()))?;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| Error::Usage("--base-url kekurangan nilai".into()))?;
                 base = value.clone();
             }
             "--repo-url" => {
                 index += 1;
-                let value = args.get(index).ok_or_else(|| Error::Usage("--repo-url kekurangan nilai".into()))?;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| Error::Usage("--repo-url kekurangan nilai".into()))?;
                 repo = value.clone();
             }
             "--app-version" => {
                 index += 1;
-                let value = args.get(index).ok_or_else(|| Error::Usage("--app-version kekurangan nilai".into()))?;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| Error::Usage("--app-version kekurangan nilai".into()))?;
                 version = value.clone();
             }
             "--stamp" => {
                 index += 1;
-                let value = args.get(index).ok_or_else(|| Error::Usage("--stamp kekurangan nilai".into()))?;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| Error::Usage("--stamp kekurangan nilai".into()))?;
                 stamp = value.clone();
             }
             "--run-id" => {
                 index += 1;
-                let value = args.get(index).ok_or_else(|| Error::Usage("--run-id kekurangan nilai".into()))?;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| Error::Usage("--run-id kekurangan nilai".into()))?;
                 run_id = value.clone();
             }
             "--budget" => {
                 index += 1;
-                let value = args.get(index).ok_or_else(|| Error::Usage("--budget kekurangan nilai".into()))?;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| Error::Usage("--budget kekurangan nilai".into()))?;
                 budget = value
                     .parse::<usize>()
                     .map_err(|_| Error::Usage("--budget harus angka".into()))?;
@@ -169,7 +183,10 @@ fn parse_args(args: &[String]) -> Result<(String, Ctx)> {
 
 fn write_summary(ctx: &Ctx, summary: &RunSummary, mode: &str) -> Result<()> {
     let mut body = report_header(ctx, "Ringkasan inspeksi");
-    body.push_str(&format!("\n- Mode: `{mode}`\n- Permintaan dipakai: {} / {}\n", summary.requests, ctx.budget));
+    body.push_str(&format!(
+        "\n- Mode: `{mode}`\n- Permintaan dipakai: {} / {}\n",
+        summary.requests, ctx.budget
+    ));
     body.push_str("\n## Berkas laporan\n\n");
     for file in &summary.files {
         body.push_str(&format!("- `{file}`\n"));
@@ -180,7 +197,9 @@ fn write_summary(ctx: &Ctx, summary: &RunSummary, mode: &str) -> Result<()> {
             body.push_str(&format!("- {highlight}\n"));
         }
     }
-    body.push_str("\nSemua isi telah melewati sanitisasi; verifikasi akhir oleh gerbang PII di CI.\n");
+    body.push_str(
+        "\nSemua isi telah melewati sanitisasi; verifikasi akhir oleh gerbang PII di CI.\n",
+    );
     let name = if mode == "auth" {
         "_ringkasan-auth.md"
     } else {
@@ -209,7 +228,10 @@ fn main() {
     match result {
         Ok(summary) => {
             if let Err(err) = write_summary(&ctx, &summary, &mode) {
-                eprintln!("gagal menulis ringkasan: {}", ctx.san.clean(&err.to_string()));
+                eprintln!(
+                    "gagal menulis ringkasan: {}",
+                    ctx.san.clean(&err.to_string())
+                );
                 std::process::exit(1);
             }
             println!(

@@ -44,10 +44,7 @@ impl Sanitizer {
         out = self.ipv4.replace_all(&out, "[IP-DIRED]").to_string();
         out = self.phone.replace_all(&out, "[TELEPON-DIRED]").to_string();
         out = self.nik.replace_all(&out, "[NIK-DIRED]").to_string();
-        out = self
-            .cookie
-            .replace_all(&out, "$1[SESI-DIRED]")
-            .to_string();
+        out = self.cookie.replace_all(&out, "$1[SESI-DIRED]").to_string();
         out = self
             .password
             .replace_all(&out, "$1[SANDI-DIRED]")
@@ -70,14 +67,20 @@ mod tests {
     #[test]
     fn redaksi_email() -> Result<(), crate::error::Error> {
         let s = san()?;
-        assert_eq!(s.clean("hubungi rama.admin@unimal.ac.id sekarang"), "hubungi [SUREL-DIRED] sekarang");
+        assert_eq!(
+            s.clean("hubungi rama.admin@unimal.ac.id sekarang"),
+            "hubungi [SUREL-DIRED] sekarang"
+        );
         Ok(())
     }
 
     #[test]
     fn redaksi_ipv4_bukan_versi_tiga_komponen() -> Result<(), crate::error::Error> {
         let s = san()?;
-        assert_eq!(s.clean("server 10.0.0.8 dan EPrints 3.3.16"), "server [IP-DIRED] dan EPrints 3.3.16");
+        assert_eq!(
+            s.clean("server 10.0.0.8 dan EPrints 3.3.16"),
+            "server [IP-DIRED] dan EPrints 3.3.16"
+        );
         Ok(())
     }
 
@@ -92,7 +95,10 @@ mod tests {
     #[test]
     fn redaksi_sesi_dan_sandi() -> Result<(), crate::error::Error> {
         let s = san()?;
-        assert_eq!(s.clean("Cookie: eprints_session=abc123; x=1"), "Cookie: eprints_session=[SESI-DIRED]; x=1");
+        assert_eq!(
+            s.clean("Cookie: eprints_session=abc123; x=1"),
+            "Cookie: eprints_session=[SESI-DIRED]; x=1"
+        );
         assert_eq!(s.clean("password=rahasia123"), "password=[SANDI-DIRED]");
         Ok(())
     }
@@ -100,7 +106,10 @@ mod tests {
     #[test]
     fn redaksi_literal_tambahan_huruf_besar_kecil() -> Result<(), crate::error::Error> {
         let s = san()?;
-        assert_eq!(s.clean("User RevoBayuerlangga login"), "User [RAHASIA-DIRED] login");
+        assert_eq!(
+            s.clean("User RevoBayuerlangga login"),
+            "User [RAHASIA-DIRED] login"
+        );
         assert_eq!(s.clean("revobayuerlangga@domain.test"), "[SUREL-DIRED]");
         Ok(())
     }

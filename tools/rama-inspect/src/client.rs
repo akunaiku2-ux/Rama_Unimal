@@ -47,7 +47,6 @@ impl Fetched {
             .as_deref()
             .is_some_and(|ct| ct.contains("json"))
     }
-
 }
 
 pub struct InspectClient {
@@ -204,8 +203,7 @@ impl InspectClient {
                 resp.text()?
             };
             if code < 300 {
-                self.validators
-                    .insert(url.to_string(), (etag, last_mod));
+                self.validators.insert(url.to_string(), (etag, last_mod));
             }
             return Ok(Fetched {
                 url: final_url,
@@ -261,7 +259,10 @@ pub fn backoff_duration(attempt: u32, retry_after: Option<u64>, jitter: u64) -> 
 }
 
 fn header_str(resp: &Response, name: reqwest::header::HeaderName) -> Option<String> {
-    resp.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string)
+    resp.headers()
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string)
 }
 
 fn path_of(url: &str) -> String {
@@ -352,7 +353,10 @@ mod tests {
 
     #[test]
     fn path_of_memotong_skema() {
-        assert_eq!(path_of("https://rama.unimal.ac.id/cgi/oai2?verb=Identify"), "/cgi/oai2?verb=Identify");
+        assert_eq!(
+            path_of("https://rama.unimal.ac.id/cgi/oai2?verb=Identify"),
+            "/cgi/oai2?verb=Identify"
+        );
         assert_eq!(path_of("https://example.test"), "/");
     }
 }
