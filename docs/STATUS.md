@@ -14,6 +14,20 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 
 ## Bukti gerbang F0 [HASIL-CI]
 
+Run pertama yang hijau penuh dengan artefak APK:
+
+- **Run:** [48917397773](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/48917397773)
+- **Commit:** `6d02d04307fcad9d0efa098379a6ba5f0bc4efa7`
+- **Kesimpulan:** `success` — semua job hijau, artefak `apk-debug` LULUS verifikasi.
+
+Konfirmasi pada pohon akhir (dokumen F0 + `verification-metadata.xml` aktif):
+
+- **Run:** [48918751299](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/48918751299)
+- **Commit:** `cf6c4d5a0e0d10f7ba9fb84e11f59de6e4eaf3ee`
+- **Kesimpulan:** `success` — semua job hijau.
+
+Rincian run hijau pertama:
+
 - **Run:** [48917397773](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/48917397773)
 - **Commit:** `6d02d04307fcad9d0efa098379a6ba5f0bc4efa7` (cabang
   `arena/3b38b920-rama-unimal`)
@@ -47,6 +61,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | 48915465015 | (compileSdkMinor) | gagal | verifikasi APK: rujukan WebView |
 | 48916773299 | (diagnostik) | gagal | sama; penyebab teridentifikasi: `LinkifyCompat` |
 | 48917397773 | 6d02d04 | **sukses** | — |
+| 48918751299 | cf6c4d5 | **sukses** | konfirmasi pohon dokumen + verifikasi Gradle |
 
 ## Yang sudah terbukti [HASIL-CI]
 
