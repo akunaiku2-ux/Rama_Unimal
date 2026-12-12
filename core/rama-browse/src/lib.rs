@@ -391,7 +391,7 @@ mod tests {
                 "https://rama.unimal.ac.id/id/eprint/1/1/01-Panduan.pdf",
                 "https://rama.unimal.ac.id/id/eprint/1/2/02-Panduan.pdf",
                 "https://contoh.test/laporan.pdf",
-                "https://rama.unimal.ac.id/id/eprint/1/4/laporan.PDF",
+                "https://rama.unimal.ac.id/id/eprint/1/4/laporan.PDF?x=1",
             ]
         );
         // tautan kosong digabung dengan ber-label
