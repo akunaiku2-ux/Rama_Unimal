@@ -53,18 +53,39 @@ def gh_text(endpoint: str) -> str:
     return out.stdout if out.returncode == 0 else ""
 
 
+def job_log(repo: str, run_id: str, job: dict, diagnostics: list[str]) -> str:
+    """Log lengkap satu job: lewat API, lalu lewat `gh run view` sebagai cadangan."""
+    endpoint = f"repos/{repo}/actions/jobs/{job['id']}/logs"
+    proc = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True)
+    if proc.returncode == 0 and proc.stdout.strip():
+        return proc.stdout
+    fallback = subprocess.run(
+        ["gh", "run", "view", run_id, "--repo", repo, "--job", str(job["id"]), "--log"],
+        capture_output=True,
+        text=True,
+    )
+    diagnostics.append(
+        f"{job.get('name')}: api rc={proc.returncode} bytes={len(proc.stdout)}; "
+        f"fallback rc={fallback.returncode} bytes={len(fallback.stdout)}; "
+        f"stderr={proc.stderr.strip()[:200]!r}"
+    )
+    return fallback.stdout
+
+
 def redact(text: str) -> str:
     for pattern, replacement in REDACTIONS:
         text = pattern.sub(replacement, text)
     return text
 
 
-def dump_logs(repo: str, jobs: list[dict], logs_dir: Path) -> None:
+def dump_logs(
+    repo: str, run_id: str, jobs: list[dict], logs_dir: Path, diagnostics: list[str]
+) -> None:
     """Menyimpan log lengkap setiap job (diredaksi) ke berkas terpisah."""
     logs_dir.mkdir(parents=True, exist_ok=True)
     for job in jobs:
         slug = re.sub(r"[^A-Za-z0-9.-]+", "_", job.get("name", "job"))[:80]
-        log = redact(gh_text(f"repos/{repo}/actions/jobs/{job['id']}/logs"))
+        log = redact(job_log(repo, run_id, job, diagnostics))
         (logs_dir / f"{slug}.log").write_text(log, encoding="utf-8")
 
 
@@ -75,6 +96,7 @@ def main() -> int:
 
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     run_id = os.environ.get("GITHUB_RUN_ID", "")
+    diagnostics: list[str] = []
     sha = os.environ.get("GITHUB_SHA", "")
     ref = os.environ.get("GITHUB_REF", "")
     if not repo or not run_id:
@@ -122,7 +144,8 @@ def main() -> int:
             lines += ["```"]
 
     if args.logs_dir:
-        dump_logs(repo, jobs, Path(args.logs_dir))
+        dump_logs(repo, run_id, jobs, Path(args.logs_dir), diagnostics)
+        (Path(args.logs_dir) / "_diagnostics.txt").write_text("\n".join(diagnostics))
 
     report = "\n".join(lines) + "\n"
     sys.stdout.write(report)
