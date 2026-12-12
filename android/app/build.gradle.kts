@@ -13,6 +13,8 @@ val versionCodeFromEnv: Int? = System.getenv("RAMA_VERSION_CODE")?.toIntOrNull()
 android {
     namespace = "app.ramaunimal.mobile"
     compileSdk = 37
+    // Compose 1.13.1 mensyaratkan API 37.1+ (lihat ci.yml: platforms;android-37.1).
+    compileSdkMinor = 1
     // Harus sama dengan paket `ndk;...` yang dipasang di CI (lihat ci.yml).
     ndkVersion = "28.2.13676358"
 

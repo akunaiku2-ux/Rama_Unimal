@@ -130,14 +130,14 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - name: Pasang paket SDK yang di-pin
-        # Catatan: `platforms;android-37` TIDAK ada di repo sdkmanager (peringatan
-        # "Failed to find package"), padahal gambar runner sudah membawa direktori
-        # platforms/android-37.0. Paket itu sengaja tidak dipasang; pipa juga tidak
-        # dipakai agar kegagalan sdkmanager terlihat.
+        # Catatan: `platforms;android-37` tidak ada di repo (yang ada 37.0, 37.1,
+        # 37.2 — terlihat lewat `--list`). Compose 1.13.1 mensyaratkan compileSdk
+        # 37.1+, jadi 37.1 yang dipasang; pipa tidak dipakai agar kegagalan
+        # sdkmanager terlihat.
         run: |
           set -o pipefail
           sdkmanager --list 2>/dev/null | grep -E "platforms;android-37|ndk;28\\.2" | head -n 20 || true
-          sdkmanager "platform-tools" "build-tools;36.0.0" "ndk;28.2.13676358"
+          sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0" "ndk;28.2.13676358"
           echo "ANDROID_HOME=$ANDROID_HOME"
           ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
           test -d "$ANDROID_NDK_HOME" || { echo "NDK tidak ada di $ANDROID_NDK_HOME"; exit 1; }

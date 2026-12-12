@@ -8,6 +8,8 @@ plugins {
 android {
     namespace = "app.ramaunimal.core.bridge"
     compileSdk = 37
+    // Compose 1.13.1 mensyaratkan API 37.1+ (lihat ci.yml: platforms;android-37.1).
+    compileSdkMinor = 1
 
     defaultConfig {
         minSdk = 26
