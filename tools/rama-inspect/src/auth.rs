@@ -1,7 +1,8 @@
-//! Inspeksi terautentikasi (baca-saja): POST hanya ke formulir login,
-//! lalu struktur dashboard (nama field/halaman saja) dan perilaku berkas
-//! terbatas. Kredensial hanya dibaca dari lingkungan dan tidak pernah
-//! ditulis ke laporan maupun log.
+//! Inspeksi terautentikasi (baca-saja): server RAMA menjaga `/cgi/users/*`
+//! dengan HTTP Basic (tanpa formulir login HTML — bukti 98-diag-login.md dan
+//! 08-login.md), lalu struktur dashboard (nama field/halaman saja) dan
+//! perilaku berkas terbatas. Kredensial hanya dibaca dari lingkungan dan
+//! tidak pernah ditulis ke laporan maupun log.
 
 use regex::Regex;
 use scraper::Html;
@@ -11,46 +12,6 @@ use crate::error::{Error, Result};
 use crate::extract::{absolutize, clip, forms, headings, links, sel};
 use crate::{ua, write_report, Ctx, RunSummary};
 
-/// Menulis diagnostik halaman login (98-diag-login.md) lalu mengembalikan
-/// galat aslinya — hanya dipanggil saat pembacaan form gagal.
-fn login_diag(ctx: &Ctx, page: &crate::client::Fetched, doc: &Html, what: &str) -> Error {
-    let inputs: Vec<String> = sel("input")
-        .ok()
-        .map(|selector| {
-            doc.select(&selector)
-                .filter_map(|el| el.value().attr("name"))
-                .map(|name| name.to_string())
-                .collect()
-        })
-        .unwrap_or_default();
-    let raw: String = ctx.san.clean(&page.body).chars().take(400).collect();
-    // Lepas tanda `<`/`&` agar gerbang PII (pola HTML_MENTAH) tidak menolak
-    // potongan sementara isinya tetap terbaca.
-    let snippet = raw
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
-    let mut report =
-        crate::report_header(ctx, "98 — Diagnostik halaman login (pembacaan form gagal)");
-    report.push_str(&format!(
-        "\n- Penyebab: {what}\n- URL: `{}`\n- Status: {}\n- Content-Type: {}\n- Panjang badan: {}\n- Mengandung `<form`: {}\n- Jumlah `<form` mentah: {}\n- `www-authenticate`: {}\n- Nama input: {}\n\n## Potongan badan (disanitasi, 400 karakter pertama)\n\n```\n{snippet}\n```\n",
-        page.url,
-        page.status,
-        page.content_type.as_deref().unwrap_or("-"),
-        page.body.len(),
-        page.body.contains("<form"),
-        page.body.matches("<form").count(),
-        page.www_authenticate.as_deref().unwrap_or("(tidak ada)"),
-        if inputs.is_empty() {
-            "(tidak ada)".to_string()
-        } else {
-            inputs.join(", ")
-        },
-    ));
-    let _ = write_report(ctx, "98-diag-login.md", &report);
-    Error::AuthFormMissing
-}
-
 pub fn run(ctx: &Ctx) -> Result<RunSummary> {
     let user = std::env::var("RAMA_TEST_USER").map_err(|_| Error::CredentialsMissing)?;
     let pass = std::env::var("RAMA_TEST_PASS").map_err(|_| Error::CredentialsMissing)?;
@@ -58,101 +19,49 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
         return Err(Error::CredentialsMissing);
     }
 
+    // Dua klien: anonim untuk merekam tantangan login, dan ber-Basic untuk
+    // permintaan terautentikasi. Kredensial hanya hidup di header permintaan.
+    let mut anon = InspectClient::new(MethodPolicy::LoginOnly, &ua(ctx), ctx.budget)?;
     let mut client = InspectClient::new(MethodPolicy::LoginOnly, &ua(ctx), ctx.budget)?;
-    // Server menjaga /cgi/users/* dengan HTTP Basic (bukti: 98-diag-login.md,
-    // WWW-Authenticate Basic realm="RAMA Universitas Malikussaleh").
-    client.set_basic_auth(user.clone(), pass.clone());
+    client.set_basic_auth(user, pass);
     let mut summary = RunSummary::default();
 
-    // 1. Halaman login (anonim) untuk mengetahui bentuk form.
+    // 1. Struktur login: tanpa kredensial server menjawab 401 +
+    //    WWW-Authenticate Basic (tanpa formulir HTML); dengan kredensial,
+    //    pengalihan menuju dashboard.
     let login_url = format!("{}/cgi/users/login", ctx.base);
-    let page = client.get(&login_url)?;
-    let doc = Html::parse_document(&page.body);
-    let form = match forms(&doc)?
-        .into_iter()
-        .find(|f| f.fields.iter().any(|field| field.kind == "password"))
-    {
-        Some(form) => form,
-        None => {
-            return Err(login_diag(
-                ctx,
-                &page,
-                &doc,
-                "form dengan field sandi tidak ditemukan",
-            ))
-        }
-    };
-
-    let action = if form.action.is_empty() {
-        login_url.clone()
-    } else {
-        absolutize(&ctx.base, &form.action)
-    };
-    let pass_field = form
-        .fields
-        .iter()
-        .find(|f| f.kind == "password")
-        .ok_or(Error::AuthFormMissing)?;
-    let user_field = match form.fields.iter().find(|f| {
-        f.tag == "input" && f.kind != "password" && f.kind != "hidden" && f.kind != "submit"
-    }) {
-        Some(field) => field,
-        None => {
-            return Err(login_diag(
-                ctx,
-                &page,
-                &doc,
-                "field pengguna tidak dikenal pada form login",
-            ))
-        }
-    };
-
-    let mut fields: Vec<(&str, String)> = Vec::new();
-    for field in &form.fields {
-        if let Some(value) = &field.value {
-            fields.push((field.name.as_str(), value.clone()));
-        }
-    }
-    fields.push((user_field.name.as_str(), user.clone()));
-    fields.push((pass_field.name.as_str(), pass.clone()));
-
-    // 2. POST login (satu-satunya POST yang diizinkan kebijakan klien).
-    let post = client.post_form(&action, &fields)?;
-    let post_doc = Html::parse_document(&post.body);
-    let still_login = forms(&post_doc)?
-        .iter()
-        .any(|f| f.fields.iter().any(|field| field.kind == "password"));
+    let challenge = anon.get(&login_url)?;
+    let authed = client.get(&login_url)?;
+    let authenticated =
+        (200..300).contains(&authed.status) && !authed.url.contains("/cgi/users/login");
 
     let mut login_report = crate::report_header(
         ctx,
-        "08 — Formulir login (struktur, tanpa nilai kredensial)",
+        "08 — Struktur login (tantangan HTTP Basic; tanpa formulir HTML)",
     );
     login_report.push_str(&format!(
-        "\n- URL halaman login: `{login_url}`\n- action form: `{action}` · method: POST\n- Field tersembunyi: {}\n- Field pengguna: `{}` (nilai tidak pernah dicatat)\n- Field sandi: `{}` (nilai tidak pernah dicatat)\n",
-        form.fields
-            .iter()
-            .filter(|f| f.value.is_some())
-            .map(|f| format!("`{}`", f.name))
-            .collect::<Vec<_>>()
-            .join(", "),
-        user_field.name,
-        pass_field.name,
+        "\n- URL login: `{login_url}`\n- Tanpa kredensial: status {} · `www-authenticate`: {} · badan {} byte · mengandung `<form`: {}\n- Dengan kredensial: status {} · URL akhir: `{}` · badan {} byte\n- Catatan: server tidak menyajikan formulir login HTML; autentikasi memakai HTTP Basic pada `/cgi/users/*`. Kebijakan klien tetap POST hanya ke `/cgi/users/login` (tidak diperlukan pada alur ini). Nilai kredensial tidak pernah dicatat.\n",
+        challenge.status,
+        challenge
+            .www_authenticate
+            .as_deref()
+            .unwrap_or("(tidak ada)"),
+        challenge.body.len(),
+        challenge.body.contains("<form"),
+        authed.status,
+        authed.url,
+        authed.body.len(),
     ));
-    login_report.push_str(&format!(
-        "\n- Hasil POST: status {} · URL akhir: `{}`\n- Form login muncul kembali: {still_login}\n",
-        post.status, post.url
-    ));
-    if still_login {
-        write_report(ctx, "08-login.md", &login_report)?;
-        summary.files.push("08-login.md".to_string());
-        return Err(Error::LoginRejected);
-    }
     write_report(ctx, "08-login.md", &login_report)?;
     summary.files.push("08-login.md".to_string());
+    if !authenticated {
+        return Err(Error::LoginRejected);
+    }
 
-    // 3. Dashboard: struktur saja — judul, tautan navigasi, nama field.
-    let dash = client.get(&format!("{}/cgi/users/home", ctx.base))?;
-    if dash.url.contains("login") {
+    // 2. Dashboard: struktur saja — judul, tautan navigasi, nama field.
+    //    Halaman tujuan sudah di tangan (pengalihan dari /cgi/users/login).
+    let dash = authed;
+    if dash.url.contains("/cgi/users/login") {
         return Err(Error::LoginRejected);
     }
     let dash_doc = Html::parse_document(&dash.body);
@@ -203,10 +112,10 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
     write_report(ctx, "09-dashboard.md", &dash_report)?;
     summary.files.push("09-dashboard.md".to_string());
 
-    // 4. Berkas terbatas: temukan item → berkas → probe HEAD tanpa pengalihan.
+    // 3. Berkas terbatas: temukan item → berkas → probe HEAD tanpa pengalihan.
     inspect_restricted_files(ctx, &mut client, &mut summary)?;
 
-    summary.requests = client.used();
+    summary.requests = client.used() + anon.used();
     Ok(summary)
 }
 

@@ -250,6 +250,9 @@ impl InspectClient {
     }
 
     /// POST formulir (hanya untuk path yang diizinkan kebijakan).
+    /// Dipertahankan sebagai satu-satunya jalur POST yang diizinkan kebijakan
+    /// meski server RAMA kini terautentikasi lewat HTTP Basic tanpa formulir.
+    #[allow(dead_code)]
     pub fn post_form(&mut self, url: &str, fields: &[(&str, String)]) -> Result<Fetched> {
         let path = path_of(url);
         if !self.allows(&Method::POST, &path) {

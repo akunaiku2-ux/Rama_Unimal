@@ -25,8 +25,6 @@ pub enum Error {
     #[error("selector CSS tidak valid: {0}")]
     Selector(String),
 
-    #[error("form login tidak ditemukan atau nama field tidak dikenal")]
-    AuthFormMissing,
 
     #[error("kredensial uji tidak tersedia (RAMA_TEST_USER / RAMA_TEST_PASS)")]
     CredentialsMissing,
