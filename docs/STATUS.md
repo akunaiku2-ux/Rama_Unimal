@@ -1,0 +1,78 @@
+# Status Proyek
+
+Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
+`[TERVERIFIKASI-KODE]`, `[HASIL-INSPEKSI]`, `[DARI-DOKUMENTASI]`,
+`[HASIL-CI]`, `[HASIL-PERANGKAT]`, `[HIPOTESIS]`.
+
+## Ringkasan
+
+| Fase | Status | Keterangan |
+| --- | --- | --- |
+| F0 — bootstrap repo + CI | **LULUS** | Bukti di bawah |
+| F1 — inspeksi RAMA (read-only) | belum mulai | Terblokir keputusan `robots.txt` (lihat "Pertanyaan terbuka") |
+| F2–F9 | belum mulai | |
+
+## Bukti gerbang F0 [HASIL-CI]
+
+- **Run:** [48917397773](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/48917397773)
+- **Commit:** `6d02d04307fcad9d0efa098379a6ba5f0bc4efa7` (cabang
+  `arena/3b38b920-rama-unimal`)
+- **Kesimpulan:** `success` — kelima job hijau:
+  `rust / fmt + clippy + test`, `rust / supply-chain (deny + audit)`,
+  `android / APK debug`, `apk / verifikasi`, `report / ci-report + outbox`.
+- **Artefak:** `apk-debug` (26.102.278 byte total, 2 APK):
+  - `RAMA-UNIMAL-debug-6d02d04-app-arm64-v8a-debug.apk` — 13.847.275 byte
+    (13,21 MB), SHA-256 `29b5899fc2da4f0f0112aadc459d3f2685b6c8022c5a22116769aae05be9b261`
+  - `RAMA-UNIMAL-debug-6d02d04-app-armeabi-v7a-debug.apk` — 13.686.969 byte
+    (13,05 MB), SHA-256 `7ca19a9c4c0963c291456a67d35f29e01d87e60e30edd171f6433ee183fb9818`
+  - Pemeriksaan `apk / verifikasi`: **LULUS** — ABI tunggal per APK,
+    `zipalign -c -P 16`, `apksigner verify`, pemindaian konten terlarang
+    (catatan `LinkifyCompat`, lihat D-013).
+- **Artefak lain:** `android-test-results`, `apk-verify`,
+  `gradle-verification-metadata` (di-commit ke `android/gradle/`),
+  `rust-dependency-tree`.
+- **Log & laporan:** kanal outbox git notes
+  `refs/notes/ci-out/48917397773` (lihat [CI_ARCHITECTURE.md](CI_ARCHITECTURE.md)).
+
+## Riwayat run (urutan)
+
+| Run | Commit | Hasil | Penyebab kegagalan |
+| --- | --- | --- | --- |
+| 48909959282 | 6c17d16 | gagal | `cargo-audit` (versi pin tak ada), SDK/NDK |
+| 48910632773 | 858f08d | gagal | `severity` problem matcher Kotlin; cargo-audit |
+| 48910890620 | 9142f18 | gagal | `cargo ndk`: NDK 28.2 tak terpasang (paket SDK batal) |
+| 48912077347 | (docs) | gagal | sama, log tak terkumpul (escape sequence) |
+| 48912980970 | (fix audit/matcher) | gagal | `Symbols.kt` (receiver lambda), `Motion.kt` |
+| 48914720539 | (fix compile) | gagal | AAR metadata: compose minta compileSdk 37.1+ |
+| 48915465015 | (compileSdkMinor) | gagal | verifikasi APK: rujukan WebView |
+| 48916773299 | (diagnostik) | gagal | sama; penyebab teridentifikasi: `LinkifyCompat` |
+| 48917397773 | 6d02d04 | **sukses** | — |
+
+## Yang sudah terbukti [HASIL-CI]
+
+- Rust: `cargo fmt --check`, `clippy -D warnings`, `test`, `cargo deny`,
+  `cargo audit` lulus pada `Cargo.lock` berisi 94 paket.
+- Build Android: `cargo ndk` menghasilkan `librama_ffi.so` untuk arm64-v8a
+  (355.640 byte) dan armeabi-v7a (244.476 byte); binding Kotlin UniFFI
+  dibangkitkan dan dikompilasi; Compose/Material3 1.5.0 terkompilasi.
+- Pemeriksaan APK: penjajaran 16 KB, tanda tangan, ukuran, ABI.
+- Kanal outbox git notes bekerja end-to-end.
+
+## Pertanyaan terbuka (butuh keputusan/tindakan pemilik)
+
+1. **`robots.txt` melarang `/cgi/`** — tetapi OAI-PMH, AJAX, dan pencarian
+   berada di bawah `/cgi/`. Aturan proyek menaatinya; F1 perlu keputusan
+   pemilik sebelum inspeksi jalur tersebut. (Dari inspeksi 2026-12-12.)
+2. **Dependabot & secret scanning** — status di pengaturan repo tidak dapat
+   dibaca dari agen (API 403); lihat `docs/REPO_SETUP.md`.
+3. **Token GitHub** habis berlaku 2026-12-12 08:45 UTC — bila sesi berikutnya
+   dapat 401, sambungkan ulang GitHub di Arena.
+4. **Runner → rama.unimal.ac.id** — belum pernah diuji dari CI.
+
+## Belum diverifikasi
+
+- Seluruh metrik perangkat: `[BELUM DIVERIFIKASI DI PERANGKAT]`
+  (lihat [PERFORMANCE.md](PERFORMANCE.md)).
+- Aturan R8 `consumer-rules.pro` dan build release: `[HIPOTESIS]` sampai F8.
+- Materi release notes material3 1.5.0 tidak dibaca; API dipakai diverifikasi
+  lewat referensi `developer.android.com` saat dipakai.

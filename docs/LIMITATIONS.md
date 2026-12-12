@@ -1,0 +1,50 @@
+# Keterbatasan
+
+Dokumen ini mencatat celah dan klaim yang **belum** terbukti. Diperbarui setiap
+fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
+
+## Umum
+
+1. **F1–F9 belum berjalan.** Belum ada inspeksi RAMA, klien HTTP, kredensial
+   uji, penyimpanan, sitasi, PDF, rilis, maupun audit keamanan.
+2. **`docs/SECURITY_AUDIT.md` belum ada** — akan ditulis pada F7
+   (`SECURITY.md` dan `AGENTS.md` sudah menunjuknya).
+3. **Metrik perangkat belum ada** — semua angka perangkat berlabel
+   `[BELUM DIVERIFIKASI DI PERANGKAT]` (lihat PERFORMANCE.md).
+
+## Build & CI
+
+4. **Build release (R8) belum pernah berjalan.** Aturan
+   `consumer-rules.pro` (UniFFI/JNA) adalah `[HIPOTESIS]` sampai F8;
+   ukuran rilis per ABI juga belum diketahui (batas < 15 MB diuji di F8).
+5. **Pengecualian WebView pada APK debug (D-013):** `androidx.core` memuat
+   `LinkifyCompat` yang merujuk `android.webkit.WebView`. APK debug selalu
+   memuat rujukan ini; APK release harus bebas setelah R8 — diverifikasi di F8.
+   Pemindaian tetap gagal untuk rujukan apa pun selain kelas tersebut.
+6. **`verification-metadata.xml`** dihasilkan dari resolusi run
+   48917397773. Bila konfigurasi dependensi berubah dan verifikasi Gradle
+   gagal, metadata harus dibangkitkan ulang (langkah CI
+   `--write-verification-metadata` otomatis aktif kembali bila berkas dihapus).
+7. **Dump classpath Gradle** (`:app:dependencies`) tidak tersimpan sebagai
+   artefak pada run saat ini (jalur keluaran keliru); versi dikonfirmasi lewat
+   `verification-metadata.xml` sebagai gantinya.
+8. **Runner belum pernah menghubungi `rama.unimal.ac.id`** — ketersediaan
+   jaringan dari CI untuk F1 belum teruji.
+
+## Inspeksi RAMA (persiapan F1)
+
+9. **`robots.txt` melarang `/cgi/`**, mencakup OAI-PMH, AJAX, dan pencarian.
+   Kebijakan proyek menaatinya; cakupan inspeksi F1 bergantung pada keputusan
+   pemilik (tercatat di STATUS.md — pertanyaan terbuka 1).
+10. **Laporan terautentikasi** (dashboard, login) terbatas pada struktur
+    saja; tidak ada dump mentah. Perilaku `Full-text.pdf` terbatas hanya bila
+    diizinkan lingkungan uji.
+
+## Keterbatasan alat agen
+
+11. Log/artefak Actions hanya dapat dibaca lewat outbox git notes; bila job
+    report gagal mendorong notes, riwayat run itu hilang bagi agen.
+12. Token GitHub berakhir 2026-12-12 08:45 UTC — sesi lanjutan mungkin
+    memerlukan sambung-ulang.
+13. Pemeriksaan lokal `cargo clippy`/`test` tidak dapat dijalankan agen
+    (tanpa akses indeks crates.io); kepatuhan Rust dibuktikan oleh CI saja.

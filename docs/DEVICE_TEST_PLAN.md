@@ -1,0 +1,30 @@
+# Rencana Uji Perangkat
+
+Dokumen ini **rencana**; hasil diisi setelah pengujian nyata dengan label
+`[HASIL-PERANGKAT]` (di `docs/PERFORMANCE.md` dan/atau issue berlabel
+`device-test`). Belum ada hasil pada F0.
+
+## Prasyarat (pemilik)
+
+1. Bangun APK debug (atau release setelah F8) dari artefak Actions.
+2. Instal di perangkat nyata: `adb install -r <apk>` atau salin + ketuk.
+3. Perangkat uji ideal: satu arm64-v8a (utama) dan satu armeabi-v7a lama.
+
+## Skenario
+
+| # | Skenario | Yang dicatat |
+| --- | --- | --- |
+| 1 | Instal + buka pertama (splash → Beranda) | Berhasil/tidak, waktu dingin ke layar utama |
+| 2 | Empat tab (Beranda, Jelajah, Tersimpan, Akun) | Navigasi, tidak ada crash |
+| 3 | Gaya tema: Terang, Gelap, Senja, OLED, Material You | Kontras terbaca, aksen teal/emerald/slate |
+| 4 | "Matikan animasi" aktif | Transisi seketika, tanpa hang |
+| 5 | Sesi baca 30 menit (F5+) | Baterai, memori puncak |
+| 6 | Buka PDF (F5+) | Waktu render halaman pertama, zoom |
+| 7 | Rotasi, split-screen, layar kecil | Tidak ada kehilangan state |
+
+## Pelaporan
+
+- Buka issue dengan template `device_test_report.md` (label `device-test`).
+- Angka performa dipindahkan ke `docs/PERFORMANCE.md` dengan `[HASIL-PERANGKAT]`.
+- Masalah produk dilaporkan sebagai issue bug; jangan menempelkan kredensial,
+  tangkapan layar ber-PII, atau isi repositori mentah ke issue.

@@ -122,7 +122,8 @@ bukti. Label kejujuran: `[TERVERIFIKASI-KODE]`, `[HASIL-INSPEKSI]`,
   mendaftarkan direktori hasil generate sebagai sumber Kotlin lewat Variant API
   (`variant.sources.kotlin?.addStaticSourceDirectory(...)`).
 - **Alasan:** hasil generate selalu sinkron dengan kode Rust, dan ukuran repo
-  tetap kecil. Build lokal memerlukan `scripts/gen-uniffi.sh`.
+  tetap kecil. Build lokal memakai `android/core-bridge/scripts/gen-uniffi.sh`
+  (dibuat pada F0; komentar yang menunjuknya sebelumnya adalah cacat).
 - **Rujukan:** `[DARI-DOKUMENTASI]` developer.android.com
   "Migrate to built-in Kotlin" (AGP 9).
 
@@ -137,9 +138,9 @@ Seluruh versi di bawah diperiksa ke registry atau dokumentasi resmi pada
 | Gradle | 9.6.0 | versi minimum sekaligus bawaan AGP 9.5 (dokumentasi yang sama) |
 | Kotlin Gradle Plugin | 2.4.21 | Maven Central `kotlin-gradle-plugin` + rilis GitHub JetBrains/kotlin (2.4.21: 2026-10-08). Kotlin 2.5.0 baru terbit 2026-12-02 sehingga belum dipilih |
 | Compose BOM | 2026.12.00 | developer.android.com "BOM to library version mapping" → compose 1.13.1, material3 1.5.0 |
-| activity-compose | 1.13.0 | rujukan konfigurasi build publik lain; akan dikonfirmasi oleh resolusi Gradle di CI |
-| core-ktx / core-splashscreen | 1.19.1 / 1.2.0 | idem |
-| lifecycle | 2.11.0 | idem |
+| activity-compose | 1.13.0 | terkonfirmasi resolusi Gradle CI `[HASIL-CI]` run 48917397773 |
+| core-ktx / core-splashscreen | 1.19.1 / 1.2.0 | terkonfirmasi resolusi Gradle CI `[HASIL-CI]` (juga `verification-metadata.xml`) |
+| lifecycle | 2.11.0 | terkonfirmasi resolusi Gradle CI `[HASIL-CI]` |
 | kotlinx-coroutines | 1.11.0 | rilis GitHub Kotlin/kotlinx.coroutines (2026-05-08) |
 | JNA | 5.19.1 | Maven Central `net.java.dev.jna:jna` |
 | UniFFI | 0.33.0 | GitHub mozilla/uniffi-rs tag `v0.33.0` + `Cargo.lock` |
@@ -148,13 +149,21 @@ Seluruh versi di bawah diperiksa ke registry atau dokumentasi resmi pada
 
 Catatan: versi cargo-audit sempat salah ditulis `0.34.1` (itu adalah tag repo
 `rustsec/v0.34.1`, bukan versi crate). Kesalahan tersebut dikoreksi pada commit
-`9142f18` setelah diperiksa ke crates.io.
+`9142f18` setelah diperiksa ke crates.io. Seluruh tabel di atas kini juga
+dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
+(run 48917397773) berisi checksum setiap artefak yang benar-benar dipakai.
 
 ## D-011 — ABI, SDK minimum, dan SDK target
 
 - **Tanggal:** 2026-12-12
 - **Keputusan:** APK per ABI untuk `arm64-v8a` dan `armeabi-v7a` (tanpa APK
-  universal), `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`.
+  universal), `minSdk = 26`, `compileSdk = 37` dengan `compileSdkMinor = 1`,
+  `targetSdk = 37`.
+- **Tambahan 2026-12-12 [HASIL-CI]:** Compose 1.13.1 mensyaratkan API 37.1+
+  (galat AAR metadata pada run 48914720539); CI memasang
+  `platforms;android-37.1` dan ketiga modul memakai `compileSdkMinor = 1`.
+  Peta `compileSdk = 37` → direktori `platforms/android-37.0` juga terbukti
+  dari galat yang sama.
 - **Alasan:** sesuai aturan proyek; API 37 adalah level maksimum yang didukung
   AGP 9.5 `[DARI-DOKUMENTASI]`. `minSdk` 26 juga membuat `java.time` tersedia
   tanpa desugaring.

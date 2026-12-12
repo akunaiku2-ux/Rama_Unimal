@@ -35,4 +35,4 @@ dilaporkan ke pengelola RAMA, bukan ke repositori ini.
 | Tanpa telemetri dan iklan | Grafik dependensi hanya berisi AndroidX, Kotlin, JNA, dan UniFFI |
 | Cookie sesi dan kredensial disimpan terenkripsi | Implementasi `SecureStore` dengan Android Keystore |
 
-Hasil audit terbaru ada di [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
+Hasil audit akan ada di [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) setelah fase F7; dokumen itu belum ada — lihat [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
