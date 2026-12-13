@@ -128,7 +128,9 @@ fun ReaderRoute(
                 sumber?.close()
                 sumber = src
                 model.opened(jumlah)
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
+                // Tangkap Error juga (UnsatisfiedLinkError dsb.) — jangan
+                // force close; tetap jatuh ke status gagal (D-029).
                 model.fail("download")
             } finally {
                 mengunduh = false

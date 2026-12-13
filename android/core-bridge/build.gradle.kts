@@ -13,6 +13,10 @@ android {
 
     defaultConfig {
         minSdk = 26
+        // WAJIB: file consumer-rules.pro TIDAK digabung otomatis oleh AGP.
+        // Tanpa deklarasi ini aturan keep uniffi/jna inert → R8 membuangnya
+        // dan panggilan FFI pertama force-close (v0.1.0, D-029).
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     compileOptions {

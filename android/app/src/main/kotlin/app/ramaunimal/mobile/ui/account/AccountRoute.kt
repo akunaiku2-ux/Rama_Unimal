@@ -114,7 +114,9 @@ fun AccountRoute(
                                 } else {
                                     model.fail(hasil.reason)
                                 }
-                            } catch (_: Exception) {
+                            } catch (_: Throwable) {
+                                // Tangkap Error juga (UnsatisfiedLinkError
+                                // dsb.) — jangan force close (D-029).
                                 model.fail("internal")
                             }
                         }
@@ -292,8 +294,14 @@ private fun AboutBlock() {
             text = stringResource(R.string.core_status),
             style = MaterialTheme.typography.bodyMedium,
         )
+        // Panggilan FFI pertama di layar ini pernah force-close (D-029);
+        // gagal-muat kini tampil sebagai teks diagnostik, bukan crash.
+        val versi = remember {
+            runCatching { RamaCore.coreVersion() }
+                .getOrElse { t -> "gagal: ${t.javaClass.simpleName}" }
+        }
         Text(
-            text = stringResource(R.string.core_version, RamaCore.coreVersion()),
+            text = stringResource(R.string.core_version, versi),
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
