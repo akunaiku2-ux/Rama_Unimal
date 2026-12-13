@@ -280,3 +280,37 @@ fn laju_minimum_antar_permintaan_diterapkan() {
         );
     });
 }
+
+#[test]
+fn kegagalan_sambungan_diulang_otomatis_lalu_berhasil() {
+    block_on(async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            // Percobaan pertama: terima lalu tutup tanpa respons —
+            // hyper melaporkan galat transport (koneksi terputus).
+            if let Ok((sock, _)) = listener.accept().await {
+                drop(sock);
+            }
+            // Percobaan kedua: respons tulus.
+            if let Ok((mut sock, _)) = listener.accept().await {
+                let mut buf = vec![0u8; 16384];
+                let _ = sock.read(&mut buf).await;
+                let _ = sock
+                    .write_all(response("200 OK", &[], "ok").as_bytes())
+                    .await;
+                let _ = sock.shutdown().await;
+            }
+        });
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        let fetched = client
+            .get(&format!("http://{addr}/uji-putus"))
+            .await
+            .unwrap();
+        assert_eq!(
+            fetched.status, 200,
+            "retry transport harus menutup putus sementara"
+        );
+        assert_eq!(fetched.body, "ok");
+    });
+}

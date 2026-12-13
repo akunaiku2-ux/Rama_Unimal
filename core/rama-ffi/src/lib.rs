@@ -81,7 +81,12 @@ fn ua_aplikasi() -> String {
 fn klien() -> Result<&'static RamaClient, FfiError> {
     static KLIEN: OnceLock<std::result::Result<RamaClient, ()>> = OnceLock::new();
     let init = KLIEN.get_or_init(|| {
-        let config = ClientConfig::new(ua_aplikasi());
+        let mut config = ClientConfig::new(ua_aplikasi());
+        // D-031: klien statis ini hidup seumur proses — anggaran bawaan 60
+        // (yang juga menghitung percobaan GAGAL) pernah menguncinya selamanya
+        // sehingga semua unduhan berikutnya selalu gagal. Sopan tetap dipegang:
+        // jarak laju 1100 ms, maks 2 permintaan bersamaan, GET-only.
+        config.budget = usize::MAX;
         RamaClient::new(MethodPolicy::ReadOnly, config).map_err(|_| ())
     });
     init.as_ref().map_err(|_| FfiError::Internal)

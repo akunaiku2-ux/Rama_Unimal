@@ -1,0 +1,45 @@
+name: Probe aplikasi (jalur nyata, manual)
+
+# Menjalankan uji integrasi `core/rama-ffi/tests/real_server.rs` — fungsi
+# browse_home/browse_index/search_items/item_detail yang SAMA dipakai APK —
+# terhadap server RAMA nyata. Hanya workflow_dispatch (tidak pernah otomatis);
+# `--test-threads=1` agar jarak laju 1100 ms berlaku sopan antar permintaan.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-app
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  probe:
+    name: probe / jalur aplikasi (server nyata)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target"
+
+      - name: Toolchain dan lockfile
+        run: |
+          rustup toolchain install
+          cargo metadata --locked --format-version 1 > /dev/null
+
+      - name: Uji integrasi jalur aplikasi (server nyata)
+        run: |
+          cargo test --locked -p rama-ffi --test real_server \
+            -- --ignored --test-threads=1 --nocapture

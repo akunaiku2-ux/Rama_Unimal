@@ -584,3 +584,33 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   rerun hijau penuh.
 - Bukti: CI PR (fmt+clippy+test Rust, Android build+lint+uji JVM,
   gerbang) + run rilis — tercatat di STATUS.md setelah terbit.
+
+## D-031 — "Gagal memuat data": retry transport, anggaran unduh tanpa batas seumur hidup, probe jalur aplikasi
+
+- Laporan pemilik (pasca-v1.0.0): layar jelajah/beranda tetap menampilkan
+  "Gagal memuat data. Periksa koneksi lalu coba lagi"; pemilik meminta
+  agar segala hambatan dari sisi web dilewati (menyebut robots.txt) dan
+  setiap kode yang ditulis diperiksa ulang.
+- Analisis (bukti kode + probe CI yang tetap hijau untuk endpoint yang
+  sama):
+  1. **Aplikasi tidak pernah membaca robots.txt** — `grep robots core/`
+     nol temuan; kebijakan robots (D-014) hanya berlaku untuk alat
+     inspeksi manual. Tidak ada yang perlu "dibypass" di jalur APK.
+  2. **Galat transport tanpa percobaan ulang**: `req.send().await?`
+     di `rama-http` langsung melempar (putus/reset/timeout/TLS) — satu
+     gangguan jaringan sesaat langsung menjadi galat di layar. Kini
+     **3 percobaan dengan backoff** (terpisah dari penghitung 429/503);
+     uji `kegagalan_sambungan_diulang_otomatis_lalu_berhasil`.
+  3. **Anggaran60 pada klien unduhan statis** (`klien()`, hidup seumur
+     proses) menghitung termasuk percobaan GAGAL — setelah 60 percobaan
+     SEMUA unduhan berikutnya selalu `BudgetExceeded`. Kini
+     `budget = usize::MAX` pada klien aplikasi; sopan tetap dipegang
+     (jarak laju 1100 ms, maks 2 bersamaan, GET-only). Klien jelajah
+     sudah segar per panggilan (D-017) sehingga tak terdampak.
+  4. Probe bukti ujung-ke-ujung: `core/rama-ffi/tests/real_server.rs`
+     memanggil fungsi APK yang sama terhadap server nyata; dijalankan
+     manual lewat workflow `probe-app` (`--ignored --test-threads=1`).
+- Status: endpoint server terbukti sehat dari CI (probe publik 13 Des:
+  beranda/JSON/pencarian/PDF semua 200); sisa galat pada perangkat
+  tertentu = jalur jaringan perangkat — retry di atas meredam yang
+  transien, tombol "Coba lagi" menutup yang keras.
