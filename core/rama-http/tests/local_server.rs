@@ -289,7 +289,7 @@ fn kegagalan_sambungan_diulang_otomatis_lalu_berhasil() {
         tokio::spawn(async move {
             // Percobaan pertama: terima lalu tutup tanpa respons —
             // hyper melaporkan galat transport (koneksi terputus).
-            if let Ok((mut sock, _)) = listener.accept().await {
+            if let Ok((sock, _)) = listener.accept().await {
                 drop(sock);
             }
             // Percobaan kedua: respons tulus.
