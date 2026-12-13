@@ -468,3 +468,30 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   [49082704438](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49082704438)
   (basis artefak: `apk-verify`, `rust-dependency-tree`,
   `verification-metadata`).
+
+## D-027 — F8: pipeline rilis di CI — signing sementara, WebView ketat, keep-rule terverifikasi
+
+- Tanggal: 2026-12-13
+- Konteks: gerbang F8 = build release R8 + ukuran < 15 MB per APK (D-004,
+  D-022), kebersihan WebView pada release (D-013), dan status
+  `consumer-rules.pro` UniFFI/JNA (D-012).
+- Keputusan:
+  1. Dua job CI baru: `android / APK release` (`assembleRelease` dengan
+     R8 + shrinkResources, satu APK per ABI) dan `apk / verifikasi rilis`
+     (`apk_verify.py --variant release`: anggaran **< 15 MB** per APK,
+     pemindaian konten, zipalign, apksigner).
+  2. Pemindaian release **ketat penuh**: tanpa pengecualian `LinkifyCompat`
+     (D-013) + cek keberadaan kelas `uniffi`/`com.sun.jna` di dex hasil
+     R8 sebagai bukti statis keep-rule (D-012). Pemuatan binding pada
+     runtime tetap `[HIPOTESIS]` sampai uji perangkat.
+  3. Tanda tangan rilis di CI = **keystore ephemeral per run** (keytool di
+     runner, nilai di-mask); bukan kunci rilis pemilik (owner-only, untuk
+     F9). Build lokal tanpa env tetap unsigned.
+  4. `APK_SCAN_FORBIDDEN` dipasang di kedua job verifikasi dari secrets
+     repo (`RAMA_TEST_USER`/`RAMA_TEST_PASS`; kosong = lewati) → F-07.
+     Environment `rama-inspect` TIDAK dipakai di CI PR: punya
+     `required_reviewers` sehingga akan memblokir setiap run.
+  5. Perbaikan F-04: dump classpath ditulis ke root repo (jalur unggah
+     benar) + dump `releaseRuntimeClasspath` baru.
+- Bukti: run PR F8 (tercatat di `STATUS.md` setelah hijau), artefak
+  `apk-verify-release` + `r8-mapping` + `gradle-release-classpath`.

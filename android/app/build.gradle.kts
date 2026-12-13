@@ -36,11 +36,27 @@ android {
         }
     }
 
+    // Tanda tangan sementara untuk build rilis di CI (F8): keystore dihasilkan
+    // per run oleh runner — BUKAN kunci rilis pemilik (kunci rilis = owner-only,
+    // dipakai pada F9). Tanpa env ini (build lokal), APK rilis tetap unsigned.
+    val ciKeystorePath: String? = System.getenv("RAMA_CI_KEYSTORE")
+    if (ciKeystorePath != null) {
+        signingConfigs.create("ci") {
+            storeFile = file(ciKeystorePath)
+            storePassword = System.getenv("RAMA_CI_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("RAMA_CI_KEY_ALIAS") ?: "rama-ci"
+            keyPassword = System.getenv("RAMA_CI_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (ciKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("ci")
+            }
         }
     }
 
