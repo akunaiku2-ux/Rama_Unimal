@@ -5,7 +5,8 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Umum
 
-1. **F0–F6 lulus; F7 (audit keamanan) selesai pada PR ini; F8–F9 belum.**
+1. **F0–F6 lulus; F7 (audit keamanan — PR #34, squash `4616dd5`) selesai;
+   F8–F9 belum.**
    EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul; belum ada
    rilis. Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
    data server di UI; pengaturan tampilan belum persisten (sesi saja);
