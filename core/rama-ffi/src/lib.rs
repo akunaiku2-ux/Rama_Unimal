@@ -450,7 +450,8 @@ async fn browse_division_years_di(page_url: &str) -> Result<Vec<CategoryEntry>, 
     let client = klien_jelajah()?;
     let body = ambil_teks(&client, page_url).await?;
     let doc = scraper::Html::parse_document(&body);
-    let entries = rama_browse::parse_year_children(&doc, page_url).map_err(|_| FfiError::Internal)?;
+    let entries =
+        rama_browse::parse_year_children(&doc, page_url).map_err(|_| FfiError::Internal)?;
     Ok(entri_dari(entries))
 }
 
@@ -517,8 +518,8 @@ async fn search_items_di(base: &str, query: &str, offset: u32) -> Result<SearchP
         return Err(FfiError::Internal);
     }
     let client = klien_jelajah()?;
-    let url =
-        rama_search::simple_search_url(base, query, Some(offset)).map_err(|_| FfiError::Internal)?;
+    let url = rama_search::simple_search_url(base, query, Some(offset))
+        .map_err(|_| FfiError::Internal)?;
     let body = ambil_teks(&client, &url).await?;
     let doc = scraper::Html::parse_document(&body);
     let page = rama_search::parse_results(&doc, 20).map_err(|_| FfiError::Internal)?;
@@ -656,9 +657,7 @@ async fn item_detail_di(base: &str, id: &str) -> Result<ItemDetail, FfiError> {
         return Err(FfiError::Internal);
     }
     let client = klien_jelajah()?;
-    let url = format!(
-        "{base}/cgi/export/eprint/{id}/JSON/rama_unimal-eprint-{id}.json"
-    );
+    let url = format!("{base}/cgi/export/eprint/{id}/JSON/rama_unimal-eprint-{id}.json");
     let body = ambil_teks(&client, &url).await?;
     let nilai: serde_json::Value = serde_json::from_str(&body).map_err(|_| FfiError::HttpStatus)?;
     Ok(detail_dari_json(base, id, &nilai))
