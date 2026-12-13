@@ -184,7 +184,10 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     body.push('\n');
                 }
                 let rows = view_rows(&ctx.base, &doc, path.trim_matches('/'), 15);
-                body.push_str(&format!("\n- Tautan view (maks 15, dari {}):\n", rows.len()));
+                body.push_str(&format!(
+                    "\n- Tautan view (maks 15, dari {}):\n",
+                    rows.len()
+                ));
                 for row in &rows {
                     body.push_str(row);
                     body.push('\n');
@@ -225,7 +228,9 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     body.push('\n');
                 }
                 if lewat {
-                    if let Some(snippet) = context_around(&fetched.body, "exceeded system limits", 260) {
+                    if let Some(snippet) =
+                        context_around(&fetched.body, "exceeded system limits", 260)
+                    {
                         body.push_str(&format!("- Konteks: `{snippet}`\n"));
                     }
                     summary.highlights.push(format!(
@@ -273,7 +278,11 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
     let mut body = report_header(ctx, "11 — Struktur beranda + RSS terbaru");
     let home = client.get(&format!("{}/", ctx.base))?;
     let doc = parse(&home.body);
-    body.push_str(&format!("- Status: {} · Judul: {}\n", home.status, page_title(&doc)));
+    body.push_str(&format!(
+        "- Status: {} · Judul: {}\n",
+        home.status,
+        page_title(&doc)
+    ));
 
     for (label, needle) in [
         ("Latest Collections", "Latest Collections"),
@@ -293,7 +302,9 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         body.push_str(&row);
         body.push('\n');
     }
-    body.push_str(&section("Tautan penulis (`view/creators`) di beranda (maks 12)"));
+    body.push_str(&section(
+        "Tautan penulis (`view/creators`) di beranda (maks 12)",
+    ));
     for row in view_rows(&ctx.base, &doc, "view/creators", 12) {
         body.push_str(&row);
         body.push('\n');
@@ -302,15 +313,24 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
     body.push_str(&section("RSS2 `/cgi/latest_tool?output=RSS2`"));
     match client.get(&format!("{}/cgi/latest_tool?output=RSS2", ctx.base)) {
         Ok(rss) => {
-            body.push_str(&format!("- Status: {} · Tipe: {}\n", rss.status, rss.content_type.as_deref().unwrap_or("-")));
+            body.push_str(&format!(
+                "- Status: {} · Tipe: {}\n",
+                rss.status,
+                rss.content_type.as_deref().unwrap_or("-")
+            ));
             let rows = rss_rows(&rss.body, 8);
-            body.push_str(&format!("- Item (maks 8, dari {}):\n", rss_rows(&rss.body, 200).len()));
+            body.push_str(&format!(
+                "- Item (maks 8, dari {}):\n",
+                rss_rows(&rss.body, 200).len()
+            ));
             for row in &rows {
                 body.push_str(row);
                 body.push('\n');
             }
             if rows.is_empty() {
-                summary.highlights.push("RSS2: tidak ada item terparse".to_string());
+                summary
+                    .highlights
+                    .push("RSS2: tidak ada item terparse".to_string());
             }
         }
         Err(err) => body.push_str(&format!("- Gagal: {err}\n")),
@@ -402,7 +422,11 @@ fn inspect_item(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                     continue;
                 }
                 metas += 1;
-                body.push_str(&format!("- `{}` = {}\n", clip(name, 60), clip(content, 140)));
+                body.push_str(&format!(
+                    "- `{}` = {}\n",
+                    clip(name, 60),
+                    clip(content, 140)
+                ));
             }
             if metas == 0 {
                 body.push_str("- tidak ada meta\n");
@@ -421,7 +445,12 @@ fn inspect_item(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                 Err(_) => body.push_str("- gagal membaca\n"),
             }
             body.push_str(&section("Tautan topik/penulis/tahun (maks 8 tiap jenis)"));
-            for pat in ["view/subjects", "view/creators", "view/year", "view/divisions"] {
+            for pat in [
+                "view/subjects",
+                "view/creators",
+                "view/year",
+                "view/divisions",
+            ] {
                 body.push_str(&format!("- `{pat}`:\n"));
                 for row in view_rows(&ctx.base, &doc, pat, 8) {
                     body.push_str(&row);
@@ -534,6 +563,9 @@ mod tests {
           <a href="/view/subjects/TA">Teknik</a>
         </div>"#;
         let sub = first_sub_link("https://rama.unimal.ac.id", &parse(html), "/view/subjects/");
-        assert_eq!(sub.as_deref(), Some("https://rama.unimal.ac.id/view/subjects/TA"));
+        assert_eq!(
+            sub.as_deref(),
+            Some("https://rama.unimal.ac.id/view/subjects/TA")
+        );
     }
 }
