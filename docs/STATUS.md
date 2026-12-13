@@ -15,6 +15,7 @@ Terakhir diperbarui: 2026-12-13 (UTC). Label kejujuran:
 | F4 — performa (baseline) | **LULUS** | Bagian F4 fase gabung F4+F5 (D-021, D-022): baseline [HASIL-CI] run pascamerge F3 **49019066079** — APK debug 13,39/13,24 MB per ABI (+0,18 MB vs F0), wall CI 3m31s; anggaran debug ≤14,5 MB/ABI; `DEVICE_TEST_PLAN.md` siap untuk metrik perangkat |
 | F5 — baca/PDF (gabungan, D-021) | **LULUS** | Bagian PDF fase gabungan: PR-a **#28** parse tautan dokumen + FFI `download_document` (allowlist host RAMA, D-023) [HASIL-CI] **49024910226**; PR-b **#29** pembaca Android `PdfRenderer` self-contained (D-024) + 5 uji `ReaderModelTest` [HASIL-CI] **49026881677**; pascamerge PR-b **49027341687** — semua 5/5 job hijau. Sisa F5 (EPUB, ringkasan AI) menyusul |
 | F6 — akun/login (D-025) | **LULUS** | PR **#31** login HTTP Basic + struktur dashboard baca-saja (squash → main `de24f3c`) [HASIL-CI] **49080008296** (5/5) + pascamerge **49080145222**; PR susulan memulihkan `verification-metadata.xml` hasil regenerasi CI + dokumen F6 |
+| F7 — audit keamanan (D-026) | **LULUS** | `docs/SECURITY_AUDIT.md`: 6 jaminan SECURITY.md → 5 LULUS, 1 tak sesuai tulisan (F-01); 7 temuan tanpa kritis (F-02 dipulihkan, F-03 diperbaiki). Basis bukti [HASIL-CI] **49082704438** |
 
 ## Bukti gerbang F0 [HASIL-CI]
 
@@ -116,6 +117,23 @@ Catatan insiden & pemulihan [HASIL-CI]:
 - Gerbang F6 ditutup dengan tag `gate-f6` (`51a8e7a`) setelah CI
   pascamerge dokumen ini [49081788970](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49081788970)
   hijau 5/5.
+
+## Bukti gerbang F7 [HASIL-CI]
+
+Audit keamanan (`docs/SECURITY_AUDIT.md`, D-026) — PR dokumen + perbaikan F-03 (`!!`):
+
+| Langkah | Isi | Run hijau | Hasil squash di `main` |
+| --- | --- | --- | --- |
+| PR F7 | Audit 6 jaminan + 7 temuan; hapus `!!` `BrowseRoute`; STATUS/LIMITATIONS/D-026 | run check PR F7 (tabel halaman PR) | menyusul |
+
+- **Bukti utama audit:** run
+  [49082704438](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49082704438)
+  (pascamerge `gate-f6`, 5/5) — artefak `apk-verify` (kedua ABI LULUS),
+  `rust-dependency-tree` (20 paket), `verification-metadata` (398
+  komponen).
+- **Gerbang F7** ditutup dengan tag `gate-f7` pada pohon `main` setelah
+  CI pascamerge dokumen ini hijau; isi audit tidak bergantung pada hasil
+  run baru.
 
 ## Riwayat run (urutan)
 

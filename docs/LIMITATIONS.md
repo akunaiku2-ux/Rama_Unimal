@@ -5,14 +5,18 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Umum
 
-1. **F0–F4 lulus; F5 (baca/PDF) selesai untuk bagian PDF; F6–F9 belum.**
+1. **F0–F6 lulus; F7 (audit keamanan) selesai pada PR ini; F8–F9 belum.**
    EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul; belum ada
-   rilis maupun audit keamanan. Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
+   rilis. Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
    data server di UI; pengaturan tampilan belum persisten (sesi saja);
    membuka detail dari Jelajah mengosongkan state drill-down kategori;
    tombol unduh/kutip/masuk dinonaktifkan dengan catatan jujur di layar.
-2. **`docs/SECURITY_AUDIT.md` belum ada** — akan ditulis pada F7
-   (`SECURITY.md` dan `AGENTS.md` sudah menunjuknya).
+2. **Sisa temuan audit F7** (rincian di [SECURITY_AUDIT.md](SECURITY_AUDIT.md)):
+   F-01 (baris `SecureStore` di SECURITY.md tak sesuai implementasi —
+   keputusan penyesuaian kata di tangan pemilik), F-04 (jalur dump
+   classpath Gradle), F-05 (login e2e ber-kredensial belum dari CI),
+   F-06 (aturan R8/WebView release `[HIPOTESIS]`), F-07
+   (`APK_SCAN_FORBIDDEN` belum dipasang di workflow).
 3. **Metrik perangkat belum ada** — semua angka perangkat berlabel
    `[BELUM DIVERIFIKASI DI PERANGKAT]` (lihat PERFORMANCE.md).
 
