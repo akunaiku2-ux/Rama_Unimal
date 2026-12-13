@@ -710,7 +710,10 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
             "/cgi/search/archive/simple?screen=Search&dataset=archive&q=AAFIA",
         ),
         ("divisi EKP tahun 2026", "/view/divisions/EKP/2026.html"),
-        ("exportview subjek T1", "/cgi/exportview/subjects/T1/RSS2/T1.xml"),
+        (
+            "exportview subjek T1",
+            "/cgi/exportview/subjects/T1/RSS2/T1.xml",
+        ),
     ];
     for (label, path) in kandidat {
         let url = format!("{}{}", ctx.base, path);
