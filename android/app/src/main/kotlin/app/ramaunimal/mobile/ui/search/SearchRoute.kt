@@ -1,18 +1,18 @@
 package app.ramaunimal.mobile.ui.search
 
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,23 +21,34 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.ramaunimal.core.bridge.RamaCore
 import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.mobile.R
-import app.ramaunimal.mobile.data.SearchField
-import app.ramaunimal.mobile.data.searchFixtures
 import app.ramaunimal.mobile.ui.components.EmptyState
+import app.ramaunimal.mobile.ui.components.ErrorBox
 import app.ramaunimal.mobile.ui.components.ItemRow
+import app.ramaunimal.mobile.ui.components.LoadState
+import app.ramaunimal.mobile.ui.components.LoadingBox
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import uniffi.rama.BrowseItem
+import uniffi.rama.SearchPageF
 
 /**
- * Layar Pencarian — pencarian dilakukan langsung pada fixture dummy (tanpa
- * jaringan). Bidang penyaring mengikuti field formulir temuan inspeksi F1.
+ * Layar Pencarian — pencarian **nyata** pada katalog RAMA lewat inti Rust
+ * (debounce 600 ms, 20 hasil/hal, muat-lanjut via `search_offset`).
+ * Galat jaringan menjadi [LoadState.Err] + coba lagi (tanpa force close).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,9 +58,46 @@ fun SearchRoute(
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var fieldKey by rememberSaveable { mutableStateOf(SearchField.All.key) }
-    val field = SearchField.entries.firstOrNull { it.key == fieldKey } ?: SearchField.All
-    val results = searchFixtures(query = query, field = field)
+    var state by remember { mutableStateOf<LoadState<SearchPageF>>(LoadState.Loading) }
+    var muatUlang by remember { mutableIntStateOf(0) }
+    var halamanTambahan by remember { mutableStateOf<List<BrowseItem>>(emptyList()) }
+    var berikutnya by remember { mutableStateOf<UInt?>(null) }
+    var memuatLanjut by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(query, muatUlang) {
+        halamanTambahan = emptyList()
+        berikutnya = null
+        if (query.isBlank()) {
+            return@LaunchedEffect
+        }
+        state = LoadState.Loading
+        delay(600)
+        state = try {
+            val halaman = RamaCore.searchItems(query.trim(), 0u)
+            berikutnya = halaman.nextOffset
+            LoadState.Ok(halaman)
+        } catch (e: Exception) {
+            LoadState.Err(e.message ?: "error")
+        }
+    }
+
+    fun muatLanjut() {
+        val offset = berikutnya ?: return
+        val kunci = query.trim()
+        memuatLanjut = true
+        scope.launch {
+            try {
+                val halaman = RamaCore.searchItems(kunci, offset)
+                halamanTambahan = halamanTambahan + halaman.items
+                berikutnya = halaman.nextOffset
+            } catch (_: Exception) {
+                berikutnya = null
+            } finally {
+                memuatLanjut = false
+            }
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
@@ -97,32 +145,7 @@ fun SearchRoute(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SearchField.entries.forEach { option ->
-                    FilterChip(
-                        selected = option == field,
-                        onClick = { fieldKey = option.key },
-                        label = {
-                            Text(
-                                text = stringResource(
-                                    when (option) {
-                                        SearchField.All -> R.string.search_field_all
-                                        SearchField.Title -> R.string.search_field_title
-                                        SearchField.Author -> R.string.search_field_author
-                                        SearchField.Abstract -> R.string.search_field_abstract
-                                    },
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-
+            val s = state
             when {
                 query.isBlank() -> EmptyState(
                     icon = Sym.Search,
@@ -131,26 +154,59 @@ fun SearchRoute(
                     modifier = Modifier.padding(top = 24.dp),
                 )
 
-                results.isEmpty() -> EmptyState(
-                    icon = Sym.Search,
-                    title = stringResource(R.string.search_no_results_title),
-                    description = stringResource(R.string.search_no_results_text),
-                    modifier = Modifier.padding(top = 24.dp),
+                s is LoadState.Loading -> LoadingBox(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 24.dp),
                 )
 
-                else -> {
-                    Text(
-                        text = stringResource(R.string.search_results, results.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 4.dp),
-                    ) {
-                        items(results, key = { it.id }) { item ->
-                            ItemRow(item = item, onClick = { onOpenDetail(item.id) })
+                s is LoadState.Err -> ErrorBox(
+                    message = stringResource(R.string.load_error),
+                    onRetry = { muatUlang++ },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                s is LoadState.Ok -> {
+                    val halaman = s.data
+                    val semua = halaman.items + halamanTambahan
+                    if (semua.isEmpty()) {
+                        EmptyState(
+                            icon = Sym.Search,
+                            title = stringResource(R.string.search_no_results_title),
+                            description = stringResource(R.string.search_no_results_text),
+                            modifier = Modifier.padding(top = 24.dp),
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.search_results, semua.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 4.dp),
+                        ) {
+                            items(semua, key = { it.id }) { item ->
+                                ItemRow(item = item, onClick = { onOpenDetail(item.id) })
+                            }
+                            if (berikutnya != null) {
+                                item(key = "more") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                    ) {
+                                        Button(
+                                            onClick = { muatLanjut() },
+                                            enabled = !memuatLanjut,
+                                        ) {
+                                            Text(stringResource(R.string.search_more))
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

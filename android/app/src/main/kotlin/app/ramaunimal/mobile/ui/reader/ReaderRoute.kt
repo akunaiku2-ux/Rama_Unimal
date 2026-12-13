@@ -63,15 +63,20 @@ private const val CONTOH_PDF_URL =
     "https://rama.unimal.ac.id/id/eprint/1/1/01-Panduan-Mendaftar-Akun-di-RAMA-Unimal.pdf"
 
 /**
- * Layar baca PDF (F5): mengunduh PDF contoh lewat inti Rust (klien sopan,
- * host RAMA saja) lalu merender halaman dengan `PdfRenderer` platform.
+ * Layar baca PDF (F5): merender halaman dengan `PdfRenderer` platform.
  * Tanpa WebView, tanpa dependensi Gradle baru.
+ *
+ * Dua jalur: (1) `filePath` diberikan — berkas hasil unduhan dari layar
+ * detail langsung dibuka tanpa unduh ulang; (2) tanpa `filePath` —
+ * mengunduh PDF contoh lewat inti Rust (klien sopan, host RAMA saja).
+ * Galat menjadi status gagal + tombol coba lagi (tanpa force close).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    filePath: String? = null,
 ) {
     val model = remember { ReaderModel() }
     val scope = rememberCoroutineScope()
@@ -138,12 +143,49 @@ fun ReaderRoute(
         }
     }
 
+    fun bukaBerkas(file: File) {
+        scope.launch {
+            mengunduh = true
+            model.loading()
+            try {
+                val (src, jumlah) = withContext(Dispatchers.IO) {
+                    val baru = PdfPageSource(file)
+                    baru to baru.pageCount
+                }
+                sumber?.close()
+                sumber = src
+                model.opened(jumlah)
+            } catch (_: Throwable) {
+                // Tangkap Error juga (UnsatisfiedLinkError dsb.) — jangan
+                // force close; tetap jatuh ke status gagal (D-029).
+                model.fail("download")
+            } finally {
+                mengunduh = false
+            }
+        }
+    }
+
     fun cobaLagi() {
         val src = sumber
         if (src != null) {
             model.opened(src.pageCount)
+        } else if (filePath != null) {
+            bukaBerkas(File(filePath))
         } else {
             mulaiUnduh()
+        }
+    }
+
+    // Berkas dari layar detail: bila sudah ada, langsung tampilkan tanpa
+    // unduh; bila hilang (aplikasi dibersihkan), jatuh ke status gagal.
+    LaunchedEffect(filePath) {
+        if (filePath != null) {
+            val f = File(filePath)
+            if (f.exists() && f.length() > 0L) {
+                bukaBerkas(f)
+            } else {
+                model.fail("download")
+            }
         }
     }
 

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.core.designsystem.theme.emphasizedNumbers
 import app.ramaunimal.core.designsystem.theme.tabularNumbers
-import app.ramaunimal.mobile.data.FixtureItem
+import uniffi.rama.BrowseItem
 
 /** Judul bagian pada layar Beranda/Jelajah. */
 @Composable
@@ -35,12 +35,12 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Baris karya: judul, penulis, tahun, dan subjek — seluruhnya dari fixture
- * dummy F2. [onClick] membuka detail.
+ * Baris karya dari data nyata inti Rust ([BrowseItem]): judul, penulis,
+ * tahun bila ada. [onClick] membuka detail.
  */
 @Composable
 fun ItemRow(
-    item: FixtureItem,
+    item: BrowseItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -68,11 +68,14 @@ fun ItemRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = "${item.year} · ${item.subject}",
-                style = MaterialTheme.typography.bodySmall.tabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val tahun = item.year
+            if (tahun != null) {
+                Text(
+                    text = tahun.toString(),
+                    style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Spacer(modifier = Modifier.width(8.dp))
         Icon(
