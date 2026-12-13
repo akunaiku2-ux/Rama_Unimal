@@ -98,6 +98,8 @@ Fitur akun/login (keputusan pemilik, D-025) — squash-merge ke `main`:
 | --- | --- | --- | --- |
 | PR #31 | `rama-auth::login` (uji header `Basic dTpw`) + `rama-account::parse_dashboard` + FFI `login_dashboard` (3 uji) + `LoginModel` (4 uji JVM) + UI Akun; fix outbox untuk rerun | [49080008296](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49080008296) — 5/5 job hijau | `de24f3c` |
 | — | CI pascamerge squash PR #31 di `main` | [49080145222](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49080145222) — sukses (6m59s) | — |
+| PR #32 | Pemulihan `verification-metadata.xml` + dokumen F6 | [49081683475](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49081683475) — 5/5 job hijau (verifikasi Gradle aktif) | `51a8e7a` |
+| — | CI pascamerge squash PR #32 di `main` | [49081788970](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49081788970) — 5/5 job hijau | — |
 
 Catatan insiden & pemulihan [HASIL-CI]:
 
@@ -111,8 +113,9 @@ Catatan insiden & pemulihan [HASIL-CI]:
 - Run **49079019506** gagal karena Maven Central 429 (rate-limit)
   lalu sukses lewat rerun; `outbox_push.sh` kini force-push agar rerun
   run yang sama tidak ditolak non-fast-forward.
-- Gerbang F6 ditutup dengan tag `gate-f6` pada pohon `main` setelah CI
-  pascamerge dokumen ini hijau.
+- Gerbang F6 ditutup dengan tag `gate-f6` (`51a8e7a`) setelah CI
+  pascamerge dokumen ini [49081788970](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49081788970)
+  hijau 5/5.
 
 ## Riwayat run (urutan)
 
