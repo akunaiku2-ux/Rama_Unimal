@@ -551,7 +551,9 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         ("divisi", "/view/divisions/"),
         ("penulis", "/view/creators/"),
     ] {
-        body.push_str(&section(&format!("Skrip AJAX + semua tautan indeks `{nama}`")));
+        body.push_str(&section(&format!(
+            "Skrip AJAX + semua tautan indeks `{nama}`"
+        )));
         match client.get(&format!("{}{}", ctx.base, path)) {
             Ok(fetched) => {
                 let doc = parse(&fetched.body);
@@ -576,7 +578,10 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
 
     body.push_str(&section("Kandidat endpoint data (GET)"));
     let kandidat = [
-        ("fplatest (fragment terbaru)", "/cgi/latest_tool?mode=fplatest&mainonly=yes"),
+        (
+            "fplatest (fragment terbaru)",
+            "/cgi/latest_tool?mode=fplatest&mainonly=yes",
+        ),
         (
             "stats top items (unduhan)",
             "/cgi/stats/get?datatype=downloads&top=items&view=Table&limit=10&range=_ALL_",
@@ -585,9 +590,15 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
             "stats top authors",
             "/cgi/stats/get?datatype=downloads&top=authors&view=Table&limit=10&range=_ALL_",
         ),
-        ("exportview RSS tahun 2026", "/cgi/exportview/year/2026/RSS2/2026.xml"),
+        (
+            "exportview RSS tahun 2026",
+            "/cgi/exportview/year/2026/RSS2/2026.xml",
+        ),
         ("subjek T1 (halaman detail)", "/view/subjects/T1.html"),
-        ("ekspor JSON item 1", "/cgi/export/eprint/1/JSON/rama_unimal-eprint-1.json"),
+        (
+            "ekspor JSON item 1",
+            "/cgi/export/eprint/1/JSON/rama_unimal-eprint-1.json",
+        ),
     ];
     for (label, path) in kandidat {
         let url = format!("{}{}", ctx.base, path);
@@ -596,7 +607,11 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
             Ok(fetched) => {
                 let item = jumlah(&fetched.body, "<item>");
                 let eprint = jumlah(&fetched.body, "/id/eprint/");
-                let json = fetched.content_type.as_deref().unwrap_or("").contains("json");
+                let json = fetched
+                    .content_type
+                    .as_deref()
+                    .unwrap_or("")
+                    .contains("json");
                 body.push_str(&format!(
                     "- Status: {} · Tipe: {} · Panjang: {}\n",
                     fetched.status,
