@@ -307,18 +307,19 @@ jobs:
 
       - name: Kunci tanda tangan sementara (bukan kunci rilis pemilik)
         run: |
+          # PKCS12 (default JDK) mensyaratkan password kunci == password toko;
+          # nilai berbeda membuat :app:packageRelease gagal membaca kunci.
           KS="$RUNNER_TEMP/ci-release.jks"
           KS_PASS=$(openssl rand -base64 18)
-          KEY_PASS=$(openssl rand -base64 18)
           echo "::add-mask::$KS_PASS"
-          echo "::add-mask::$KEY_PASS"
-          keytool -genkeypair -keystore "$KS" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+          keytool -genkeypair -keystore "$KS" -storetype PKCS12 \
+            -storepass "$KS_PASS" -keypass "$KS_PASS" \
             -alias rama-ci -keyalg RSA -keysize 2048 -validity 7 \
             -dname "CN=RAMA CI, OU=CI, O=RamaUnimal, L=Langsa, C=ID"
           {
             echo "RAMA_CI_KEYSTORE=$KS"
             echo "RAMA_CI_KEYSTORE_PASSWORD=$KS_PASS"
-            echo "RAMA_CI_KEY_PASSWORD=$KEY_PASS"
+            echo "RAMA_CI_KEY_PASSWORD=$KS_PASS"
             echo "RAMA_CI_KEY_ALIAS=rama-ci"
           } >> "$GITHUB_ENV"
 
