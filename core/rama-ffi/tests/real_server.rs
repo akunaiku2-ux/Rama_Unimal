@@ -1,0 +1,59 @@
+//! Uji integrasi terhadap server RAMA **nyata** — memanggil fungsi yang
+//! SAMA dengan yang dipakai APK (`browse_home`, `browse_index`,
+//! `search_items`, `item_detail`) lewat jalur inti Rust penuh.
+//!
+//! Bawaan: **diabaikan** (`#[ignore]`) agar `cargo test --workspace` di CI
+//! tetap tanpa jaringan. Jalankan manual lewat workflow `probe-app`
+//! (`--ignored --test-threads=1` — jarak laju 1100 ms tiap klien).
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+fn block_on<F: std::future::Future>(f: F) -> F::Output {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(f)
+}
+
+#[test]
+#[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
+fn beranda_nyata_terisi() {
+    block_on(async {
+        let feed = rama_ffi::browse_home().await.unwrap();
+        assert!(!feed.latest.is_empty(), "karya terbaru kosong");
+        assert!(
+            !feed.top_downloads.is_empty() || !feed.top_authors.is_empty(),
+            "tabel statistik kosong"
+        );
+    });
+}
+
+#[test]
+#[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
+fn indeks_kategori_nyata_terisi() {
+    block_on(async {
+        let tahun = rama_ffi::browse_index("year".to_string()).await.unwrap();
+        assert!(!tahun.is_empty(), "indeks tahun kosong");
+        let subjek = rama_ffi::browse_index("subjects".to_string()).await.unwrap();
+        assert!(!subjek.is_empty(), "indeks subjek kosong");
+    });
+}
+
+#[test]
+#[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
+fn pencarian_nyata_mengembalikan_karya() {
+    block_on(async {
+        let halaman = rama_ffi::search_items("panduan".to_string(), 0u32).await.unwrap();
+        assert!(!halaman.items.is_empty(), "pencarian 'panduan' kosong");
+    });
+}
+
+#[test]
+#[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
+fn detail_nyata_memuat_json() {
+    block_on(async {
+        let detail = rama_ffi::item_detail("1".to_string()).await.unwrap();
+        assert!(!detail.title.is_empty(), "judul detail kosong");
+        assert!(!detail.files.is_empty(), "berkas item 1 tak terlihat");
+    });
+}

@@ -329,6 +329,10 @@ impl RamaClient {
 
         let client = if follow { &self.follow } else { &self.probe };
         let mut attempt = 0u32;
+        // Galat transport (putus, reset, timeout, TLS) =3 kali percobaan
+        // dengan backoff — jaringan berfluktuasi tak langsung menjadi
+        // galat di layar (D-031). Terpisah dari penghitung 429/503.
+        let mut transport = 0u32;
         loop {
             let mut req = client.request(method.clone(), url);
             if let Some((user, pass)) = &self.basic {
@@ -345,7 +349,18 @@ impl RamaClient {
                     }
                 }
             }
-            let resp = req.send().await?;
+            let resp = match req.send().await {
+                Ok(r) => r,
+                Err(kirim) => {
+                    transport += 1;
+                    if transport > 2 {
+                        return Err(kirim.into());
+                    }
+                    let jitter = self.used.load(Ordering::SeqCst) as u64;
+                    tokio::time::sleep(backoff_duration(transport, None, jitter)).await;
+                    continue;
+                }
+            };
             let code = resp.status().as_u16();
 
             if code == 429 || code == 503 {
