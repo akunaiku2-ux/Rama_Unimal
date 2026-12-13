@@ -980,7 +980,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
             assert_eq!(items.len(), 2);
             assert_eq!(items[0].id, "9001");
             assert_eq!(items[0].title, "Karya Pertama");
-            assert!(items[0].url.starts_with("http://127.0.0.1/id/eprint/"));
+            assert!(items[0].url.starts_with(&format!("{base}/id/eprint/")));
         });
     }
 
