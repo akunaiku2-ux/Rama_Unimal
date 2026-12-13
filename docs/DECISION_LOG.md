@@ -410,3 +410,38 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   `reader/ReaderModel.kt`; `[HASIL-CI]` run
   [49026881677](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49026881677)
   — 5 uji `ReaderModelTest` lulus, lint & assembleDebug hijau.
+
+## D-025 — F6: login HTTP Basic + struktur dashboard baca-saja
+
+- **Tanggal:** 2026-12-13
+- **Konteks:** Pemilik memilih cakupan F6 = fitur akun/login (opsi "akun")
+  melalui keputusan bertanya; F0–F5 sudah lulus (D-021, D-024), F7 =
+  audit keamanan.
+- **Keputusan:**
+  1. Login memakai HTTP Basic pada URL konstan prod (`/cgi/users/home`)
+     — D-015: server tanpa formulir, tanpa POST; `rama-auth::login()`
+     memasang kredensial lalu GET dan menilai hasilnya. Kredensial hanya
+     hidup di header permintaan.
+  2. `rama-ffi::login_dashboard` memakai **klien login sesi-satu**
+     (bukan klien global `klien()`): kredensial tidak menempel pada
+     klien bersama, tidak pernah dicetak; UI tidak pernah memberi URL
+     (allowlist D-023 tidak relevan untuk alur ini).
+  3. Hasil login berupa DTO `LoginOutcome{ok, reason, links}` — `reason`
+     data (`auth`/`network`/`budget`/`internal`), bukan nama exception
+     UniFFI; `links` hanya struktur navigasi (label + href) hasil
+     `rama-account::parse_dashboard` (`None` = bukan dashboard →
+     `internal`).
+  4. UI Android: state machine `LoginModel` murni Kotlin (diuji unit
+     JVM); kata sandi **tidak** `rememberSaveable` dan dikosongkan begitu
+     login berhasil; tampilan dashboard baca-saja + tombol Keluar.
+- **Alatan:** tanpa penyimpanan kredensial/sesi lintas proses; tanpa
+  WebView; tanpa ekstraksi nilai data pribadi (aturan F1/D-015).
+- **Bukti:** `[TERVERIFIKASI-KODE]` `core/rama-auth/src/lib.rs`
+  (`login` + uji header persis `Basic dTpw`), `core/rama-account/src/lib.rs`
+  (`parse_dashboard`), `core/rama-ffi/src/lib.rs` (`login_dashboard` +
+  3 uji), `android/app/src/main/kotlin/app/ramaunimal/mobile/account/LoginModel.kt`
+  (4 uji JVM), `ui/account/AccountRoute.kt`; `[HASIL-CI]` run
+  [49080008296](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49080008296)
+  (PR #31, 5/5 job hijau) dan run
+  [49080145222](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49080145222)
+  pascamerge squash `de24f3c` di `main` — sukses.

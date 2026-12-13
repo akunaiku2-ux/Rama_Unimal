@@ -91,3 +91,16 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 25. Kecepatan render PDF, waktu unduh jaringan nyata, dan konsumsi memori
     pembaca: `[BELUM DIVERIFIKASI DI PERANGKAT]` — rencana di
     `DEVICE_TEST_PLAN.md` skenario 6–7.
+
+## F6 — akun/login
+
+26. **Sesi login tidak dipersist** — klien login dibuat baru per
+    panggilan; status hanya hidup di memori UI (`LoginModel`). Perangkat
+    kehilangan memori komposisi kembali ke layar masuk.
+27. **Tautan dashboard tidak menavigasi** — daftar F6 menampilkan label
+    + href sebagai teks baca-saja; membuka halaman akun terautentikasi
+    butuh lapisan navigasi yang sengaja tidak dibangun (tanpa WebView).
+28. **Uji login end-to-end ke `rama.unimal.ac.id` belum dijalankan dari
+    CI** — uji F6 memakai server lokal in-process; validasi dengan
+    kredensial asli = ranah pemilik/perangkat
+    (`[BELUM DIVERIFIKASI DI PERANGKAT]`).

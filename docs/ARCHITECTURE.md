@@ -119,3 +119,22 @@ Alur ujung-ke-ujung tanpa WebView dan tanpa dependensi Gradle baru:
    Idle/Loading/Ready/Failed; `ReaderRoute` memetakan state ke Compose:
    tap sepertiga kiri/kanan (prev/next), pinch-zoom 1–4×, indikator halaman
    bergaya tabular.
+
+## Login akun (F6)
+
+Alur ujung-ke-ujung tanpa WebView dan tanpa penyimpanan kredensial:
+
+1. `AccountRoute` (tab Akun) → `RamaCore.loginDashboard` (core-bridge,
+   suspend, binding UniFFI async) → `rama-ffi::login_dashboard` —
+   klien login sesi-satu (kredensial hanya untuk satu panggilan),
+   URL konstan prod `/cgi/users/home` (D-025).
+2. `rama-auth::login` memasang HTTP Basic lalu GET (D-015 tanpa
+   formulir) → `AuthOutcome` + badan hanya untuk status 2xx.
+3. `rama-account::parse_dashboard` menilai penanda dashboard (Logout +
+   Profile) → daftar tautan navigasi (label + href) baca-saja; 200 tanpa
+   penanda → `reason = "internal"`.
+4. `LoginOutcome` (DTO) → `LoginModel` (murni, diuji unit JVM:
+   Idle/Loading/Success/Failed) → Compose: kata sandi bukan
+   `rememberSaveable`, dikosongkan saat sukses; daftar dashboard +
+   tombol Keluar. Kegagalan dipetakan `auth`/`network`/`budget`/
+   `internal` ke teks terjemahan di lapisan UI.

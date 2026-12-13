@@ -1,6 +1,6 @@
 # Status Proyek
 
-Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
+Terakhir diperbarui: 2026-12-13 (UTC). Label kejujuran:
 `[TERVERIFIKASI-KODE]`, `[HASIL-INSPEKSI]`, `[DARI-DOKUMENTASI]`,
 `[HASIL-CI]`, `[HASIL-PERANGKAT]`, `[HIPOTESIS]`.
 
@@ -14,6 +14,7 @@ Terakhir diperbarui: 2026-12-12 (UTC). Label kejujuran:
 | F3 — inti Rust (9 crate) | **LULUS** | `rama-http` (aturan jaringan, D-017), `rama-parse`, `rama-browse`, `rama-search`, `rama-auth` (D-015), `rama-account`, `rama-cite` (D-019), `rama-store` (D-018), `rama-download` (D-020). [HASIL-CI] PR #22/#23/#24/#25 → main `973eefc`; run hijau: **49011566247**, **49013065930**, **49015087689**, **49017132060** (5/5 job, uji workspace lulus) |
 | F4 — performa (baseline) | **LULUS** | Bagian F4 fase gabung F4+F5 (D-021, D-022): baseline [HASIL-CI] run pascamerge F3 **49019066079** — APK debug 13,39/13,24 MB per ABI (+0,18 MB vs F0), wall CI 3m31s; anggaran debug ≤14,5 MB/ABI; `DEVICE_TEST_PLAN.md` siap untuk metrik perangkat |
 | F5 — baca/PDF (gabungan, D-021) | **LULUS** | Bagian PDF fase gabungan: PR-a **#28** parse tautan dokumen + FFI `download_document` (allowlist host RAMA, D-023) [HASIL-CI] **49024910226**; PR-b **#29** pembaca Android `PdfRenderer` self-contained (D-024) + 5 uji `ReaderModelTest` [HASIL-CI] **49026881677**; pascamerge PR-b **49027341687** — semua 5/5 job hijau. Sisa F5 (EPUB, ringkasan AI) menyusul |
+| F6 — akun/login (D-025) | **LULUS** | PR **#31** login HTTP Basic + struktur dashboard baca-saja (squash → main `de24f3c`) [HASIL-CI] **49080008296** (5/5) + pascamerge **49080145222**; PR susulan memulihkan `verification-metadata.xml` hasil regenerasi CI + dokumen F6 |
 
 ## Bukti gerbang F0 [HASIL-CI]
 
@@ -87,6 +88,30 @@ Fase gabung F4+F5 (D-021): bagian PDF dikerjakan dua PR cabang
 - Metrik render PDF di perangkat tetap
   `[BELUM DIVERIFIKASI DI PERANGKAT]` (`DEVICE_TEST_PLAN.md` skenario 6–7).
 - Gerbang F5 ditutup dengan tag `gate-f5` pada pohon `main` setelah CI
+  pascamerge dokumen ini hijau.
+
+## Bukti gerbang F6 [HASIL-CI]
+
+Fitur akun/login (keputusan pemilik, D-025) — squash-merge ke `main`:
+
+| Langkah | Isi | Run hijau | Hasil squash di `main` |
+| --- | --- | --- | --- |
+| PR #31 | `rama-auth::login` (uji header `Basic dTpw`) + `rama-account::parse_dashboard` + FFI `login_dashboard` (3 uji) + `LoginModel` (4 uji JVM) + UI Akun; fix outbox untuk rerun | [49080008296](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49080008296) — 5/5 job hijau | `de24f3c` |
+| — | CI pascamerge squash PR #31 di `main` | [49080145222](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49080145222) — sukses (6m59s) | — |
+
+Catatan insiden & pemulihan [HASIL-CI]:
+
+- Dependabot #2 (kotlin/compose 2.5.0) di-merge pemilik saat `main`
+  masih merah: run **49074177642** gagal — checksum 2.5.0 tidak ada di
+  `verification-metadata.xml`.
+- Regenerasi memakai mekanisme CI bawaan: file dihapus → `--write-verification-metadata sha256` (kini juga dipasang ke lint/test)
+  → artefak `gradle-verification-metadata` dari run **49080008296**
+  (398 komponen, selisih 2.4.21→2.5.0 murni 1:1); pemulihan file +
+  penghapusan langkah cetak sementara lewat PR susulan.
+- Run **49079019506** gagal karena Maven Central 429 (rate-limit)
+  lalu sukses lewat rerun; `outbox_push.sh` kini force-push agar rerun
+  run yang sama tidak ditolak non-fast-forward.
+- Gerbang F6 ditutup dengan tag `gate-f6` pada pohon `main` setelah CI
   pascamerge dokumen ini hijau.
 
 ## Riwayat run (urutan)
