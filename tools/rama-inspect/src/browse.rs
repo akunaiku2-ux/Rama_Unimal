@@ -617,6 +617,49 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         Err(err) => body.push_str(&format!("- Gagal: {err}\n")),
     }
 
+    body.push_str(&section(
+        "Tautan `/view/divisions/EKP/` + sub-halaman pertama",
+    ));
+    match client.get(&format!("{}/view/divisions/EKP/", ctx.base)) {
+        Ok(fetched) => {
+            let doc = parse(&fetched.body);
+            let semua = links(&doc, "a[href]", 60)?;
+            for l in &semua {
+                body.push_str(&format!(
+                    "- {} → `{}`\n",
+                    clip(&squash(&l.text), 60),
+                    absolutize(&ctx.base, &l.href)
+                ));
+            }
+            let sub = semua
+                .iter()
+                .map(|l| absolutize(&ctx.base, &l.href))
+                .find(|h| h.contains("/view/divisions/EKP/") && h.ends_with(".html"));
+            if let Some(sub) = sub {
+                body.push_str(&format!("\n- Sub: `{sub}`\n"));
+                match client.get(&sub) {
+                    Ok(hal) => {
+                        let hdoc = parse(&hal.body);
+                        body.push_str(&format!(
+                            "- Status: {} · Judul: {} · tautan eprint: {}\n",
+                            hal.status,
+                            page_title(&hdoc),
+                            item_rows(&ctx.base, &hdoc, 400).len()
+                        ));
+                        for row in item_rows(&ctx.base, &hdoc, 6) {
+                            body.push_str(&row);
+                            body.push('\n');
+                        }
+                    }
+                    Err(err) => body.push_str(&format!("- Gagal sub: {err}\n")),
+                }
+            } else {
+                body.push_str("\n- sub-halaman tahun tidak terdeteksi\n");
+            }
+        }
+        Err(err) => body.push_str(&format!("- Gagal: {err}\n")),
+    }
+
     body.push_str(&section("Kandidat endpoint data (GET)"));
     let kandidat = [
         (
