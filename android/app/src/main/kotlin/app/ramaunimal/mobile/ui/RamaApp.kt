@@ -108,7 +108,12 @@ fun RamaApp(
                 modifier = modifier,
             )
 
-            ScreenKey.LIBRARY -> LibraryRoute(modifier = modifier)
+            ScreenKey.LIBRARY -> LibraryRoute(
+                onOpenReader = { path ->
+                    commit(NavModel.push(stack, ScreenKey.reader(path)))
+                },
+                modifier = modifier,
+            )
 
             ScreenKey.ACCOUNT -> AccountRoute(
                 onOpenSettings = { commit(NavModel.push(stack, ScreenKey.SETTINGS)) },

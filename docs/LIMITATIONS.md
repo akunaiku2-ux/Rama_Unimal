@@ -8,11 +8,13 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 1. **F0–F8 lulus; F9 (rilis resmi — `release.yml`, rilis
    [v0.1.0](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v0.1.0))
    selesai.**
-   EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul; belum ada
-   rilis. Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
-   data server di UI; pengaturan tampilan belum persisten (sesi saja);
-   membuka detail dari Jelajah mengosongkan state drill-down kategori;
-   tombol unduh/kutip/masuk dinonaktifkan dengan catatan jujur di layar.
+   EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul. Status F2
+   diperbarui (D-030): sejak **v0.1.2** seluruh layar memakai **data nyata**
+   inti Rust (fixture hanya untuk uji JVM); tombol unduh berkas dan login
+   akun **aktif**; tombol **kutip (BibTeX) masih nonaktif** (ekspor sitasi
+   menyusul); tab **Tersimpan kini nyata** (daftar PDF terunduh + hapus);
+   pengaturan tampilan masih **sesi saja** (belum persisten setelah proses
+   mati); pembukaan detail dari Jelajah mempertahankan state drill-down.
 2. **Sisa temuan audit F7** (rincian di [SECURITY_AUDIT.md](SECURITY_AUDIT.md)):
    F-01 (baris `SecureStore` di SECURITY.md tak sesuai implementasi —
    keputusan penyesuaian kata di tangan pemilik) dan F-05 (login e2e
