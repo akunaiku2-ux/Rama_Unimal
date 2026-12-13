@@ -200,6 +200,12 @@ jobs:
           gradle --console=plain :app:dependencies --configuration debugRuntimeClasspath \
             > android-test-results/gradle-runtime-classpath.txt || true
 
+      # TEMPORER (regenerasi F6): cetak metadata ke log agar dapat dibaca
+      # lewat outbox; dihapus setelah file dipulihkan ke repo.
+      - name: Cetak verification metadata hasil regenerasi
+        if: hashFiles('android/gradle/verification-metadata.xml') != ''
+        run: cat android/gradle/verification-metadata.xml
+
       - name: Salin APK dengan nama bermakna
         env:
           SHA7: ${{ github.sha }}
