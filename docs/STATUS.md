@@ -124,7 +124,8 @@ Audit keamanan (`docs/SECURITY_AUDIT.md`, D-026) — PR dokumen + perbaikan F-03
 
 | Langkah | Isi | Run hijau | Hasil squash di `main` |
 | --- | --- | --- | --- |
-| PR F7 | Audit 6 jaminan + 7 temuan; hapus `!!` `BrowseRoute`; STATUS/LIMITATIONS/D-026 | run check PR F7 (tabel halaman PR) | menyusul |
+| PR F7 | Audit 6 jaminan + 7 temuan; hapus `!!` `BrowseRoute`; STATUS/LIMITATIONS/D-026 | [49084192509](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49084192509) — 5/5 job hijau | `4616dd5` |
+| — | CI pascamerge squash PR F7 di `main` | [49084565132](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49084565132) — 5/5 job hijau | — |
 
 - **Bukti utama audit:** run
   [49082704438](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49082704438)
