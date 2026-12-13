@@ -172,6 +172,7 @@ Rilis resmi (D-028) — pemicu tag `vX.Y.Z` → build + tanda tangan + terbit:
 | Rilis percobaan | `publish` gagal — `gh` tanpa konteks repo (tanpa checkout) | [49102324204](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49102324204) — build success, publish **gagal** → temuan F-08, diperbaiki #39 | — |
 | PR #39 | fix `GH_REPO` pada job publish | [49102812217](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49102812217) — 7/7 job hijau | squash `3de60e5` → pascamerge [49103235944](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49103235944) 7/7 |
 | **Rilis v0.1.0** | tag `v0.1.0` di `3de60e5` | [49103286276](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49103286276) — **kedua job success** | **[Rilis v0.1.0](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v0.1.0)** terbit 2026-12-13 11:25 UTC |
+| Pasca-rilis **D-029** (laporan uji perangkat pemilik) | PR #41 — keep-rule `consumerProguardFiles` + ketahanan FFI + sentinel CI | PR CI [49106476471](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49106476471) — **7/7** (kelas penanda lulus); rilis [49107057086](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49107057086) **sukses setelah rerun** (percobaan pertama flaky di Assemble R8 — kode identik lulus di PR #41) | **[Rilis v0.1.1](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v0.1.1)** terbit 2026-12-13 |
 
 - **Isi rilis:** `RAMA-UNIMAL-v0.1.0-app-arm64-v8a-release.apk`
   (6.649.507 byte) + `RAMA-UNIMAL-v0.1.0-app-armeabi-v7a-release.apk`
