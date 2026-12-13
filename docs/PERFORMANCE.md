@@ -32,6 +32,23 @@ Pertumbuhan ~0,18 MB per ABI dari F0 ke F3 = inti Rust 9 crate + DTO
   telusuri dependensi sebelum merge (pengukuran tetap di `apk / verifikasi`).
 - Release per ABI: **< 15 MB** — gerbang keras di F8 (D-004 peta fase).
 
+## Ukuran artefak — F8 rilis R8, run 49088457106 [HASIL-CI]
+
+| Berkas | Ukuran | SHA-256 (awal) |
+| --- | --- | --- |
+| `RAMA-UNIMAL-release-072d972-app-arm64-v8a-release.apk` | 6.649.519 byte (6,34 MB) | `d502dd22…` |
+| `RAMA-UNIMAL-release-072d972-app-armeabi-v7a-release.apk` | 4.792.909 byte (4,57 MB) | `8f9d7d55…` |
+
+- Kedua APK **< 15 MB** — batas keras F8 lulus lewat
+  `apk_verify --variant release` (pemindaian ketat WebView + keep-rule
+  UniFFI/JNA + zipalign 16 KB + apksigner).
+- Selisih besar dari debug (17,94 / 16,17 MB pada run 49089287783) ke
+  release = R8 + `shrinkResources` — dua angka `[HASIL-CI]`; kontributor
+  per komponen `[HIPOTESIS]` (rincian di artefak `r8-mapping`).
+- **Anggaran debug terlampaui:** 17,94 MB (arm64) vs ≤ 14,5 MB (D-022) —
+  penyebab `[HIPOTESIS]` (toolchain 2.5.0/isi debug); tak memengaruhi
+  gerbang rilis, telusuri pada F9.
+
 ## Durasi CI — run 49019066079, cache hangat (pascamerge F3) [HASIL-CI]
 
 | Job | Durasi |
