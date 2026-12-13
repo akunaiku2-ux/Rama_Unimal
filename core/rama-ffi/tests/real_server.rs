@@ -34,7 +34,9 @@ fn indeks_kategori_nyata_terisi() {
     block_on(async {
         let tahun = rama_ffi::browse_index("year".to_string()).await.unwrap();
         assert!(!tahun.is_empty(), "indeks tahun kosong");
-        let subjek = rama_ffi::browse_index("subjects".to_string()).await.unwrap();
+        let subjek = rama_ffi::browse_index("subjects".to_string())
+            .await
+            .unwrap();
         assert!(!subjek.is_empty(), "indeks subjek kosong");
     });
 }
@@ -43,7 +45,9 @@ fn indeks_kategori_nyata_terisi() {
 #[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
 fn pencarian_nyata_mengembalikan_karya() {
     block_on(async {
-        let halaman = rama_ffi::search_items("panduan".to_string(), 0u32).await.unwrap();
+        let halaman = rama_ffi::search_items("panduan".to_string(), 0u32)
+            .await
+            .unwrap();
         assert!(!halaman.items.is_empty(), "pencarian 'panduan' kosong");
     });
 }

@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -58,17 +57,7 @@ jobs:
           fi
 
       - name: Format
-        # Diff format gagal dikomentari ke PR (log runner tak terjangkau
-        # dari lingkungan pemilik) — HAPUS langkah ini setelah dipakai.
-        run: |
-          if ! cargo fmt --all --check > /tmp/fmt.diff 2>&1; then
-            payload=$(awk 'BEGIN{ORS=""} {gsub(/%/,"%25"); printf "%s%s", $0, "%0A"}' /tmp/fmt.diff | head -c 60000)
-            printf '::error title=cargo fmt diff::%s\n' "$payload"
-            printf '::error title=diag::gh=%s diff_bytes=%s\n' \
-              "$(command -v gh || echo TIDAK-ADA)" \
-              "$(wc -c < /tmp/fmt.diff)"
-            exit1
-          fi
+        run: cargo fmt --all --check
 
       - name: Clippy
         # --message-format short membuat galat muncul sebagai anotasi
