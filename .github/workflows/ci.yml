@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -57,7 +58,17 @@ jobs:
           fi
 
       - name: Format
-        run: cargo fmt --all --check
+        # Diff format gagal dikomentari ke PR (log runner tak terjangkau
+        # dari lingkungan pemilik) — HAPUS langkah ini setelah dipakai.
+        run: |
+          if ! cargo fmt --all --check > /tmp/fmt.diff 2>&1; then
+            echo "::error::cargo fmt --check gagal — diff ada di komentar PR"
+            gh pr comment "${{ github.event.pull_request.number }}" \
+              --body "Diff \`cargo fmt --check\` (job Format):" \
+              --body-file /tmp/fmt.diff || true
+            cat /tmp/fmt.diff
+            exit1
+          fi
 
       - name: Clippy
         # --message-format short membuat galat muncul sebagai anotasi
