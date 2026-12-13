@@ -607,6 +607,13 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
             "ekspor JSON item 1",
             "/cgi/export/eprint/1/JSON/rama_unimal-eprint-1.json",
         ),
+        (
+            "stats unduhan (top=eprint)",
+            "/cgi/stats/get?datatype=downloads&top=eprint&view=Table&limit=10&range=_ALL_",
+        ),
+        ("penulis huruf B", "/index.B.html"),
+        ("divisi EKP", "/EKP/"),
+        ("tahun 2026 (akar)", "/2026.html"),
     ];
     for (label, path) in kandidat {
         let url = format!("{}{}", ctx.base, path);
