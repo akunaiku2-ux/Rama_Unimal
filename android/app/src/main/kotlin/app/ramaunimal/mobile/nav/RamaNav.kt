@@ -19,10 +19,15 @@ object ScreenKey {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val DETAIL_PREFIX = "detail:"
-    /** Layar baca PDF (F5). */
+    /** Layar baca PDF (F5) — tanpa berkas (unduh contoh di layar). */
     const val READER = "reader"
+    /** Prefiks layar baca dengan berkas hasil unduh (`reader:<path>`). */
+    const val READER_PREFIX = "reader:"
 
     fun detail(id: String): String = DETAIL_PREFIX + id
+
+    /** Layar baca PDF untuk berkas tertentu di perangkat. */
+    fun reader(filePath: String): String = READER_PREFIX + filePath
 }
 
 /** Tab tingkat atas sesuai urutan NavigationBar. */

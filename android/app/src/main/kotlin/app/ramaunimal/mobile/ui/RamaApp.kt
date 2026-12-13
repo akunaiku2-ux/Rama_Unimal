@@ -146,11 +146,19 @@ fun RamaApp(
             )
 
             else -> {
-                if (key.startsWith(ScreenKey.DETAIL_PREFIX)) {
+                if (key.startsWith(ScreenKey.READER_PREFIX)) {
+                    ReaderRoute(
+                        filePath = key.removePrefix(ScreenKey.READER_PREFIX),
+                        onBack = { commit(NavModel.pop(stack)) },
+                        modifier = modifier,
+                    )
+                } else if (key.startsWith(ScreenKey.DETAIL_PREFIX)) {
                     DetailRoute(
                         itemId = key.removePrefix(ScreenKey.DETAIL_PREFIX),
                         onBack = { commit(NavModel.pop(stack)) },
-                        onOpenReader = { commit(NavModel.push(stack, ScreenKey.READER)) },
+                        onOpenReader = { path ->
+                            commit(NavModel.push(stack, ScreenKey.reader(path)))
+                        },
                         modifier = modifier,
                     )
                 } else {

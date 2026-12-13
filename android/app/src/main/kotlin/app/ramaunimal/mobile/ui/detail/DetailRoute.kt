@@ -1,11 +1,11 @@
 package app.ramaunimal.mobile.ui.detail
 
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,39 +15,69 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.ramaunimal.core.bridge.RamaCore as Core
 import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.core.designsystem.theme.tabularNumbers
 import app.ramaunimal.mobile.R
-import app.ramaunimal.mobile.data.FixtureItem
-import app.ramaunimal.mobile.data.Fixtures
+import app.ramaunimal.mobile.core.bridge.RamaCore as Native
+import app.ramaunimal.mobile.ui.components.ErrorBox
+import app.ramaunimal.mobile.ui.components.LoadState
+import app.ramaunimal.mobile.ui.components.LoadingBox
 import app.ramaunimal.mobile.ui.components.SectionHeader
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uniffi.rama.FileRef
+import uniffi.rama.ItemDetail
 
 /**
- * Layar detail karya — struktur mengikuti temuan inspeksi F1 pada halaman
- * item (judul, penulis, metadata, abstrak, label akses berkas). Tombol unduh
- * dan kutip dinonaktifkan: pengunduhan nyata menunggu inti jaringan (F3+);
- * tombol "Baca PDF" membuka pembaca F5 ([onOpenReader]).
+ * Layar detail karya — **data nyata** dari JSON export RAMA (judul,
+ * penulis, tanggal, departemen, subjek, abstrak, berkas unduh).
+ * Tombol "Baca PDF" dan per-bkas mengunduh lewat inti Rust lalu membuka
+ * pembaca dengan berkas hasil unduh. Galat menjadi [LoadState.Err]
+ * atau pesan unduh (tanpa force close, D-029).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailRoute(
     itemId: String,
     onBack: () -> Unit,
-    onOpenReader: () -> Unit,
+    onOpenReader: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val item = Fixtures.byId(itemId)
+    var detail by remember { mutableStateOf<LoadState<ItemDetail>>(LoadState.Loading) }
+    var muatUlang by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(itemId, muatUlang) {
+        detail = LoadState.Loading
+        detail = try {
+            LoadState.Ok(Core.itemDetail(itemId))
+        } catch (e: Exception) {
+            LoadState.Err(e.message ?: "error")
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
         modifier = modifier.fillMaxSize(),
@@ -55,7 +85,7 @@ fun DetailRoute(
             TopAppBar(
                 title = { Text(stringResource(R.string.detail_title)) },
                 navigationIcon = {
-                    androidx.compose.material3.IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Sym.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
@@ -65,38 +95,69 @@ fun DetailRoute(
             )
         },
     ) { innerPadding ->
-        if (item == null) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.detail_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            return@Scaffold
+        val contentModifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+        when (val s = detail) {
+            is LoadState.Loading -> LoadingBox(modifier = contentModifier)
+            is LoadState.Err -> ErrorBox(
+                message = stringResource(R.string.load_error),
+                onRetry = { muatUlang++ },
+                modifier = contentModifier,
+            )
+
+            is LoadState.Ok -> DetailContent(
+                detail = s.data,
+                onOpenReader = onOpenReader,
+                modifier = contentModifier,
+            )
         }
-        DetailContent(
-            item = item,
-            onOpenReader = onOpenReader,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        )
     }
 }
 
 @Composable
 private fun DetailContent(
-    item: FixtureItem,
-    onOpenReader: () -> Unit,
+    detail: ItemDetail,
+    onOpenReader: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var mengunduh by remember { mutableStateOf<String?>(null) }
+    var galatUnduh by remember { mutableStateOf(false) }
+    var tersimpan by remember { mutableStateOf<String?>(null) }
+
+    fun unduh(file: FileRef, buka: Boolean) {
+        if (mengunduh != null) return
+        galatUnduh = false
+        tersimpan = null
+        mengunduh = file.url
+        scope.launch {
+            try {
+                val namaBersih = file.filename
+                    .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    .trim('_')
+                    .ifEmpty { "berkas.pdf" }
+                val dest = File(context.filesDir, "baca/$namaBersih")
+                withContext(Dispatchers.IO) {
+                    Native.downloadDocument(file.url, dest.absolutePath)
+                }
+                mengunduh = null
+                if (buka) {
+                    onOpenReader(dest.absolutePath)
+                } else {
+                    tersimpan = namaBersih
+                }
+            } catch (_: Throwable) {
+                // Tangkap Error juga (UnsatisfiedLinkError dsb.) — D-029.
+                mengunduh = null
+                galatUnduh = true
+            }
+        }
+    }
+
+    val berkasUtama = detail.files.firstOrNull { it.main } ?: detail.files.firstOrNull()
+
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
@@ -104,79 +165,110 @@ private fun DetailContent(
     ) {
         item(key = "title") {
             Text(
-                text = item.title,
+                text = detail.title,
                 style = MaterialTheme.typography.headlineSmall,
             )
-            Text(
-                text = item.authors.joinToString(", "),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-
-        item(key = "meta") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetaRow(
-                    icon = Sym.Schedule,
-                    label = stringResource(R.string.detail_year),
-                    value = item.year.toString(),
-                )
-                MetaRow(
-                    icon = Sym.Category,
-                    label = stringResource(R.string.detail_subject),
-                    value = item.subject,
-                )
-                MetaRow(
-                    icon = Sym.School,
-                    label = stringResource(R.string.detail_division),
-                    value = item.division,
-                )
-                MetaRow(
-                    icon = if (item.openAccess) Sym.LockOpen else Sym.Lock,
-                    label = stringResource(R.string.detail_access),
-                    value = stringResource(
-                        if (item.openAccess) R.string.detail_access_open
-                        else R.string.detail_access_restricted,
-                    ),
-                )
-                MetaRow(
-                    icon = Sym.Download,
-                    label = stringResource(R.string.detail_downloads),
-                    value = item.downloads.toString(),
+            val penulis = detail.authors.joinToString(", ") {
+                listOf(it.family, it.given).filter { n -> n.isNotBlank() }.joinToString(", ")
+            }
+            if (penulis.isNotBlank()) {
+                Text(
+                    text = penulis,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
 
-        item(key = "abstract") {
+        item(key = "meta") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (detail.date.isNotBlank()) {
+                    MetaRow(
+                        icon = Sym.Schedule,
+                        label = stringResource(R.string.detail_date),
+                        value = detail.date,
+                    )
+                }
+                if (detail.department.isNotBlank()) {
+                    MetaRow(
+                        icon = Sym.School,
+                        label = stringResource(R.string.detail_department),
+                        value = detail.department,
+                    )
+                }
+                if (detail.subjects.isNotEmpty()) {
+                    MetaRow(
+                        icon = Sym.Category,
+                        label = stringResource(R.string.detail_subject),
+                        value = detail.subjects.joinToString(", "),
+                    )
+                }
+            }
+        }
+
+        if (detail.abstrak.isNotBlank()) {
+            item(key = "abstract") {
+                HorizontalDivider()
+                SectionHeader(title = stringResource(R.string.detail_abstract))
+                Text(
+                    text = detail.abstrak,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        item(key = "files") {
             HorizontalDivider()
-            SectionHeader(title = stringResource(R.string.detail_abstract))
-            Text(
-                text = item.abstract,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            SectionHeader(title = stringResource(R.string.detail_files))
+            if (detail.files.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.detail_no_files),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    detail.files.forEach { file ->
+                        FileRow(
+                            file = file,
+                            busy = mengunduh == file.url,
+                            onDownload = { unduh(file, buka = false) },
+                        )
+                    }
+                    if (galatUnduh) {
+                        Text(
+                            text = stringResource(R.string.detail_download_failed),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    tersimpan?.let { nama ->
+                        Text(
+                            text = stringResource(R.string.detail_saved, nama),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
         }
 
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = onOpenReader,
+                    onClick = { berkasUtama?.let { unduh(it, buka = true) } },
+                    enabled = berkasUtama != null && mengunduh == null,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.detail_read_button))
+                    Text(
+                        text = if (mengunduh != null) {
+                            stringResource(R.string.reader_downloading)
+                        } else {
+                            stringResource(R.string.detail_read_button)
+                        },
+                    )
                 }
-                Button(
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.detail_download_button))
-                }
-                Text(
-                    text = stringResource(R.string.detail_download_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 OutlinedButton(
                     onClick = {},
                     enabled = false,
@@ -190,6 +282,50 @@ private fun DetailContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun FileRow(
+    file: FileRef,
+    busy: Boolean,
+    onDownload: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = Sym.PictureAsPdf,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = file.filename,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            if (file.format.isNotBlank()) {
+                Text(
+                    text = file.format,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        androidx.compose.material3.TextButton(onClick = onDownload, enabled = !busy) {
+            Text(
+                text = if (busy) {
+                    stringResource(R.string.reader_downloading)
+                } else {
+                    stringResource(R.string.detail_download_button)
+                },
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }
