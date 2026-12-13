@@ -5,8 +5,9 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Umum
 
-1. **F0–F7 lulus; F8 (R8 + rilis < 15 MB — PR #36, squash `73f3be9`)
-   selesai; F9 belum.**
+1. **F0–F8 lulus; F9 (rilis resmi — `release.yml`, rilis
+   [v0.1.0](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v0.1.0))
+   selesai.**
    EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul; belum ada
    rilis. Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
    data server di UI; pengaturan tampilan belum persisten (sesi saja);
@@ -120,3 +121,17 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 30. **Anggaran debug ≤ 14,5 MB (D-022) terlampaui** — kini 17,94 MB
    arm64 / 16,17 MB v7a (run 49089287783) `[HIPOTESIS]` akibat perubahan
    toolchain/isi; tak memengaruhi gerbang rilis, telusuri pada F9.
+
+## F9 — rilis
+
+31. **Skema versi rilis:** `versionName = X.Y.Z` dari tag,
+    `versionCode = X*10000 + Y*100 + Z` (v0.1.0 → 100). Tag selanjutnya
+    wajib `vX.Y.Z` menaik — versionCode tidak boleh mundur.
+32. **Tag `v0.1.0` menunjuk `3de60e5`** — dokumen bukti F9 (bagian STATUS
+    ini) masuk main setelah tag; artefak rilis tidak memuat dokumen ini.
+33. **Pemasangan v0.1.0 di perangkat nyata belum diverifikasi** —
+    `[BELUM DIVERIFIKASI DI PERANGKAT]`: pemilik memasang APK dari
+    halaman rilis, memeriksa sidik jari (`apksigner verify --print-certs`)
+    dan jalur pembaruan (install-menimpa) sesuai `SIGNING_SETUP.md`
+    Langkah 4; temuan F-05 (login e2e) dan sisa `[HIPOTESIS]` perangkat
+    juga menunggu uji ini.

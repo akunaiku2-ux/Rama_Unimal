@@ -17,6 +17,7 @@ Terakhir diperbarui: 2026-12-13 (UTC). Label kejujuran:
 | F6 — akun/login (D-025) | **LULUS** | PR **#31** login HTTP Basic + struktur dashboard baca-saja (squash → main `de24f3c`) [HASIL-CI] **49080008296** (5/5) + pascamerge **49080145222**; PR susulan memulihkan `verification-metadata.xml` hasil regenerasi CI + dokumen F6 |
 | F7 — audit keamanan (D-026) | **LULUS** | `docs/SECURITY_AUDIT.md`: 6 jaminan SECURITY.md → 5 LULUS, 1 tak sesuai tulisan (F-01); 7 temuan tanpa kritis (F-02 dipulihkan, F-03 diperbaiki). Basis bukti [HASIL-CI] **49082704438** |
 | F8 — R8 + rilis < 15 MB (D-027) | **LULUS** | APK release **6,34 MB** arm64 / **4,57 MB** v7a (< 15 MB); WebView bersih tanpa pengecualian; UniFFI+JNA bertahan R8 [HASIL-CI] run **49089287783** |
+| F9 — rilis resmi (D-028) | **LULUS** | `release.yml` (tag `vX.Y.Z` → APK + `SHA256SUMS`); **rilis pertama [v0.1.0](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v0.1.0)** ditandatangani keystore pemilik (sidik jari cocok) [HASIL-CI] run **49103286276** |
 
 ## Bukti gerbang F0 [HASIL-CI]
 
@@ -158,6 +159,25 @@ Rilis R8 + ukuran keras < 15 MB (D-027) — squash-merge ke `main`:
   - zipalign 16 KB + `apksigner verify` lulus (keystore ephemeral CI).
   - Artefak `r8-mapping` (mapping.txt, usage.txt, …) tersimpan di outbox.
 - **Gerbang F8** ditutup dengan tag `gate-f8` pada pohon `main` setelah
+  CI pascamerge dokumen ini hijau.
+
+## Bukti gerbang F9 [HASIL-CI]
+
+Rilis resmi (D-028) — pemicu tag `vX.Y.Z` → build + tanda tangan + terbit:
+
+| Langkah | Isi | Run hijau | Hasil |
+| --- | --- | --- | --- |
+| PR #38 | `release.yml` + D-028 | [49101134677](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49101134677) — 7/7 job hijau | squash `64622eb` → pascamerge [49101231641](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49101231641) 7/7 |
+| Dispatch dry-run | bangun + tanda tangan, tanpa terbit | [49101652118](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49101652118) — success; `publish` skipped; mode **pemilik** + sidik jari cocok | — |
+| Rilis percobaan | `publish` gagal — `gh` tanpa konteks repo (tanpa checkout) | [49102324204](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49102324204) — build success, publish **gagal** → temuan F-08, diperbaiki #39 | — |
+| PR #39 | fix `GH_REPO` pada job publish | [49102812217](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49102812217) — 7/7 job hijau | squash `3de60e5` → pascamerge [49103235944](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49103235944) 7/7 |
+| **Rilis v0.1.0** | tag `v0.1.0` di `3de60e5` | [49103286276](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49103286276) — **kedua job success** | **[Rilis v0.1.0](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v0.1.0)** terbit 2026-12-13 11:25 UTC |
+
+- **Isi rilis:** `RAMA-UNIMAL-v0.1.0-app-arm64-v8a-release.apk`
+  (6.649.507 byte) + `RAMA-UNIMAL-v0.1.0-app-armeabi-v7a-release.apk`
+  (4.792.897 byte) + `SHA256SUMS`; catatan rilis memuat sidik jari
+  keystore pemilik `6c56e282…f201` dan tautan run verifikasi.
+- **Gerbang F9** ditutup dengan tag `gate-f9` pada pohon `main` setelah
   CI pascamerge dokumen ini hijau.
 
 ## Riwayat run (urutan)
