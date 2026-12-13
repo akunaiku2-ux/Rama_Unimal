@@ -4,7 +4,9 @@
 //!
 //! Dasar [HASIL-INSPEKSI] `docs/rea/rama/09-dashboard.md`: URL
 //! `/cgi/users/home` (200 dengan autentikasi), penanda Logout (`/cgi/logout`)
-//! dan Profile (`screen=User%3A%3AView`).
+//! — tautan itu hanya ada pada sesi masuk; Profile (`screen=User%3A%3AView`)
+//! terlihat pada inspeksi pemilik tetapi tidak diwajibkan (peran akun bisa
+//! menyajikan menu berbeda).
 
 use std::collections::HashSet;
 
@@ -27,24 +29,20 @@ pub struct DashboardLink {
     pub href: String,
 }
 
-/// Penanda struktural dashboard: ada tautan Logout **dan** Profile.
+/// Penanda struktural dashboard: ada tautan Logout (`/cgi/logout`) —
+/// hanya disajikan kepada sesi yang sudah masuk. Profile tidak
+/// diwajibkan agar login tetap diterima untuk peran akun berbeda
+/// yang menu berbeda pula (temuan pascarilis: "internal" pada akun
+/// non-pemilik).
 pub fn is_dashboard(doc: &Html) -> Result<bool> {
     let anchor = sel("a")?;
-    let mut logout = false;
-    let mut profile = false;
     for element in doc.select(&anchor) {
         let href = element.value().attr("href").unwrap_or_default();
         if href.contains("/cgi/logout") {
-            logout = true;
-        }
-        if href.contains("screen=User%3A%3AView") {
-            profile = true;
-        }
-        if logout && profile {
-            break;
+            return Ok(true);
         }
     }
-    Ok(logout && profile)
+    Ok(false)
 }
 
 /// Kumpulkan tautan navigasi dashboard (URL `/cgi/users/home` atau
@@ -74,7 +72,7 @@ pub fn parse_dashboard_links(doc: &Html, limit: usize) -> Result<Vec<DashboardLi
 }
 
 /// Bungkus untuk HTML mentah dari jaringan: `Some(links)` bila `html` memang
-/// halaman dashboard (penanda Logout + Profile), `None` bila bukan — sehingga
+/// halaman dashboard (penanda Logout), `None` bila bukan — sehingga
 /// lapisan FFI tidak perlu bergantung pada `scraper`.
 pub fn parse_dashboard(html: &str, limit: usize) -> Option<Vec<DashboardLink>> {
     let doc = Html::parse_document(html);
@@ -112,6 +110,12 @@ mod tests {
         assert!(is_dashboard(&parse(DASHBOARD)).unwrap());
         let publik = parse("<html><body><a href=\"/view/year/\">By Years</a></body></html>");
         assert!(!is_dashboard(&publik).unwrap());
+        // Peran akun berbeda: dashboard tanpa tautan Profile tetap diakui.
+        let tanpa_profile = parse("<html><body><a href=\"/cgi/logout\">Logout</a></body></html>");
+        assert!(is_dashboard(&tanpa_profile).unwrap());
+        // Profile tanpa Logout bukan bukti sesi masuk.
+        let tanpa_logout = parse("<a href=\"?screen=User%3A%3AView\">Profil</a>");
+        assert!(!is_dashboard(&tanpa_logout).unwrap());
     }
 
     #[test]
