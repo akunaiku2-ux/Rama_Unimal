@@ -60,13 +60,14 @@ fun BrowseRoute(
         }
     }
 
+    val entry = entryLabel
     when {
         category == null -> CategoryList(
             modifier = modifier,
             onPick = { categoryKey = it.key },
         )
 
-        entryLabel == null -> EntryList(
+        entry == null -> EntryList(
             category = category,
             modifier = modifier,
             onBack = { categoryKey = null },
@@ -75,7 +76,7 @@ fun BrowseRoute(
 
         else -> ItemLevel(
             category = category,
-            entryLabel = entryLabel!!,
+            entryLabel = entry,
             modifier = modifier,
             onBack = { entryLabel = null },
             onOpenDetail = onOpenDetail,

@@ -445,3 +445,26 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   (PR #31, 5/5 job hijau) dan run
   [49080145222](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49080145222)
   pascamerge squash `de24f3c` di `main` — sukses.
+
+## D-026 — F7: audit keamanan = tinjauan jaminan + temuan, kebijakan tak disentuh
+
+- Tanggal: 2026-12-13
+- Konteks: F7 menuntut `docs/SECURITY_AUDIT.md` (diajukan oleh
+  `SECURITY.md`); `SECURITY.md` sendiri adalah kebijakan milik pemilik.
+- Keputusan:
+  1. Audit = verifikasi tabel 6 jaminan SECURITY.md + aturan AGENTS.md
+     per butir, dengan label bukti `[TERVERIFIKASI-KODE]` /
+     `[HASIL-CI]` / `[DARI-DOKUMENTASI]` / `[HIPOTESIS]`; metode inspeksi
+     kode + bukti CI, **bukan** pentest.
+  2. Temuan dicatat (F-01…F-07) dengan status; agen **tidak** mengubah
+     SECURITY.md — ketidaksesuaian baris `SecureStore` direkomendasikan
+     untuk pemilik (F-01).
+  3. Pelanggaran aturan kode yang ditemukan (`!!` pada `BrowseRoute`,
+     F-03) langsung diperbaiki di PR F7 agar klaim kepatuhan benar.
+- Alasan: kejujuran audit > kepatuhan kosmetik; perubahan kebijakan =
+  wewenang pemilik.
+- Bukti: `[TERVERIFIKASI-KODE]` `docs/SECURITY_AUDIT.md`;
+  `[HASIL-CI]` run
+  [49082704438](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49082704438)
+  (basis artefak: `apk-verify`, `rust-dependency-tree`,
+  `verification-metadata`).
