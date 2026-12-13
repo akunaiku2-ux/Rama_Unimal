@@ -10,7 +10,11 @@ import org.junit.Test
 class LibraryStoreTest {
 
     private fun folderTemp(): File =
-        java.nio.Files.createTempDirectory("library-store-").toFile().also { it.deleteOnExit() }
+        File.createTempFile("library-store-", "").apply {
+            delete()
+            mkdir()
+            deleteOnExit()
+        }
 
     @Test
     fun daftarPdf_hanya_pdf_terisi_urut_terbaru() {
