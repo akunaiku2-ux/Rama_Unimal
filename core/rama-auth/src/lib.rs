@@ -226,10 +226,9 @@ mod tests {
     #[test]
     fn login_diterima_kembalikan_badan() {
         block_on(async {
-            let base = serve_tetap(
-                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok",
-            )
-            .await;
+            let base =
+                serve_tetap("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok")
+                    .await;
             let mut client = fast_client();
             let url = format!("{base}/cgi/users/home");
             let (hasil, body) = login(&mut client, "u", "p", &url).await.unwrap();
