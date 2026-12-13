@@ -24,10 +24,12 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Build & CI
 
-4. **Build release (R8) — terverifikasi statis di F8.** Keep-rule
-   `consumer-rules.pro` (UniFFI/JNA) terbukti: kelasnya bertahan di dex
-   release (run 49088457106); ukuran rilis 6,34 / 4,57 MB (< 15 MB).
-   Pemuatan binding pada runtime masih `[HIPOTESIS]` (uji perangkat).
+4. **Keep-rule pernah salah set — ditemukan pascarilis (D-029).** Pada
+   v0.1.0 `consumerProguardFiles` belum terpasang sehingga R8 membuang
+   130 kelas JNA + 116 kelas uniffi (bukti `usage.txt` run 49103875487)
+   → panggilan FFI pertama force close. Diperbaiki di v0.1.1 dengan
+   pemeriksaan kelas penanda di CI; ukuran rilis tetap 6,34 / 4,57 MB
+   (< 15 MB). Pemuatan binding pada runtime masih `[HIPOTESIS]`.
 5. **Pengecualian WebView pada APK debug (D-013):** `androidx.core` memuat
    `LinkifyCompat` yang merujuk `android.webkit.WebView`. APK debug selalu
    memuat rujukan ini; **APK release terverifikasi bebas** (pemindaian
@@ -129,9 +131,11 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     wajib `vX.Y.Z` menaik — versionCode tidak boleh mundur.
 32. **Tag `v0.1.0` menunjuk `3de60e5`** — dokumen bukti F9 (bagian STATUS
     ini) masuk main setelah tag; artefak rilis tidak memuat dokumen ini.
-33. **Pemasangan v0.1.0 di perangkat nyata belum diverifikasi** —
-    `[BELUM DIVERIFIKASI DI PERANGKAT]`: pemilik memasang APK dari
-    halaman rilis, memeriksa sidik jari (`apksigner verify --print-certs`)
-    dan jalur pembaruan (install-menimpa) sesuai `SIGNING_SETUP.md`
-    Langkah 4; temuan F-05 (login e2e) dan sisa `[HIPOTESIS]` perangkat
-    juga menunggu uji ini.
+33. **Uji perangkat pertama (pemilik, v0.1.0, 2026-12-13)** —
+    `[HASIL-PERANGKAT]`: (a) force close tab Akun dan setelah "unduh pdf
+    contoh" → akar = keep-rule inert (D-029), diperbaiki pada v0.1.1;
+    (b) **Jelajah masih fixture** — daftar tahun/subjek/divisi/penulis
+    memuat data fiktif (±2 karya per tahun, beberapa penulis); data nyata
+    dari RAMA menyusul sebagai pekerjaan terpisah; (c) sidik jari APK dan
+    jalur pembaruan install-menimpa belum dilaporkan; login e2e (F-05)
+    dan metrik `DEVICE_TEST_PLAN.md` masih menunggu.

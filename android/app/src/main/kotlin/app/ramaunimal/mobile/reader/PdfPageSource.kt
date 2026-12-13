@@ -40,7 +40,9 @@ class PdfPageSource(file: File) : PageSource {
             Canvas(bitmap).drawColor(Color.WHITE)
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             return bitmap
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
+            // Tangkap Error juga (D-029) — kegagalan render jatuh ke null,
+            // bukan force close.
             return null
         } finally {
             page.close()

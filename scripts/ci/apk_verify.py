@@ -187,17 +187,25 @@ def main() -> int:
             checks.append(("pemindaian konten terlarang", not findings, scan_detail))
 
             if args.variant == "release":
-                # D-012: keep-rule UniFFI/JNA diverifikasi statis — kelasnya
-                # harus tetap ada di dex hasil R8 (runtime = uji perangkat).
+                # D-012/D-029: keep-rule diverifikasi dengan KELAS PENANDA —
+                # kelas yang pernah terbuang karena consumer-rules.pro tak
+                # terpasang (v0.1.0). Pemeriksaan "ada uniffi/jna apa saja"
+                # terbukti terlalu longgar.
                 dex_blobs = [archive.read(n) for n in entries if n.endswith(".dex")]
-                has_uniffi = any(b"Luniffi/" in blob for blob in dex_blobs)
-                has_jna = any(b"Lcom/sun/jna/" in blob for blob in dex_blobs)
+                sentinels = (
+                    b"Luniffi/rama/UniffiLib;",
+                    b"Lcom/sun/jna/Native;",
+                    b"Lcom/sun/jna/Function;",
+                    b"Lcom/sun/jna/JNIEnv;",
+                )
+                missing = [
+                    s.decode() for s in sentinels if not any(s in blob for blob in dex_blobs)
+                ]
                 checks.append(
                     (
-                        "kelas UniFFI + JNA bertahan R8",
-                        has_uniffi and has_jna,
-                        f"uniffi={'ada' if has_uniffi else 'HILANG'}, "
-                        f"jna={'ada' if has_jna else 'HILANG'}",
+                        "kelas penanda uniffi/jna bertahan R8",
+                        not missing,
+                        "semua ada" if not missing else "HILANG: " + ", ".join(missing),
                     )
                 )
 

@@ -523,3 +523,34 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
 - Bukti: run `release / build + tanda tangan` via dispatch (tercatat di
   STATUS setelah hijau); rilis pertama `vX.Y.Z` menyusul atas keputusan
   pemilik.
+
+## D-029 — Pascarilis v0.1.0: force close = consumer-rules.pro tak terpasang
+
+- Tanggal: 2026-12-13
+- Konteks: uji perangkat pertama pemilik (v0.1.0) → force close tab Akun
+  (panggilan `coreVersion`) dan setelah "unduh pdf contoh"
+  (`downloadDocument`); keduanya panggilan FFI pertama. Jelajah juga
+  dilaporkan hanya memuat ~2 karya per tahun (ternyata masih fixture).
+- Bukti: `usage.txt` run
+  [49103875487](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49103875487)
+  memuat **130 kelas `com.sun.jna.*` dan 116 kelas `uniffi.rama.*` terbuang
+  R8** (termasuk `Native`, `Function`, `JNIEnv`). `consumer-rules.pro`
+  berisi `-keep` untuk mereka tetapi **tidak pernah di-wire**:
+  `core-bridge/build.gradle.kts` tidak punya
+  `consumerProguardFiles(...)` — AGP tidak menggabungkan file itu
+  otomatis (komentar lama di `proguard-rules.pro` keliru). Tanpa R8
+  (debug) masalahnya tak terlihat; di release, JNA rusak →
+  `UnsatisfiedLinkError`/`NoClassDefFoundError` — sebuah `Error` yang
+  tidak tertangkap `catch (Exception)` → force close.
+- Keputusan:
+  1. Pasang `consumerProguardFiles("consumer-rules.pro")` di core-bridge.
+  2. Pemeriksaan CI diperketat menjadi **kelas penanda**
+     (`uniffi.rama.UniffiLib` + `jna.Native/Function/JNIEnv`) — kelas yang
+     pernah terbuang; pemeriksaan F8 "ada uniffi/jna apa saja" terbukti
+     terlalu longgar.
+  3. Ketahanan jalur FFI: tangkap `Throwable` (bukan hanya `Exception`)
+     di alur unduh pembaca & login; `coreVersion` di layar Akun gagal-muat
+     menjadi teks diagnostik, bukan crash.
+  4. Jelajah (fixture → data nyata) = pekerjaan terpisah setelah crash
+     beres; tidak dikerjakan dalam PR perbaikan ini.
+- Bukti perbaikan: run PR ini + rilis `v0.1.1` (tercatat di STATUS).
