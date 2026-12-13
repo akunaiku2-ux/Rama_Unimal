@@ -243,7 +243,7 @@ private fun EntryLevel(
                         NavigationRow(
                             icon = null,
                             title = entry.label,
-                            trailing = if (entry.count > 0) {
+                            trailing = if (entry.count > 0u) {
                                 stringResource(R.string.browse_entry_count, entry.count.toInt())
                             } else {
                                 null
