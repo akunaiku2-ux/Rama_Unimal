@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -292,6 +293,18 @@ private fun AboutBlock() {
         }
         Text(
             text = stringResource(R.string.core_status),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        // Versi APK (versionName dari tag rilis) — pengguna perlu bisa
+        // memastikan build yang terpasang, bukan hanya versi inti Rust.
+        val konteks = LocalContext.current
+        val versiAplikasi = remember(konteks) {
+            runCatching {
+                konteks.packageManager.getPackageInfo(konteks.packageName, 0).versionName ?: "?"
+            }.getOrElse { "?" }
+        }
+        Text(
+            text = stringResource(R.string.app_version, versiAplikasi),
             style = MaterialTheme.typography.bodyMedium,
         )
         // Panggilan FFI pertama di layar ini pernah force-close (D-029);
