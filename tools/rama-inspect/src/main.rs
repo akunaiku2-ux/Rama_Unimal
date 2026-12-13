@@ -8,6 +8,7 @@
 //!   (`scripts/leak-scan/pii_scan.py`) memeriksa ulang di CI.
 
 mod auth;
+mod browse;
 mod client;
 mod error;
 mod extract;
@@ -64,7 +65,7 @@ pub fn write_report(ctx: &Ctx, name: &str, body: &str) -> Result<()> {
 }
 
 fn usage() -> String {
-    "pemakaian: rama-inspect (public|auth) --out <dir> [--base-url <url>] \
+    "pemakaian: rama-inspect (public|auth|browse) --out <dir> [--base-url <url>] \
 [--repo-url <url>] [--app-version <v>] [--stamp <iso>] [--run-id <id>] [--budget <n>]"
         .to_string()
 }
@@ -83,7 +84,7 @@ fn parse_args(args: &[String]) -> Result<(String, Ctx)> {
     while index < args.len() {
         let arg = args[index].as_str();
         match arg {
-            "public" | "auth" if mode.is_empty() => mode = arg.to_string(),
+            "public" | "auth" | "browse" if mode.is_empty() => mode = arg.to_string(),
             "--out" => {
                 index += 1;
                 let value = args
@@ -213,10 +214,10 @@ fn main() {
         }
     };
 
-    let result = if mode == "auth" {
-        auth::run(&ctx)
-    } else {
-        public::run(&ctx)
+    let result = match mode.as_str() {
+        "auth" => auth::run(&ctx),
+        "browse" => browse::run(&ctx),
+        _ => public::run(&ctx),
     };
 
     match result {
