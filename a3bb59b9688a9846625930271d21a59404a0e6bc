@@ -1,0 +1,776 @@
+﻿2026-12-13T13:57:26.8344742Z Current runner version: '2.338.2'
+2026-12-13T13:57:26.8370092Z ##[group]Runner Image Provisioner
+2026-12-13T13:57:26.8371001Z Hosted Compute Agent
+2026-12-13T13:57:26.8371747Z Version: 20261111.635
+2026-12-13T13:57:26.8372420Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T13:57:26.8373155Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T13:57:26.8374153Z Worker ID: {06e1b521-b648-44f0-98c1-4c3e68c897e9}
+2026-12-13T13:57:26.8374918Z Region: eastus
+2026-12-13T13:57:26.8375560Z Cloud: Azure
+2026-12-13T13:57:26.8376105Z ##[endgroup]
+2026-12-13T13:57:26.8377577Z ##[group]Operating System
+2026-12-13T13:57:26.8378402Z Ubuntu
+2026-12-13T13:57:26.8378912Z 26.04.1
+2026-12-13T13:57:26.8379519Z LTS
+2026-12-13T13:57:26.8380186Z ##[endgroup]
+2026-12-13T13:57:26.8381146Z ##[group]Runner Image
+2026-12-13T13:57:26.8381838Z Image: ubuntu-26.04
+2026-12-13T13:57:26.8382418Z Version: 20261129.15.1
+2026-12-13T13:57:26.8384089Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T13:57:26.8385756Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T13:57:26.8386729Z ##[endgroup]
+2026-12-13T13:57:26.8387925Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T13:57:26.8390138Z Contents: read
+2026-12-13T13:57:26.8390868Z Metadata: read
+2026-12-13T13:57:26.8391451Z ##[endgroup]
+2026-12-13T13:57:26.8393709Z Secret source: Actions
+2026-12-13T13:57:26.8394704Z Cache mode: write
+2026-12-13T13:57:26.8395783Z Prepare workflow directory
+2026-12-13T13:57:26.8780975Z Prepare all required actions
+2026-12-13T13:57:26.8850793Z Getting action download info
+2026-12-13T13:57:27.1537553Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-13T13:57:27.2566247Z Download action repository 'Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-13T13:57:27.4130213Z Download action repository 'EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa' (SHA:bb119f768ea239e765aeaef5769558d4f21213aa)
+2026-12-13T13:57:27.6202082Z Complete job name: rust / supply-chain (deny + audit)
+2026-12-13T13:57:27.6808330Z ##[group]Build container for action use: '/home/runner/work/_actions/EmbarkStudios/cargo-deny-action/bb119f768ea239e765aeaef5769558d4f21213aa/Dockerfile'.
+2026-12-13T13:57:27.7076838Z ##[command]/usr/bin/docker build -t ed887e:bc73be8a9c27428b9277db7d53f8eb8a -f "/home/runner/work/_actions/EmbarkStudios/cargo-deny-action/bb119f768ea239e765aeaef5769558d4f21213aa/Dockerfile" "/home/runner/work/_actions/EmbarkStudios/cargo-deny-action/bb119f768ea239e765aeaef5769558d4f21213aa"
+2026-12-13T13:57:28.3492132Z #0 building with "default" instance using docker driver
+2026-12-13T13:57:28.3492943Z
+2026-12-13T13:57:28.3493282Z #1 [internal] load build definition from Dockerfile
+2026-12-13T13:57:28.3494360Z #1 transferring dockerfile: 508B done
+2026-12-13T13:57:28.3495002Z #1 DONE 0.0s
+2026-12-13T13:57:28.3495333Z
+2026-12-13T13:57:28.3495681Z #2 [auth] library/rust:pull token for registry-1.docker.io
+2026-12-13T13:57:28.3496448Z #2 DONE 0.0s
+2026-12-13T13:57:28.3496725Z
+2026-12-13T13:57:28.3497692Z #3 [internal] load metadata for docker.io/library/rust:1.85.0-alpine3.20@sha256:f0cef6c65992995b1c7816cb667de95799852e3fbed9d06f95855cbc512a0fd0
+2026-12-13T13:57:28.5478123Z #3 DONE 0.4s
+2026-12-13T13:57:28.6712076Z
+2026-12-13T13:57:28.6720708Z #4 [internal] load .dockerignore
+2026-12-13T13:57:28.6726252Z #4 transferring context: 2B done
+2026-12-13T13:57:28.6728162Z #4 DONE 0.0s
+2026-12-13T13:57:28.6729027Z
+2026-12-13T13:57:28.6733905Z #5 [internal] load build context
+2026-12-13T13:57:28.6737538Z #5 transferring context: 1.12kB done
+2026-12-13T13:57:28.6741099Z #5 DONE 0.0s
+2026-12-13T13:57:28.6744400Z
+2026-12-13T13:57:28.6747980Z #6 [1/3] FROM docker.io/library/rust:1.85.0-alpine3.20@sha256:f0cef6c65992995b1c7816cb667de95799852e3fbed9d06f95855cbc512a0fd0
+2026-12-13T13:57:28.6754002Z #6 resolve docker.io/library/rust:1.85.0-alpine3.20@sha256:f0cef6c65992995b1c7816cb667de95799852e3fbed9d06f95855cbc512a0fd0 0.0s done
+2026-12-13T13:57:28.6764053Z #6 sha256:0a9a5dfd008f05ebc27e4790db0709a29e527690c21bcbcd01481eaeb6bb49dc 3.63MB / 3.63MB 0.1s done
+2026-12-13T13:57:28.8419059Z #6 extracting sha256:0a9a5dfd008f05ebc27e4790db0709a29e527690c21bcbcd01481eaeb6bb49dc 0.2s done
+2026-12-13T13:57:28.8423386Z #6 sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28 25.17MB / 239.16MB 0.2s
+2026-12-13T13:57:28.8428092Z #6 sha256:d0430b4a2b30329b0c06034d1df61c2f3533c436834a54b76def8756d804d888 23.07MB / 55.32MB 0.2s
+2026-12-13T13:57:29.0534171Z #6 sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28 97.52MB / 239.16MB 0.5s
+2026-12-13T13:57:29.0535985Z #6 sha256:d0430b4a2b30329b0c06034d1df61c2f3533c436834a54b76def8756d804d888 55.32MB / 55.32MB 0.3s done
+2026-12-13T13:57:29.0539617Z #6 extracting sha256:d0430b4a2b30329b0c06034d1df61c2f3533c436834a54b76def8756d804d888
+2026-12-13T13:57:29.2027546Z #6 sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28 138.41MB / 239.16MB 0.6s
+2026-12-13T13:57:29.3525078Z #6 sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28 181.40MB / 239.16MB 0.8s
+2026-12-13T13:57:29.5028563Z #6 sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28 226.49MB / 239.16MB 0.9s
+2026-12-13T13:57:29.6530040Z #6 sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28 239.16MB / 239.16MB 1.1s
+2026-12-13T13:57:29.9047676Z #6 sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28 239.16MB / 239.16MB 1.2s done
+2026-12-13T13:57:29.9048990Z #6 extracting sha256:d0430b4a2b30329b0c06034d1df61c2f3533c436834a54b76def8756d804d888 1.0s done
+2026-12-13T13:57:29.9049855Z #6 DONE 1.3s
+2026-12-13T13:57:30.0552917Z
+2026-12-13T13:57:30.0554270Z #6 [1/3] FROM docker.io/library/rust:1.85.0-alpine3.20@sha256:f0cef6c65992995b1c7816cb667de95799852e3fbed9d06f95855cbc512a0fd0
+2026-12-13T13:57:30.0555742Z #6 extracting sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28
+2026-12-13T13:57:32.5892586Z #6 extracting sha256:8fda7dd06f6e434e3727cd86155430a51568846533e3824548334e20f1078e28 2.7s done
+2026-12-13T13:57:32.5894370Z #6 DONE 4.0s
+2026-12-13T13:57:32.7406974Z
+2026-12-13T13:57:32.7409195Z #7 [2/3] RUN set -eux;     apk update;     apk add bash curl git tar openssh;     curl --silent -L https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.2/cargo-deny-0.22.2-x86_64-unknown-linux-musl.tar.gz | tar -xzv -C /usr/bin --strip-components=1;
+2026-12-13T13:57:32.7470592Z #7 0.157 + apk update
+2026-12-13T13:57:32.9892112Z #7 0.162 fetch https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/APKINDEX.tar.gz
+2026-12-13T13:57:32.9893399Z #7 0.249 fetch https://dl-cdn.alpinelinux.org/alpine/v3.20/community/x86_64/APKINDEX.tar.gz
+2026-12-13T13:57:33.1222964Z #7 0.532 v3.20.10-126-g0982df67661 [https://dl-cdn.alpinelinux.org/alpine/v3.20/main]
+2026-12-13T13:57:33.1224372Z #7 0.532 v3.20.10-120-gef6cf7f0ba5 [https://dl-cdn.alpinelinux.org/alpine/v3.20/community]
+2026-12-13T13:57:33.3420557Z #7 0.532 OK: 24183 distinct packages available
+2026-12-13T13:57:33.3421224Z #7 0.602 + apk add bash curl git tar openssh
+2026-12-13T13:57:33.4682819Z #7 0.878 (1/26) Installing ncurses-terminfo-base (6.4_p20240420-r2)
+2026-12-13T13:57:33.5712344Z #7 0.910 (2/26) Installing libncursesw (6.4_p20240420-r2)
+2026-12-13T13:57:33.5712992Z #7 0.928 (3/26) Installing readline (8.2.10-r0)
+2026-12-13T13:57:33.5713915Z #7 0.934 (4/26) Installing bash (5.2.26-r0)
+2026-12-13T13:57:33.5714558Z #7 0.951 Executing bash-5.2.26-r0.post-install
+2026-12-13T13:57:33.5715423Z #7 0.954 (5/26) Installing brotli-libs (1.1.0-r2)
+2026-12-13T13:57:33.5716071Z #7 0.965 (6/26) Installing c-ares (1.33.1-r0)
+2026-12-13T13:57:33.5716644Z #7 0.969 (7/26) Installing libunistring (1.2-r0)
+2026-12-13T13:57:33.5717238Z #7 0.981 (8/26) Installing libidn2 (2.3.7-r0)
+2026-12-13T13:57:33.6750752Z #7 0.986 (9/26) Installing nghttp2-libs (1.62.1-r0)
+2026-12-13T13:57:33.6752399Z #7 0.989 (10/26) Installing libpsl (0.21.5-r1)
+2026-12-13T13:57:33.6753316Z #7 0.992 (11/26) Installing libcurl (8.14.1-r2)
+2026-12-13T13:57:33.6754481Z #7 0.999 (12/26) Installing curl (8.14.1-r2)
+2026-12-13T13:57:33.6755122Z #7 1.004 (13/26) Installing libexpat (2.8.1-r0)
+2026-12-13T13:57:33.6755700Z #7 1.008 (14/26) Installing pcre2 (10.43-r0)
+2026-12-13T13:57:33.6756091Z #7 1.015 (15/26) Installing git (2.45.4-r0)
+2026-12-13T13:57:33.6756484Z #7 1.072 (16/26) Installing git-init-template (2.45.4-r0)
+2026-12-13T13:57:33.6756914Z #7 1.076 (17/26) Installing openssh-keygen (9.7_p1-r6)
+2026-12-13T13:57:33.6757392Z #7 1.081 (18/26) Installing libedit (20240517.3.1-r0)
+2026-12-13T13:57:33.6758008Z #7 1.085 (19/26) Installing openssh-client-common (9.7_p1-r6)
+2026-12-13T13:57:33.8039436Z #7 1.101 (20/26) Installing openssh-client-default (9.7_p1-r6)
+2026-12-13T13:57:33.8040646Z #7 1.109 (21/26) Installing openssh-sftp-server (9.7_p1-r6)
+2026-12-13T13:57:33.8041931Z #7 1.113 (22/26) Installing openssh-server-common (9.7_p1-r6)
+2026-12-13T13:57:33.8043217Z #7 1.115 (23/26) Installing openssh-server (9.7_p1-r6)
+2026-12-13T13:57:33.8044373Z #7 1.122 (24/26) Installing openssh (9.7_p1-r6)
+2026-12-13T13:57:33.8045246Z #7 1.127 (25/26) Installing libacl (2.3.2-r0)
+2026-12-13T13:57:33.8046014Z #7 1.129 (26/26) Installing tar (1.35-r2)
+2026-12-13T13:57:33.8046774Z #7 1.135 Executing busybox-1.36.1-r29.trigger
+2026-12-13T13:57:33.8047474Z #7 1.142 OK: 167 MiB in 53 packages
+2026-12-13T13:57:33.8048764Z #7 1.214 + curl --silent -L https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.2/cargo-deny-0.22.2-x86_64-unknown-linux-musl.tar.gz
+2026-12-13T13:57:33.8050318Z #7 1.214 + tar -xzv -C /usr/bin '--strip-components=1'
+2026-12-13T13:57:33.9584665Z #7 1.264 cargo-deny-0.22.2-x86_64-unknown-linux-musl/LICENSE-MIT
+2026-12-13T13:57:33.9585953Z #7 1.264 cargo-deny-0.22.2-x86_64-unknown-linux-musl/cargo-deny
+2026-12-13T13:57:33.9586693Z #7 1.368 cargo-deny-0.22.2-x86_64-unknown-linux-musl/README.md
+2026-12-13T13:57:34.1089316Z #7 1.369 cargo-deny-0.22.2-x86_64-unknown-linux-musl/LICENSE-APACHE
+2026-12-13T13:57:35.9854913Z #7 DONE 3.4s
+2026-12-13T13:57:36.1575919Z
+2026-12-13T13:57:36.1576896Z #8 [3/3] COPY entrypoint.sh /entrypoint.sh
+2026-12-13T13:57:36.1577765Z #8 DONE 0.0s
+2026-12-13T13:57:36.1578056Z
+2026-12-13T13:57:36.1578246Z #9 exporting to image
+2026-12-13T13:57:36.1578665Z #9 exporting layers
+2026-12-13T13:57:37.1707160Z #9 exporting layers 1.2s done
+2026-12-13T13:57:37.3463027Z #9 exporting manifest sha256:b1e3ca309ba20f9fffe0bb8d5531760b37c01fd4a86d85b15c3d18f4f264c85f done
+2026-12-13T13:57:37.3465023Z #9 exporting config sha256:8d39ca438d7b6f6e659f80dd84db871244e86f5113465962c3097950f8b5f338 done
+2026-12-13T13:57:37.3466799Z #9 exporting attestation manifest sha256:5fed4acc2d3bbc2a9dbf691c32191efde15a98faf51b6998bbf9eaa70873fa8b done
+2026-12-13T13:57:37.3467705Z #9 exporting manifest list sha256:97db7212db9c1f20c9518ab8c4732e03e286874dc262bfdc6e82591cad97f5fb done
+2026-12-13T13:57:37.3468854Z #9 naming to docker.io/library/ed887e:bc73be8a9c27428b9277db7d53f8eb8a done
+2026-12-13T13:57:37.3469672Z #9 unpacking to docker.io/library/ed887e:bc73be8a9c27428b9277db7d53f8eb8a
+2026-12-13T13:57:37.3760337Z #9 unpacking to docker.io/library/ed887e:bc73be8a9c27428b9277db7d53f8eb8a 0.2s done
+2026-12-13T13:57:37.4249500Z #9 DONE 1.4s
+2026-12-13T13:57:37.4319130Z ##[endgroup]
+2026-12-13T13:57:37.4634088Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-13T13:57:37.4634815Z with:
+2026-12-13T13:57:37.4635038Z   persist-credentials: false
+2026-12-13T13:57:37.4635303Z   repository: akunaiku2-ux/Rama_Unimal
+2026-12-13T13:57:37.4637721Z   token: <redacted>
+2026-12-13T13:57:37.4637921Z   ssh-strict: true
+2026-12-13T13:57:37.4638118Z   ssh-user: git
+2026-12-13T13:57:37.4638305Z   clean: true
+2026-12-13T13:57:37.4638511Z   sparse-checkout-cone-mode: true
+2026-12-13T13:57:37.4638769Z   fetch-depth: 1
+2026-12-13T13:57:37.4638966Z   fetch-tags: false
+2026-12-13T13:57:37.4639215Z   show-progress: true
+2026-12-13T13:57:37.4639677Z   lfs: false
+2026-12-13T13:57:37.4639867Z   submodules: false
+2026-12-13T13:57:37.4640067Z   set-safe-directory: true
+2026-12-13T13:57:37.4640306Z   allow-unsafe-pr-checkout: false
+2026-12-13T13:57:37.4640802Z env:
+2026-12-13T13:57:37.4641001Z   CARGO_TERM_COLOR: always
+2026-12-13T13:57:37.4641225Z ##[endgroup]
+2026-12-13T13:57:37.7884291Z Syncing repository: akunaiku2-ux/Rama_Unimal
+2026-12-13T13:57:37.7885776Z ##[group]Getting Git version info
+2026-12-13T13:57:37.7886197Z Working directory is '/home/runner/work/Rama_Unimal/Rama_Unimal'
+2026-12-13T13:57:37.7886788Z [command]/usr/bin/git version
+2026-12-13T13:57:37.7908416Z git version 2.56.1
+2026-12-13T13:57:37.7933104Z ##[endgroup]
+2026-12-13T13:57:37.7947613Z Temporarily overriding HOME='/home/runner/work/_temp/97c1beec-1046-4ee7-888e-cdd15da536d0' before making global git config changes
+2026-12-13T13:57:37.7949178Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T13:57:37.7954246Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Rama_Unimal/Rama_Unimal
+2026-12-13T13:57:37.8019737Z Deleting the contents of '/home/runner/work/Rama_Unimal/Rama_Unimal'
+2026-12-13T13:57:37.8023201Z ##[group]Determining repository object format
+2026-12-13T13:57:37.8025258Z ##[endgroup]
+2026-12-13T13:57:37.8025947Z ##[group]Initializing the repository
+2026-12-13T13:57:37.8030673Z [command]/usr/bin/git init /home/runner/work/Rama_Unimal/Rama_Unimal
+2026-12-13T13:57:37.8180125Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T13:57:37.8181350Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T13:57:37.8181986Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T13:57:37.8182480Z hint: call:
+2026-12-13T13:57:37.8182682Z hint:
+2026-12-13T13:57:37.8182987Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T13:57:37.8183360Z hint:
+2026-12-13T13:57:37.8184483Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T13:57:37.8185395Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T13:57:37.8186004Z hint:
+2026-12-13T13:57:37.8186236Z hint: 	git branch -m <name>
+2026-12-13T13:57:37.8186471Z hint:
+2026-12-13T13:57:37.8309502Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T13:57:37.8310613Z Initialized empty Git repository in /home/runner/work/Rama_Unimal/Rama_Unimal/.git/
+2026-12-13T13:57:37.8313027Z [command]/usr/bin/git remote add origin https://github.com/akunaiku2-ux/Rama_Unimal
+2026-12-13T13:57:37.8330570Z ##[endgroup]
+2026-12-13T13:57:37.8331240Z ##[group]Disabling automatic garbage collection
+2026-12-13T13:57:37.8335036Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T13:57:37.8392852Z ##[endgroup]
+2026-12-13T13:57:37.8393836Z ##[group]Setting up auth
+2026-12-13T13:57:37.8394494Z Removing SSH command configuration
+2026-12-13T13:57:37.8395463Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T13:57:37.8439918Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T13:57:37.8940565Z Removing HTTP extra header
+2026-12-13T13:57:37.8947229Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T13:57:37.8982834Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T13:57:37.9263754Z Removing includeIf entries pointing to credentials config files
+2026-12-13T13:57:37.9269867Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T13:57:37.9307432Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T13:57:37.9584898Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T13:57:37.9625466Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Rama_Unimal/Rama_Unimal/.git.path /home/runner/work/_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config
+2026-12-13T13:57:37.9659852Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Rama_Unimal/Rama_Unimal/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config
+2026-12-13T13:57:37.9696387Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config
+2026-12-13T13:57:37.9728869Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config
+2026-12-13T13:57:37.9763009Z ##[endgroup]
+2026-12-13T13:57:37.9763641Z ##[group]Fetching the repository
+2026-12-13T13:57:37.9767329Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +153f6ddeb8b780f2f6f775b45e74bc8756d5dc3d:refs/remotes/origin/main
+2026-12-13T13:57:38.2246904Z From https://github.com/akunaiku2-ux/Rama_Unimal
+2026-12-13T13:57:38.2247658Z  * [new ref]         153f6ddeb8b780f2f6f775b45e74bc8756d5dc3d -> origin/main
+2026-12-13T13:57:38.2260533Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-13T13:57:38.2293228Z   origin/main
+2026-12-13T13:57:38.2302867Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-13T13:57:38.2331748Z 153f6ddeb8b780f2f6f775b45e74bc8756d5dc3d
+2026-12-13T13:57:38.2336866Z ##[endgroup]
+2026-12-13T13:57:38.2337503Z ##[group]Determining the checkout info
+2026-12-13T13:57:38.2338274Z ##[endgroup]
+2026-12-13T13:57:38.2344201Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T13:57:38.2398730Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T13:57:38.2433852Z ##[group]Checking out the ref
+2026-12-13T13:57:38.2438961Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-13T13:57:38.2623900Z Switched to a new branch 'main'
+2026-12-13T13:57:38.2629853Z branch 'main' set up to track 'origin/main'.
+2026-12-13T13:57:38.2635679Z ##[endgroup]
+2026-12-13T13:57:38.2707361Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T13:57:38.2734889Z 153f6ddeb8b780f2f6f775b45e74bc8756d5dc3d
+2026-12-13T13:57:38.2747929Z ##[group]Removing auth
+2026-12-13T13:57:38.2748228Z Removing SSH command configuration
+2026-12-13T13:57:38.2750274Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T13:57:38.2783330Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T13:57:38.3066900Z Removing HTTP extra header
+2026-12-13T13:57:38.3071343Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T13:57:38.3108298Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T13:57:38.3383669Z Removing includeIf entries pointing to credentials config files
+2026-12-13T13:57:38.3388070Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T13:57:38.3421060Z includeif.gitdir:/home/runner/work/Rama_Unimal/Rama_Unimal/.git.path
+2026-12-13T13:57:38.3421735Z includeif.gitdir:/home/runner/work/Rama_Unimal/Rama_Unimal/.git/worktrees/*.path
+2026-12-13T13:57:38.3422605Z includeif.gitdir:/github/workspace/.git.path
+2026-12-13T13:57:38.3423944Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-13T13:57:38.3432710Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Rama_Unimal/Rama_Unimal/.git.path
+2026-12-13T13:57:38.3458399Z /home/runner/work/_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config
+2026-12-13T13:57:38.3469262Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Rama_Unimal/Rama_Unimal/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-72270fc1\-85e1\-49f3\-b2f5\-6719532fb535\.config
+2026-12-13T13:57:38.3514129Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Rama_Unimal/Rama_Unimal/.git/worktrees/*.path
+2026-12-13T13:57:38.3539112Z /home/runner/work/_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config
+2026-12-13T13:57:38.3547950Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Rama_Unimal/Rama_Unimal/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-72270fc1\-85e1\-49f3\-b2f5\-6719532fb535\.config
+2026-12-13T13:57:38.3588558Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-13T13:57:38.3614212Z /github/runner_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config
+2026-12-13T13:57:38.3622680Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-72270fc1\-85e1\-49f3\-b2f5\-6719532fb535\.config
+2026-12-13T13:57:38.3657419Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-13T13:57:38.3682401Z /github/runner_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config
+2026-12-13T13:57:38.3691394Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-72270fc1\-85e1\-49f3\-b2f5\-6719532fb535\.config
+2026-12-13T13:57:38.3727632Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T13:57:38.4000515Z Removing credentials config '/home/runner/work/_temp/git-credentials-72270fc1-85e1-49f3-b2f5-6719532fb535.config'
+2026-12-13T13:57:38.4010932Z ##[endgroup]
+2026-12-13T13:57:38.4246821Z ##[group]Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+2026-12-13T13:57:38.4247231Z with:
+2026-12-13T13:57:38.4247429Z   prefix-key: v0-rust
+2026-12-13T13:57:38.4247648Z   add-job-id-key: true
+2026-12-13T13:57:38.4247880Z   add-rust-environment-hash-key: true
+2026-12-13T13:57:38.4248147Z   cache-targets: true
+2026-12-13T13:57:38.4248366Z   cache-all-crates: false
+2026-12-13T13:57:38.4248606Z   cache-workspace-crates: false
+2026-12-13T13:57:38.4248841Z   save-if: true
+2026-12-13T13:57:38.4249041Z   cache-provider: github
+2026-12-13T13:57:38.4249259Z   cache-bin: true
+2026-12-13T13:57:38.4249452Z   lookup-only: false
+2026-12-13T13:57:38.4249653Z   cmd-format: {0}
+2026-12-13T13:57:38.4249854Z env:
+2026-12-13T13:57:38.4250032Z   CARGO_TERM_COLOR: always
+2026-12-13T13:57:38.4250247Z ##[endgroup]
+2026-12-13T13:57:43.1668920Z ##[group]Cache Configuration
+2026-12-13T13:57:43.1669567Z Cache Provider:
+2026-12-13T13:57:43.1669921Z     github
+2026-12-13T13:57:43.1670448Z Workspaces:
+2026-12-13T13:57:43.1670948Z     /home/runner/work/Rama_Unimal/Rama_Unimal
+2026-12-13T13:57:43.1671521Z Cache Paths:
+2026-12-13T13:57:43.1672153Z     /home/runner/.cargo/bin
+2026-12-13T13:57:43.1672684Z     /home/runner/.cargo/.crates.toml
+2026-12-13T13:57:43.1673249Z     /home/runner/.cargo/.crates2.json
+2026-12-13T13:57:43.1674013Z     /home/runner/.cargo/registry
+2026-12-13T13:57:43.1674530Z     /home/runner/.cargo/git
+2026-12-13T13:57:43.1675131Z     /home/runner/work/Rama_Unimal/Rama_Unimal/target
+2026-12-13T13:57:43.1675725Z Restore Key:
+2026-12-13T13:57:43.1676180Z     v0-rust-rust-supply-Linux-x64-384145ca
+2026-12-13T13:57:43.1676747Z Cache Key:
+2026-12-13T13:57:43.1677198Z     v0-rust-rust-supply-Linux-x64-384145ca-0700fec6
+2026-12-13T13:57:43.1678290Z .. Prefix:
+2026-12-13T13:57:43.1678684Z   - v0-rust-rust-supply-Linux-x64
+2026-12-13T13:57:43.1679162Z .. Environment considered:
+2026-12-13T13:57:43.1679669Z   - Rust Versions:
+2026-12-13T13:57:43.1680272Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-13T13:57:43.1681089Z   - CARGO_INCREMENTAL
+2026-12-13T13:57:43.1681515Z   - CARGO_TERM_COLOR
+2026-12-13T13:57:43.1681997Z .. Lockfiles considered:
+2026-12-13T13:57:43.1682912Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/Cargo.lock
+2026-12-13T13:57:43.1684261Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-account/Cargo.toml
+2026-12-13T13:57:43.1685681Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-auth/Cargo.toml
+2026-12-13T13:57:43.1686729Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-browse/Cargo.toml
+2026-12-13T13:57:43.1687828Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-cite/Cargo.toml
+2026-12-13T13:57:43.1688945Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-download/Cargo.toml
+2026-12-13T13:57:43.1690033Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-ffi/Cargo.toml
+2026-12-13T13:57:43.1691050Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-http/Cargo.toml
+2026-12-13T13:57:43.1692117Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-parse/Cargo.toml
+2026-12-13T13:57:43.1693193Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-search/Cargo.toml
+2026-12-13T13:57:43.1694441Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-store/Cargo.toml
+2026-12-13T13:57:43.1695448Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/core/rama-types/Cargo.toml
+2026-12-13T13:57:43.1696435Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/rust-toolchain.toml
+2026-12-13T13:57:43.1697484Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/tools/rama-inspect/Cargo.toml
+2026-12-13T13:57:43.1698619Z   - /home/runner/work/Rama_Unimal/Rama_Unimal/tools/uniffi-bindgen/Cargo.toml
+2026-12-13T13:57:43.1699863Z ##[endgroup]
+2026-12-13T13:57:43.1700283Z
+2026-12-13T13:57:43.1700643Z ... Restoring cache ...
+2026-12-13T13:57:43.2391671Z Cache hit for: v0-rust-rust-supply-Linux-x64-384145ca-0700fec6
+2026-12-13T13:57:43.6713262Z Received 66699685 of 66699685 (100.0%), 165.2 MBs/sec
+2026-12-13T13:57:43.6715120Z Cache Size: ~64 MB (66699685 B)
+2026-12-13T13:57:43.6749785Z [command]/usr/bin/tar -xf /home/runner/work/_temp/09a6226c-22dd-4a69-bc59-46a29eaf15b0/cache.tzst -P -C /home/runner/work/Rama_Unimal/Rama_Unimal --use-compress-program unzstd
+2026-12-13T13:57:44.1900558Z Cache restored successfully
+2026-12-13T13:57:44.1932323Z Restored from cache key "v0-rust-rust-supply-Linux-x64-384145ca-0700fec6" full match: true.
+2026-12-13T13:57:44.2140105Z ##[group]Run rustup toolchain install
+2026-12-13T13:57:44.2140495Z [36;1mrustup toolchain install[0m
+2026-12-13T13:57:44.2140908Z [36;1mif ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then[0m
+2026-12-13T13:57:44.2141451Z [36;1m  echo "::warning::Cargo.lock basi — diperbarui sebelum deny/audit"[0m
+2026-12-13T13:57:44.2141913Z [36;1m  cargo metadata --format-version 1 > /dev/null[0m
+2026-12-13T13:57:44.2142224Z [36;1mfi[0m
+2026-12-13T13:57:44.2180338Z shell: /usr/bin/bash -e {0}
+2026-12-13T13:57:44.2180615Z env:
+2026-12-13T13:57:44.2180812Z   CARGO_TERM_COLOR: always
+2026-12-13T13:57:44.2181052Z   CACHE_ON_FAILURE: false
+2026-12-13T13:57:44.2181278Z   CARGO_INCREMENTAL: 0
+2026-12-13T13:57:44.2181487Z ##[endgroup]
+2026-12-13T13:57:44.2306264Z info: using existing install for stable-x86_64-unknown-linux-gnu
+2026-12-13T13:57:44.2514770Z info: the active toolchain `stable-x86_64-unknown-linux-gnu` has been installed
+2026-12-13T13:57:44.2515948Z info: it's active because: overridden by '/home/runner/work/Rama_Unimal/Rama_Unimal/rust-toolchain.toml'
+2026-12-13T13:57:45.4216405Z ##[group]Run EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+2026-12-13T13:57:45.4216888Z with:
+2026-12-13T13:57:45.4217086Z   command: check
+2026-12-13T13:57:45.4217485Z   arguments: --all-features
+2026-12-13T13:57:45.4217733Z   manifest-path: ./Cargo.toml
+2026-12-13T13:57:45.4217971Z   log-level: warn
+2026-12-13T13:57:45.4218174Z   use-git-cli: false
+2026-12-13T13:57:45.4218371Z env:
+2026-12-13T13:57:45.4218551Z   CARGO_TERM_COLOR: always
+2026-12-13T13:57:45.4218779Z   CACHE_ON_FAILURE: false
+2026-12-13T13:57:45.4218998Z   CARGO_INCREMENTAL: 0
+2026-12-13T13:57:45.4219210Z ##[endgroup]
+2026-12-13T13:57:45.4334157Z ##[command]/usr/bin/docker run --name ed887ebc73be8a9c27428b9277db7d53f8eb8a_bfd095 --label ed887e --workdir /github/workspace --rm -e "CARGO_TERM_COLOR" -e "CACHE_ON_FAILURE" -e "CARGO_INCREMENTAL" -e "INPUT_COMMAND" -e "INPUT_ARGUMENTS" -e "INPUT_COMMAND-ARGUMENTS" -e "INPUT_MANIFEST-PATH" -e "INPUT_LOG-LEVEL" -e "INPUT_RUST-VERSION" -e "INPUT_CREDENTIALS" -e "INPUT_SSH-KEY" -e "INPUT_SSH-KNOWN-HOSTS" -e "INPUT_USE-GIT-CLI" -e "HOME" -e "GITHUB_JOB" -e "GITHUB_REF" -e "GITHUB_SHA" -e "GITHUB_REPOSITORY" -e "GITHUB_REPOSITORY_OWNER" -e "GITHUB_REPOSITORY_OWNER_ID" -e "GITHUB_RUN_ID" -e "GITHUB_RUN_NUMBER" -e "GITHUB_RETENTION_DAYS" -e "GITHUB_RUN_ATTEMPT" -e "GITHUB_ACTOR_ID" -e "GITHUB_ACTOR" -e "GITHUB_WORKFLOW" -e "GITHUB_HEAD_REF" -e "GITHUB_BASE_REF" -e "GITHUB_EVENT_NAME" -e "GITHUB_SERVER_URL" -e "GITHUB_API_URL" -e "GITHUB_GRAPHQL_URL" -e "GITHUB_REF_NAME" -e "GITHUB_REF_PROTECTED" -e "GITHUB_REF_TYPE" -e "GITHUB_WORKFLOW_REF" -e "GITHUB_WORKFLOW_SHA" -e "GITHUB_REPOSITORY_ID" -e "GITHUB_TRIGGERING_ACTOR" -e "GITHUB_WORKSPACE" -e "GITHUB_ACTION" -e "GITHUB_EVENT_PATH" -e "GITHUB_ACTION_REPOSITORY" -e "GITHUB_ACTION_REF" -e "GITHUB_PATH" -e "GITHUB_ENV" -e "GITHUB_STEP_SUMMARY" -e "GITHUB_STATE" -e "GITHUB_OUTPUT" -e "GITHUB_ARTIFACTS" -e "GITHUB_ARTIFACTS_LIST" -e "RUNNER_OS" -e "RUNNER_ARCH" -e "RUNNER_NAME" -e "RUNNER_ENVIRONMENT" -e "RUNNER_TOOL_CACHE" -e "RUNNER_TEMP" -e "RUNNER_WORKSPACE" -e "ACTIONS_RUNTIME_URL" -e "ACTIONS_RUNTIME_TOKEN" -e "ACTIONS_CACHE_URL" -e "ACTIONS_RESULTS_URL" -e "ACTIONS_CACHE_MODE" -e "ACTIONS_ORCHESTRATION_ID" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work/_temp":"/github/runner_temp" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" -v "/home/runner/work/_temp/_runner_file_commands":"/github/file_commands" -v "/home/runner/work/Rama_Unimal/Rama_Unimal":"/github/workspace" ed887e:bc73be8a9c27428b9277db7d53f8eb8a  "" "" "" "" "--log-level" "warn" "--manifest-path" "./Cargo.toml" "--all-features" "check" ""
+2026-12-13T13:57:47.2586514Z Default host: x86_64-unknown-linux-musl
+2026-12-13T13:57:47.2588977Z error: override toolchain 'stable-x86_64-unknown-linux-musl' is not installed: the toolchain file at '/github/workspace/rust-toolchain.toml' specifies an uninstalled toolchain
+2026-12-13T13:57:47.2590478Z rustup home:  /usr/local/rustup
+2026-12-13T13:57:47.2591091Z
+2026-12-13T13:57:47.2591463Z installed toolchains
+2026-12-13T13:57:47.2592028Z --------------------
+2026-12-13T13:57:47.2592695Z 1.85.0-x86_64-unknown-linux-musl (default)
+2026-12-13T13:57:47.2593260Z
+2026-12-13T13:57:47.2593749Z active toolchain
+2026-12-13T13:57:47.2594337Z ----------------
+2026-12-13T13:57:47.2682169Z info: syncing channel updates for 'stable-x86_64-unknown-linux-musl'
+2026-12-13T13:57:47.4075302Z info: latest update on 2026-11-27, rust version 1.100.1 (20ddd0171 2026-11-25)
+2026-12-13T13:57:47.4076091Z info: downloading component 'cargo'
+2026-12-13T13:57:47.5316830Z info: downloading component 'clippy'
+2026-12-13T13:57:47.7529495Z info: downloading component 'rust-std' for 'aarch64-linux-android'
+2026-12-13T13:57:48.0029032Z info: downloading component 'rust-std' for 'armv7-linux-androideabi'
+2026-12-13T13:57:48.2157018Z info: downloading component 'rust-std'
+2026-12-13T13:57:48.5133864Z info: downloading component 'rustc'
+2026-12-13T13:57:49.3496177Z info: downloading component 'rustfmt'
+2026-12-13T13:57:49.3908303Z info: installing component 'cargo'
+2026-12-13T13:57:50.2377660Z info: installing component 'clippy'
+2026-12-13T13:57:50.5899540Z info: installing component 'rust-std' for 'aarch64-linux-android'
+2026-12-13T13:57:52.7058559Z info: installing component 'rust-std' for 'armv7-linux-androideabi'
+2026-12-13T13:57:54.6316438Z info: installing component 'rust-std'
+2026-12-13T13:57:57.5185018Z info: installing component 'rustc'
+2026-12-13T13:58:04.3315130Z info: installing component 'rustfmt'
+2026-12-13T13:58:04.6726821Z info: the active toolchain `stable-x86_64-unknown-linux-musl` has been installed
+2026-12-13T13:58:04.6727836Z info: it's active because: overridden by '/github/workspace/rust-toolchain.toml'
+2026-12-13T13:58:08.5026434Z [0m[1m[38;5;11mwarning[license-not-encountered][0m[1m: license was not encountered[0m
+2026-12-13T13:58:08.5028648Z    [0m[36m┌─[0m ./deny.toml:22:6
+2026-12-13T13:58:08.5030043Z    [0m[36m│[0m
+2026-12-13T13:58:08.5032928Z [0m[36m22[0m [0m[36m│[0m     "[0m[33mBSD-2-Clause[0m",
+2026-12-13T13:58:08.5035433Z    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━[0m [0m[33munmatched license allowance[0m
+2026-12-13T13:58:08.5036347Z
+2026-12-13T13:58:08.5037292Z [0m[1m[38;5;11mwarning[license-not-encountered][0m[1m: license was not encountered[0m
+2026-12-13T13:58:08.5038563Z    [0m[36m┌─[0m ./deny.toml:30:6
+2026-12-13T13:58:08.5118525Z    [0m[36m│[0m
+2026-12-13T13:58:08.5119355Z [0m[36m30[0m [0m[36m│[0m     "[0m[33mOpenSSL[0m",
+2026-12-13T13:58:08.5120582Z    [0m[36m│[0m      [0m[33m━━━━━━━[0m [0m[33munmatched license allowance[0m
+2026-12-13T13:58:08.5121368Z
+2026-12-13T13:58:08.5122081Z [0m[1m[38;5;11mwarning[license-not-encountered][0m[1m: license was not encountered[0m
+2026-12-13T13:58:08.5123607Z    [0m[36m┌─[0m ./deny.toml:26:6
+2026-12-13T13:58:08.5124116Z    [0m[36m│[0m
+2026-12-13T13:58:08.5125046Z [0m[36m26[0m [0m[36m│[0m     "[0m[33mUnicode-DFS-2016[0m",
+2026-12-13T13:58:08.5126191Z    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━━━━━[0m [0m[33munmatched license allowance[0m
+2026-12-13T13:58:08.5126868Z
+2026-12-13T13:58:08.5127522Z [0m[1m[38;5;11mwarning[license-not-encountered][0m[1m: license was not encountered[0m
+2026-12-13T13:58:08.5128600Z    [0m[36m┌─[0m ./deny.toml:27:6
+2026-12-13T13:58:08.5129229Z    [0m[36m│[0m
+2026-12-13T13:58:08.5129795Z [0m[36m27[0m [0m[36m│[0m     "[0m[33mZlib[0m",
+2026-12-13T13:58:08.5130630Z    [0m[36m│[0m      [0m[33m━━━━[0m [0m[33munmatched license allowance[0m
+2026-12-13T13:58:08.5131098Z
+2026-12-13T13:58:08.5131667Z [0m[1m[38;5;11mwarning[duplicate][0m[1m: found 2 duplicate entries for crate 'syn'[0m
+2026-12-13T13:58:08.5132529Z     [0m[36m┌─[0m /github/workspace/Cargo.lock:178:1
+2026-12-13T13:58:08.5133054Z     [0m[36m│[0m
+2026-12-13T13:58:08.5134248Z [0m[36m178[0m [0m[36m│[0m [0m[33m╭[0m [0m[33msyn 2.0.119 registry+https://github.com/rust-lang/crates.io-index[0m
+2026-12-13T13:58:08.5135671Z [0m[36m179[0m [0m[36m│[0m [0m[33m│[0m [0m[33msyn 3.0.10 registry+https://github.com/rust-lang/crates.io-index[0m
+2026-12-13T13:58:08.5137031Z     [0m[36m│[0m [0m[33m╰[0m[0m[33m────────────────────────────────────────────────────────────────┘ lock entries[0m
+2026-12-13T13:58:08.5137792Z     [0m[36m│[0m
+2026-12-13T13:58:08.5138185Z     [0m[36m├[0m syn v2.0.119
+2026-12-13T13:58:08.5138653Z       ├── derive_more-impl v2.1.1
+2026-12-13T13:58:08.5139217Z       │   └── derive_more v2.1.1
+2026-12-13T13:58:08.5139733Z       │       └── selectors v0.41.0
+2026-12-13T13:58:08.5140201Z       │           └── scraper v0.29.0
+2026-12-13T13:58:08.5140718Z       │               ├── rama-account v0.1.0
+2026-12-13T13:58:08.5141222Z       │               │   └── rama-ffi v0.1.0
+2026-12-13T13:58:08.5141782Z       │               ├── rama-browse v0.1.0
+2026-12-13T13:58:08.5142306Z       │               │   └── rama-search v0.1.0
+2026-12-13T13:58:08.5143155Z       │               ├── rama-inspect v0.1.0
+2026-12-13T13:58:08.5143891Z       │               ├── rama-parse v0.1.0
+2026-12-13T13:58:08.5144455Z       │               │   ├── rama-account v0.1.0 (*)
+2026-12-13T13:58:08.5145417Z       │               │   ├── rama-browse v0.1.0 (*)
+2026-12-13T13:58:08.5146101Z       │               │   └── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5146715Z       │               └── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5147249Z       ├── jni-macros v0.22.4
+2026-12-13T13:58:08.5147677Z       │   └── jni v0.22.4
+2026-12-13T13:58:08.5148165Z       │       └── rustls-platform-verifier v0.7.1
+2026-12-13T13:58:08.5148718Z       │           └── reqwest v0.13.5
+2026-12-13T13:58:08.5149306Z       │               ├── rama-http v0.1.0
+2026-12-13T13:58:08.5149864Z       │               │   ├── rama-auth v0.1.0
+2026-12-13T13:58:08.5150418Z       │               │   │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5151051Z       │               │   ├── rama-download v0.1.0
+2026-12-13T13:58:08.5151663Z       │               │   │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5152220Z       │               │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5152853Z       │               └── rama-inspect v0.1.0 (*)
+2026-12-13T13:58:08.5153375Z       ├── jni-sys-macros v0.4.1
+2026-12-13T13:58:08.5154052Z       │   └── jni-sys v0.4.1
+2026-12-13T13:58:08.5154532Z       │       └── jni v0.22.4 (*)
+2026-12-13T13:58:08.5155019Z       ├── phf_macros v0.14.0
+2026-12-13T13:58:08.5155444Z       │   └── phf v0.14.0
+2026-12-13T13:58:08.5155908Z       │       ├── cssparser v0.38.0
+2026-12-13T13:58:08.5156391Z       │       │   ├── scraper v0.29.0 (*)
+2026-12-13T13:58:08.5156907Z       │       │   └── selectors v0.41.0 (*)
+2026-12-13T13:58:08.5157459Z       │       └── web_atoms v0.3.0
+2026-12-13T13:58:08.5157997Z       │           └── markup5ever v0.40.0
+2026-12-13T13:58:08.5158568Z       │               └── html5ever v0.40.1
+2026-12-13T13:58:08.5159112Z       │                   └── scraper v0.29.0 (*)
+2026-12-13T13:58:08.5159659Z       ├── scroll_derive v0.12.1
+2026-12-13T13:58:08.5160169Z       │   └── scroll v0.12.0
+2026-12-13T13:58:08.5160677Z       │       └── goblin v0.8.2
+2026-12-13T13:58:08.5161176Z       │           └── uniffi_bindgen v0.33.0
+2026-12-13T13:58:08.5161717Z       │               └── uniffi v0.33.0
+2026-12-13T13:58:08.5162331Z       │                   ├── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5162934Z       │                   └── uniffi-bindgen v0.1.0
+2026-12-13T13:58:08.5163641Z       ├── uniffi_internal_macros v0.33.0
+2026-12-13T13:58:08.5164149Z       │   ├── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5164637Z       │   ├── uniffi_meta v0.33.0
+2026-12-13T13:58:08.5165177Z       │   │   ├── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5165717Z       │   │   ├── uniffi_macros v0.33.0
+2026-12-13T13:58:08.5166307Z       │   │   │   └── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5166828Z       │   │   ├── uniffi_parse_rs v0.33.0
+2026-12-13T13:58:08.5167395Z       │   │   │   └── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5167965Z       │   │   └── uniffi_udl v0.33.0
+2026-12-13T13:58:08.5168464Z       │   │       └── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5169030Z       │   └── uniffi_pipeline v0.33.0
+2026-12-13T13:58:08.5169628Z       │       ├── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5170131Z       │       ├── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5170622Z       │       └── uniffi_meta v0.33.0 (*)
+2026-12-13T13:58:08.5171126Z       ├── uniffi_macros v0.33.0 (*)
+2026-12-13T13:58:08.5171669Z       └── uniffi_parse_rs v0.33.0 (*)
+2026-12-13T13:58:08.5172199Z     [0m[36m├[0m syn v3.0.10
+2026-12-13T13:58:08.5172695Z       ├── askama_derive v0.16.1
+2026-12-13T13:58:08.5173164Z       │   └── askama_macros v0.16.1
+2026-12-13T13:58:08.5173853Z       │       └── askama v0.16.1
+2026-12-13T13:58:08.5174321Z       │           └── uniffi_bindgen v0.33.0
+2026-12-13T13:58:08.5174848Z       │               └── uniffi v0.33.0
+2026-12-13T13:58:08.5175653Z       │                   ├── rama-ffi v0.1.0
+2026-12-13T13:58:08.5176281Z       │                   └── uniffi-bindgen v0.1.0
+2026-12-13T13:58:08.5176818Z       ├── async-trait v0.1.92
+2026-12-13T13:58:08.5177563Z       │   └── uniffi_core v0.33.0
+2026-12-13T13:58:08.5178061Z       │       └── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5178503Z       ├── clap_derive v4.6.9
+2026-12-13T13:58:08.5178937Z       │   └── clap v4.6.10
+2026-12-13T13:58:08.5179367Z       │       └── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5179940Z       ├── cssparser-macros v0.7.1
+2026-12-13T13:58:08.5180518Z       │   └── cssparser v0.38.0
+2026-12-13T13:58:08.5180967Z       │       ├── scraper v0.29.0
+2026-12-13T13:58:08.5181500Z       │       │   ├── rama-account v0.1.0
+2026-12-13T13:58:08.5182021Z       │       │   │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5182518Z       │       │   ├── rama-browse v0.1.0
+2026-12-13T13:58:08.5183022Z       │       │   │   └── rama-search v0.1.0
+2026-12-13T13:58:08.5183746Z       │       │   ├── rama-inspect v0.1.0
+2026-12-13T13:58:08.5184346Z       │       │   ├── rama-parse v0.1.0
+2026-12-13T13:58:08.5184948Z       │       │   │   ├── rama-account v0.1.0 (*)
+2026-12-13T13:58:08.5185497Z       │       │   │   ├── rama-browse v0.1.0 (*)
+2026-12-13T13:58:08.5186050Z       │       │   │   └── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5186590Z       │       │   └── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5187079Z       │       └── selectors v0.41.0
+2026-12-13T13:58:08.5187573Z       │           └── scraper v0.29.0 (*)
+2026-12-13T13:58:08.5188091Z       ├── displaydoc v0.2.7
+2026-12-13T13:58:08.5188531Z       │   ├── icu_collections v2.4.0
+2026-12-13T13:58:08.5189032Z       │   │   ├── icu_normalizer v2.4.0
+2026-12-13T13:58:08.5189630Z       │   │   │   └── idna_adapter v1.2.2
+2026-12-13T13:58:08.5190128Z       │   │   │       └── idna v1.1.0
+2026-12-13T13:58:08.5190612Z       │   │   │           └── url v2.5.9
+2026-12-13T13:58:08.5191234Z       │   │   │               ├── rama-browse v0.1.0 (*)
+2026-12-13T13:58:08.5191839Z       │   │   │               ├── rama-parse v0.1.0 (*)
+2026-12-13T13:58:08.5192445Z       │   │   │               ├── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5193102Z       │   │   │               ├── reqwest v0.13.5
+2026-12-13T13:58:08.5193933Z       │   │   │               │   ├── rama-http v0.1.0
+2026-12-13T13:58:08.5194578Z       │   │   │               │   │   ├── rama-auth v0.1.0
+2026-12-13T13:58:08.5195249Z       │   │   │               │   │   │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5195923Z       │   │   │               │   │   ├── rama-download v0.1.0
+2026-12-13T13:58:08.5196551Z       │   │   │               │   │   │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5197195Z       │   │   │               │   │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5197867Z       │   │   │               │   └── rama-inspect v0.1.0 (*)
+2026-12-13T13:58:08.5198502Z       │   │   │               └── tower-http v0.6.11
+2026-12-13T13:58:08.5199358Z       │   │   │                   └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5199926Z       │   │   └── icu_properties v2.4.0
+2026-12-13T13:58:08.5200468Z       │   │       └── idna_adapter v1.2.2 (*)
+2026-12-13T13:58:08.5201043Z       │   ├── icu_locale_core v2.4.0
+2026-12-13T13:58:08.5201823Z       │   │   ├── icu_properties v2.4.0 (*)
+2026-12-13T13:58:08.5202387Z       │   │   └── icu_provider v2.4.0
+2026-12-13T13:58:08.5202965Z       │   │       ├── icu_normalizer v2.4.0 (*)
+2026-12-13T13:58:08.5203678Z       │   │       └── icu_properties v2.4.0 (*)
+2026-12-13T13:58:08.5204221Z       │   ├── icu_properties v2.4.0 (*)
+2026-12-13T13:58:08.5204777Z       │   ├── icu_provider v2.4.0 (*)
+2026-12-13T13:58:08.5205284Z       │   ├── tinystr v0.8.5
+2026-12-13T13:58:08.5205760Z       │   │   └── icu_locale_core v2.4.0 (*)
+2026-12-13T13:58:08.5206232Z       │   └── zerotrie v0.2.5
+2026-12-13T13:58:08.5206690Z       │       ├── icu_properties v2.4.0 (*)
+2026-12-13T13:58:08.5207196Z       │       └── icu_provider v2.4.0 (*)
+2026-12-13T13:58:08.5207746Z       ├── serde_derive v1.0.230
+2026-12-13T13:58:08.5208211Z       │   ├── askama_derive v0.16.1 (*)
+2026-12-13T13:58:08.5208766Z       │   ├── askama_parser v0.16.1
+2026-12-13T13:58:08.5209304Z       │   │   └── askama_derive v0.16.1 (*)
+2026-12-13T13:58:08.5209934Z       │   └── serde v1.0.230
+2026-12-13T13:58:08.5210435Z       │       ├── askama_derive v0.16.1 (*)
+2026-12-13T13:58:08.5210957Z       │       ├── askama_parser v0.16.1 (*)
+2026-12-13T13:58:08.5211569Z       │       ├── basic-toml v0.1.10
+2026-12-13T13:58:08.5212070Z       │       │   └── askama_derive v0.16.1 (*)
+2026-12-13T13:58:08.5212602Z       │       ├── cargo_metadata v0.23.1
+2026-12-13T13:58:08.5213193Z       │       │   ├── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5213925Z       │       │   └── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5214554Z       │       ├── rama-types v0.1.0
+2026-12-13T13:58:08.5215081Z       │       │   ├── rama-browse v0.1.0 (*)
+2026-12-13T13:58:08.5215591Z       │       │   ├── rama-cite v0.1.0
+2026-12-13T13:58:08.5216121Z       │       │   ├── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5216749Z       │       │   ├── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5217403Z       │       │   └── rama-store v0.1.0
+2026-12-13T13:58:08.5217919Z       │       ├── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5218434Z       │       ├── uniffi_macros v0.33.0
+2026-12-13T13:58:08.5219013Z       │       │   └── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5219629Z       │       └── uniffi_parse_rs v0.33.0
+2026-12-13T13:58:08.5220222Z       │           └── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5220751Z       ├── synstructure v0.14.0
+2026-12-13T13:58:08.5221266Z       │   ├── yoke-derive v0.8.4
+2026-12-13T13:58:08.5221822Z       │   │   └── yoke v0.8.4
+2026-12-13T13:58:08.5222308Z       │   │       ├── icu_collections v2.4.0 (*)
+2026-12-13T13:58:08.5222914Z       │   │       ├── icu_provider v2.4.0 (*)
+2026-12-13T13:58:08.5223587Z       │   │       ├── zerotrie v0.2.5 (*)
+2026-12-13T13:58:08.5224167Z       │   │       └── zerovec v0.11.9
+2026-12-13T13:58:08.5224750Z       │   │           ├── icu_collections v2.4.0 (*)
+2026-12-13T13:58:08.5225300Z       │   │           ├── icu_locale_core v2.4.0 (*)
+2026-12-13T13:58:08.5225892Z       │   │           ├── icu_normalizer v2.4.0 (*)
+2026-12-13T13:58:08.5226608Z       │   │           ├── icu_properties v2.4.0 (*)
+2026-12-13T13:58:08.5227194Z       │   │           ├── icu_provider v2.4.0 (*)
+2026-12-13T13:58:08.5227793Z       │   │           ├── potential_utf v0.1.6
+2026-12-13T13:58:08.5228367Z       │   │           │   └── icu_collections v2.4.0 (*)
+2026-12-13T13:58:08.5228972Z       │   │           └── tinystr v0.8.5 (*)
+2026-12-13T13:58:08.5229518Z       │   └── zerofrom-derive v0.1.8
+2026-12-13T13:58:08.5230066Z       │       └── zerofrom v0.1.8
+2026-12-13T13:58:08.5230570Z       │           ├── icu_collections v2.4.0 (*)
+2026-12-13T13:58:08.5231153Z       │           ├── icu_provider v2.4.0 (*)
+2026-12-13T13:58:08.5231648Z       │           ├── yoke v0.8.4 (*)
+2026-12-13T13:58:08.5232372Z       │           ├── zerotrie v0.2.5 (*)
+2026-12-13T13:58:08.5232904Z       │           └── zerovec v0.11.9 (*)
+2026-12-13T13:58:08.5233654Z       ├── thiserror-impl v2.0.21
+2026-12-13T13:58:08.5234495Z       │   └── thiserror v2.0.21
+2026-12-13T13:58:08.5234982Z       │       ├── cargo_metadata v0.23.1 (*)
+2026-12-13T13:58:08.5235502Z       │       ├── jni v0.22.4
+2026-12-13T13:58:08.5236153Z       │       │   └── rustls-platform-verifier v0.7.1
+2026-12-13T13:58:08.5236791Z       │       │       └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5237325Z       │       ├── rama-account v0.1.0 (*)
+2026-12-13T13:58:08.5237979Z       │       ├── rama-auth v0.1.0 (*)
+2026-12-13T13:58:08.5238471Z       │       ├── rama-browse v0.1.0 (*)
+2026-12-13T13:58:08.5239026Z       │       ├── rama-download v0.1.0 (*)
+2026-12-13T13:58:08.5239523Z       │       ├── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5240028Z       │       ├── rama-http v0.1.0 (*)
+2026-12-13T13:58:08.5240595Z       │       ├── rama-inspect v0.1.0 (*)
+2026-12-13T13:58:08.5241106Z       │       ├── rama-parse v0.1.0 (*)
+2026-12-13T13:58:08.5241651Z       │       ├── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5242275Z       │       ├── rama-store v0.1.0 (*)
+2026-12-13T13:58:08.5242971Z       │       └── uniffi_parse_rs v0.33.0 (*)
+2026-12-13T13:58:08.5243802Z       ├── wasm-bindgen-macro-support v0.2.130
+2026-12-13T13:58:08.5244361Z       │   └── wasm-bindgen-macro v0.2.130
+2026-12-13T13:58:08.5244932Z       │       └── wasm-bindgen v0.2.130
+2026-12-13T13:58:08.5245492Z       │           ├── js-sys v0.3.107
+2026-12-13T13:58:08.5245994Z       │           │   ├── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5246582Z       │           │   ├── wasm-bindgen-futures v0.4.80
+2026-12-13T13:58:08.5247158Z       │           │   │   └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5247748Z       │           │   └── web-sys v0.3.107
+2026-12-13T13:58:08.5248310Z       │           │       └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5248842Z       │           ├── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5249426Z       │           ├── wasm-bindgen-futures v0.4.80 (*)
+2026-12-13T13:58:08.5250078Z       │           └── web-sys v0.3.107 (*)
+2026-12-13T13:58:08.5250632Z       ├── yoke-derive v0.8.4 (*)
+2026-12-13T13:58:08.5251179Z       ├── zerofrom-derive v0.1.8 (*)
+2026-12-13T13:58:08.5251647Z       └── zerovec-derive v0.11.7
+2026-12-13T13:58:08.5252110Z           └── zerovec v0.11.9 (*)
+2026-12-13T13:58:08.5252379Z
+2026-12-13T13:58:08.5253011Z [0m[1m[38;5;11mwarning[duplicate][0m[1m: found 2 duplicate entries for crate 'windows-link'[0m
+2026-12-13T13:58:08.5254148Z     [0m[36m┌─[0m /github/workspace/Cargo.lock:235:1
+2026-12-13T13:58:08.5254717Z     [0m[36m│[0m
+2026-12-13T13:58:08.5255743Z [0m[36m235[0m [0m[36m│[0m [0m[33m╭[0m [0m[33mwindows-link 0.2.1 registry+https://github.com/rust-lang/crates.io-index[0m
+2026-12-13T13:58:08.5257685Z [0m[36m236[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows-link 0.101.0 registry+https://github.com/rust-lang/crates.io-index[0m
+2026-12-13T13:58:08.5259230Z     [0m[36m│[0m [0m[33m╰[0m[0m[33m──────────────────────────────────────────────────────────────────────────┘ lock entries[0m
+2026-12-13T13:58:08.5260205Z     [0m[36m│[0m
+2026-12-13T13:58:08.5260954Z     [0m[36m├[0m windows-link v0.2.1
+2026-12-13T13:58:08.5261419Z       ├── jni v0.22.4
+2026-12-13T13:58:08.5261880Z       │   └── rustls-platform-verifier v0.7.1
+2026-12-13T13:58:08.5262537Z       │       └── reqwest v0.13.5
+2026-12-13T13:58:08.5263101Z       │           ├── rama-http v0.1.0
+2026-12-13T13:58:08.5263852Z       │           │   ├── rama-auth v0.1.0
+2026-12-13T13:58:08.5264458Z       │           │   │   └── rama-ffi v0.1.0
+2026-12-13T13:58:08.5265027Z       │           │   ├── rama-download v0.1.0
+2026-12-13T13:58:08.5265564Z       │           │   │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5266140Z       │           │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5266717Z       │           └── rama-inspect v0.1.0
+2026-12-13T13:58:08.5267294Z       ├── parking_lot_core v0.9.12
+2026-12-13T13:58:08.5267770Z       │   └── parking_lot v0.12.5
+2026-12-13T13:58:08.5268324Z       │       └── string_cache v0.11.0
+2026-12-13T13:58:08.5268833Z       │           └── web_atoms v0.3.0
+2026-12-13T13:58:08.5269368Z       │               └── markup5ever v0.40.0
+2026-12-13T13:58:08.5269998Z       │                   └── html5ever v0.40.1
+2026-12-13T13:58:08.5270651Z       │                       └── scraper v0.29.0
+2026-12-13T13:58:08.5271245Z       │                           ├── rama-account v0.1.0
+2026-12-13T13:58:08.5271871Z       │                           │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5272482Z       │                           ├── rama-browse v0.1.0
+2026-12-13T13:58:08.5273143Z       │                           │   └── rama-search v0.1.0
+2026-12-13T13:58:08.5273948Z       │                           ├── rama-inspect v0.1.0 (*)
+2026-12-13T13:58:08.5274652Z       │                           ├── rama-parse v0.1.0
+2026-12-13T13:58:08.5275333Z       │                           │   ├── rama-account v0.1.0 (*)
+2026-12-13T13:58:08.5276073Z       │                           │   ├── rama-browse v0.1.0 (*)
+2026-12-13T13:58:08.5276866Z       │                           │   └── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5277583Z       │                           └── rama-search v0.1.0 (*)
+2026-12-13T13:58:08.5278189Z       └── windows-sys v0.61.2
+2026-12-13T13:58:08.5278675Z           ├── errno v0.3.15
+2026-12-13T13:58:08.5279210Z           │   └── rustix v1.1.6
+2026-12-13T13:58:08.5279776Z           │       └── tempfile v3.27.0
+2026-12-13T13:58:08.5280376Z           │           ├── (dev) rama-download v0.1.0 (*)
+2026-12-13T13:58:08.5280976Z           │           ├── (dev) rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5281699Z           │           ├── (dev) rama-store v0.1.0
+2026-12-13T13:58:08.5282328Z           │           ├── uniffi_bindgen v0.33.0
+2026-12-13T13:58:08.5282910Z           │           │   └── uniffi v0.33.0
+2026-12-13T13:58:08.5283805Z           │           │       ├── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5284578Z           │           │       └── uniffi-bindgen v0.1.0
+2026-12-13T13:58:08.5285221Z           │           └── uniffi_pipeline v0.33.0
+2026-12-13T13:58:08.5285804Z           │               ├── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5286461Z           │               ├── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5287174Z           │               └── uniffi_meta v0.33.0
+2026-12-13T13:58:08.5287848Z           │                   ├── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5288471Z           │                   ├── uniffi_macros v0.33.0
+2026-12-13T13:58:08.5289057Z           │                   │   └── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5289688Z           │                   ├── uniffi_parse_rs v0.33.0
+2026-12-13T13:58:08.5290298Z           │                   │   └── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5290970Z           │                   └── uniffi_udl v0.33.0
+2026-12-13T13:58:08.5291953Z           │                       └── uniffi_bindgen v0.33.0 (*)
+2026-12-13T13:58:08.5292593Z           ├── mio v1.2.6
+2026-12-13T13:58:08.5293010Z           │   └── tokio v1.54.2
+2026-12-13T13:58:08.5293734Z           │       ├── async-compat v0.2.7
+2026-12-13T13:58:08.5294578Z           │       │   └── uniffi_core v0.33.0
+2026-12-13T13:58:08.5295142Z           │       │       └── uniffi v0.33.0 (*)
+2026-12-13T13:58:08.5295773Z           │       ├── h2 v0.4.21
+2026-12-13T13:58:08.5296344Z           │       │   ├── hyper v1.13.1
+2026-12-13T13:58:08.5296882Z           │       │   │   ├── hyper-rustls v0.27.10
+2026-12-13T13:58:08.5297579Z           │       │   │   │   └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5298136Z           │       │   │   ├── hyper-util v0.1.22
+2026-12-13T13:58:08.5298773Z           │       │   │   │   ├── hyper-rustls v0.27.10 (*)
+2026-12-13T13:58:08.5299488Z           │       │   │   │   └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5300046Z           │       │   │   └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5300703Z           │       │   └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5301243Z           │       ├── hyper v1.13.1 (*)
+2026-12-13T13:58:08.5301835Z           │       ├── hyper-rustls v0.27.10 (*)
+2026-12-13T13:58:08.5302526Z           │       ├── hyper-util v0.1.22 (*)
+2026-12-13T13:58:08.5303173Z           │       ├── (dev) rama-auth v0.1.0 (*)
+2026-12-13T13:58:08.5303961Z           │       ├── (dev) rama-download v0.1.0 (*)
+2026-12-13T13:58:08.5304649Z           │       ├── (dev) rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5305335Z           │       ├── rama-http v0.1.0 (*)
+2026-12-13T13:58:08.5305924Z           │       ├── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5306440Z           │       ├── tokio-rustls v0.26.6
+2026-12-13T13:58:08.5307112Z           │       │   ├── hyper-rustls v0.27.10 (*)
+2026-12-13T13:58:08.5307808Z           │       │   └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5308484Z           │       ├── tokio-util v0.7.20
+2026-12-13T13:58:08.5309047Z           │       │   └── h2 v0.4.21 (*)
+2026-12-13T13:58:08.5309592Z           │       ├── tower v0.5.3
+2026-12-13T13:58:08.5310162Z           │       │   ├── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5310800Z           │       │   └── tower-http v0.6.11
+2026-12-13T13:58:08.5311467Z           │       │       └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5312035Z           │       └── wasm-bindgen-futures v0.4.80
+2026-12-13T13:58:08.5312680Z           │           └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5313221Z           ├── rustix v1.1.6 (*)
+2026-12-13T13:58:08.5313969Z           ├── rustls-platform-verifier v0.7.1 (*)
+2026-12-13T13:58:08.5314563Z           ├── socket2 v0.6.7
+2026-12-13T13:58:08.5315027Z           │   ├── hyper-util v0.1.22 (*)
+2026-12-13T13:58:08.5315590Z           │   └── tokio v1.54.2 (*)
+2026-12-13T13:58:08.5316053Z           ├── tempfile v3.27.0 (*)
+2026-12-13T13:58:08.5316514Z           ├── tokio v1.54.2 (*)
+2026-12-13T13:58:08.5316967Z           └── winapi-util v0.1.11
+2026-12-13T13:58:08.5317557Z               ├── same-file v1.0.6
+2026-12-13T13:58:08.5318119Z               │   └── walkdir v2.5.1
+2026-12-13T13:58:08.5318670Z               │       └── (build) jni v0.22.4 (*)
+2026-12-13T13:58:08.5319229Z               ├── termcolor v1.4.1
+2026-12-13T13:58:08.5319859Z               │   └── codespan-reporting v0.13.1
+2026-12-13T13:58:08.5320460Z               │       └── uniffi_parse_rs v0.33.0 (*)
+2026-12-13T13:58:08.5321131Z               └── walkdir v2.5.1 (*)
+2026-12-13T13:58:08.5321663Z     [0m[36m├[0m windows-link v0.101.0
+2026-12-13T13:58:08.5322229Z       ├── windows-registry v0.101.0
+2026-12-13T13:58:08.5322842Z       │   └── hyper-util v0.1.22
+2026-12-13T13:58:08.5323313Z       │       ├── hyper-rustls v0.27.10
+2026-12-13T13:58:08.5323996Z       │       │   └── reqwest v0.13.5
+2026-12-13T13:58:08.5324588Z       │       │       ├── rama-http v0.1.0
+2026-12-13T13:58:08.5325194Z       │       │       │   ├── rama-auth v0.1.0
+2026-12-13T13:58:08.5325768Z       │       │       │   │   └── rama-ffi v0.1.0
+2026-12-13T13:58:08.5326596Z       │       │       │   ├── rama-download v0.1.0
+2026-12-13T13:58:08.5327202Z       │       │       │   │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5327863Z       │       │       │   └── rama-ffi v0.1.0 (*)
+2026-12-13T13:58:08.5328787Z       │       │       └── rama-inspect v0.1.0
+2026-12-13T13:58:08.5329420Z       │       └── reqwest v0.13.5 (*)
+2026-12-13T13:58:08.5330030Z       ├── windows-result v0.101.0
+2026-12-13T13:58:08.5330532Z       │   └── windows-registry v0.101.0 (*)
+2026-12-13T13:58:08.5331063Z       └── windows-strings v0.101.0
+2026-12-13T13:58:08.5331673Z           └── windows-registry v0.101.0 (*)
+2026-12-13T13:58:08.5332033Z
+2026-12-13T13:58:08.5638374Z advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok[0m
+2026-12-13T13:58:12.5836694Z ##[group]Run cargo install cargo-audit --version 0.23.0 --locked
+2026-12-13T13:58:12.5837310Z [36;1mcargo install cargo-audit --version 0.23.0 --locked[0m
+2026-12-13T13:58:12.5837726Z [36;1mcargo audit[0m
+2026-12-13T13:58:12.5871294Z shell: /usr/bin/bash -e {0}
+2026-12-13T13:58:12.5871593Z env:
+2026-12-13T13:58:12.5871830Z   CARGO_TERM_COLOR: always
+2026-12-13T13:58:12.5872142Z   CACHE_ON_FAILURE: false
+2026-12-13T13:58:12.5872452Z   CARGO_INCREMENTAL: 0
+2026-12-13T13:58:12.5872716Z ##[endgroup]
+2026-12-13T13:58:12.6548759Z [1m[92m    Updating[0m crates.io index
+2026-12-13T13:58:12.6795230Z [1m[92m Downloading[0m crates ...
+2026-12-13T13:58:12.7907618Z [1m[92m  Downloaded[0m cargo-audit v0.23.0
+2026-12-13T13:58:12.8206544Z [1m[92m     Ignored[0m package `cargo-audit v0.23.0` is already installed, use --force to override
+2026-12-13T13:58:12.8738784Z [0m[0m[1m[32m    Fetching[0m advisory database from `https://github.com/RustSec/advisory-db.git`
+2026-12-13T13:58:14.5059231Z [0m[0m[1m[32m      Loaded[0m 1641 security advisories (from /home/runner/.cargo/advisory-db)
+2026-12-13T13:58:14.5060517Z [0m[0m[1m[32m    Updating[0m crates.io index
+2026-12-13T13:58:14.5215725Z [0m[0m[1m[32m    Scanning[0m Cargo.lock for vulnerabilities (275 crate dependencies)
+2026-12-13T13:58:14.6916348Z [0m[0m[1m[33mCrate:    [0m basic-toml
+2026-12-13T13:58:14.6917055Z [0m[0m[1m[33mVersion:  [0m 0.1.10
+2026-12-13T13:58:14.6918476Z [0m[0m[1m[33mwarning:[0m 1 allowed warning found
+2026-12-13T13:58:14.6919186Z [0m[0m[1m[33mWarning:  [0m unmaintained
+2026-12-13T13:58:14.6921869Z [0m[0m[1m[33mTitle:    [0m `basic-toml` is unmaintained
+2026-12-13T13:58:14.6922976Z [0m[0m[1m[33mDate:     [0m 2026-09-26
+2026-12-13T13:58:14.6923863Z [0m[0m[1m[33mID:       [0m RUSTSEC-2026-0374
+2026-12-13T13:58:14.6924763Z [0m[0m[1m[33mURL:      [0m https://rustsec.org/advisories/RUSTSEC-2026-0374
+2026-12-13T13:58:14.6925682Z [0m[0m[1m[31mSolution: [0m No fixed upgrade is available!
+2026-12-13T13:58:14.6926149Z
+2026-12-13T13:58:14.7214630Z Post job cleanup.
+2026-12-13T13:58:14.8519780Z Cache up-to-date.
+2026-12-13T13:58:14.8692684Z Post job cleanup.
+2026-12-13T13:58:14.9639442Z [command]/usr/bin/git version
+2026-12-13T13:58:14.9690707Z git version 2.56.1
+2026-12-13T13:58:14.9734291Z Temporarily overriding HOME='/home/runner/work/_temp/ade3123b-b78a-4a64-a79f-74451a8bd90a' before making global git config changes
+2026-12-13T13:58:14.9735943Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T13:58:14.9740557Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Rama_Unimal/Rama_Unimal
+2026-12-13T13:58:14.9781415Z Removing SSH command configuration
+2026-12-13T13:58:14.9788983Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T13:58:14.9832536Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T13:58:15.0164647Z Removing HTTP extra header
+2026-12-13T13:58:15.0171606Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T13:58:15.0216050Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T13:58:15.0543552Z Removing includeIf entries pointing to credentials config files
+2026-12-13T13:58:15.0545352Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T13:58:15.0570278Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T13:58:15.0986999Z Cleaning up orphan processes
