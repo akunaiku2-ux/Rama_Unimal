@@ -307,7 +307,7 @@ pub struct ItemDetail {
     pub title: String,
     pub authors: Vec<AuthorName>,
     pub date: String,
-    pub abstract: String,
+    pub abstrak: String,
     pub department: String,
     pub subjects: Vec<String>,
     pub files: Vec<FileRef>,
@@ -642,7 +642,7 @@ fn detail_dari_json(base: &str, id: &str, n: &serde_json::Value) -> ItemDetail {
         title: teks(n, "title"),
         authors,
         date: teks(n, "date"),
-        abstract: teks(n, "abstract"),
+        abstrak: teks(n, "abstract"),
         department: teks_longgar(n, "department"),
         subjects: daftar_teks(n, "subjects"),
         files,
@@ -1037,7 +1037,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
             let d = item_detail_di(&base, "123").await.unwrap();
             assert_eq!(d.title, "Judul Tesis");
             assert_eq!(d.date, "2026-05-10");
-            assert_eq!(d.abstract, "Abstrak uji.");
+            assert_eq!(d.abstrak, "Abstrak uji.");
             assert_eq!(d.department, "Ekonomi Pembangunan");
             assert_eq!(d.subjects, vec!["T1", "Teknologi"]);
             assert_eq!(d.authors.len(), 1);
