@@ -73,6 +73,19 @@ pub fn parse_dashboard_links(doc: &Html, limit: usize) -> Result<Vec<DashboardLi
     Ok(out)
 }
 
+/// Bungkus untuk HTML mentah dari jaringan: `Some(links)` bila `html` memang
+/// halaman dashboard (penanda Logout + Profile), `None` bila bukan — sehingga
+/// lapisan FFI tidak perlu bergantung pada `scraper`.
+pub fn parse_dashboard(html: &str, limit: usize) -> Option<Vec<DashboardLink>> {
+    let doc = Html::parse_document(html);
+    let dashboard = is_dashboard(&doc).ok()?;
+    if dashboard {
+        parse_dashboard_links(&doc, limit).ok()
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
@@ -114,5 +127,14 @@ mod tests {
 
         let dibatasi = parse_dashboard_links(&parse(DASHBOARD), 2).unwrap();
         assert_eq!(dibatasi.len(), 2);
+    }
+
+    #[test]
+    fn parse_dashboard_dari_html_mentah() {
+        let links = parse_dashboard(DASHBOARD, 10).unwrap();
+        assert!(links.iter().any(|l| l.label == "Profile"));
+        assert!(links.iter().any(|l| l.label == "Logout"));
+        // Halaman non-dashboard menghasilkan None — bukan daftar kosong.
+        assert!(parse_dashboard("<html><body>halo</body></html>", 10).is_none());
     }
 }

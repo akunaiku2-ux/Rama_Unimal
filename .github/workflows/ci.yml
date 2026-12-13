@@ -195,10 +195,16 @@ jobs:
             EXTRA_ARGS="--write-verification-metadata sha256"
           fi
           gradle --console=plain $EXTRA_ARGS :app:assembleDebug
-          gradle --console=plain lintDebug testDebugUnitTest
+          gradle --console=plain $EXTRA_ARGS lintDebug testDebugUnitTest
           mkdir -p android-test-results
           gradle --console=plain :app:dependencies --configuration debugRuntimeClasspath \
             > android-test-results/gradle-runtime-classpath.txt || true
+
+      # TEMPORER (regenerasi F6): cetak metadata ke log agar dapat dibaca
+      # lewat outbox; dihapus setelah file dipulihkan ke repo.
+      - name: Cetak verification metadata hasil regenerasi
+        if: hashFiles('android/gradle/verification-metadata.xml') != ''
+        run: cat android/gradle/verification-metadata.xml
 
       - name: Salin APK dengan nama bermakna
         env:
