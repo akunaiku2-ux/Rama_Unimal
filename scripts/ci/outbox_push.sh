@@ -34,5 +34,7 @@ if [ "$count" -eq 0 ]; then
 fi
 
 printf '%s' "$index" | git notes --ref="$ref" add -f -F - "$GITHUB_SHA" >/dev/null
-git push origin "refs/notes/$ref"
+# Paksa pembaruan: pada percobaan ulang (rerun) run yang sama, ref sudah
+# ada dari percobaan sebelumnya dan push biasa akan ditolak non-fast-forward.
+git push --force origin "refs/notes/$ref"
 echo "outbox: ${count} berkas disimpan pada refs/notes/${ref}"
