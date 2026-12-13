@@ -652,6 +652,20 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         ("penulis ter-encode", "/AAFIA=3AAAFIA=3A=3A.html"),
         ("divisi root", "/divisions/"),
         ("divisi root EKP", "/divisions/EKP.html"),
+        ("divisi view EKP slash", "/view/divisions/EKP/"),
+        ("divisi Antropologi", "/view/divisions/Antropologi/"),
+        (
+            "penulis view encoded html",
+            "/view/creators/AAFIA=3AAAFIA=3A=3A.html",
+        ),
+        (
+            "penulis view encoded slash",
+            "/view/creators/AAFIA=3AAAFIA=3A=3A/",
+        ),
+        (
+            "cari AAFIA",
+            "/cgi/search/archive/simple?screen=Search&dataset=archive&q=AAFIA",
+        ),
     ];
     for (label, path) in kandidat {
         let url = format!("{}{}", ctx.base, path);
