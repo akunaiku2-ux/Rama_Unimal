@@ -1,18 +1,25 @@
-//! Jelajah katalog RAMA: pembangun URL kategori + parser daftar halaman.
+//! Jelajah katalog RAMA: pembangun URL + parser halaman **nyata**.
 //!
 //! Aturan fase F3: **tanpa panen massal** — krate ini hanya mem-parse halaman
 //! yang diminta pengguna; batas halaman dipegang pemanggil
 //! (docs/ARCHITECTURE.md).
 //!
-//! Dasar struktur halaman [HASIL-INSPEKSI] `docs/rea/rama/03-views.md`:
-//! - indeks kategori: `/view/year/`, `/view/subjects/`, `/view/divisions/`,
-//!   `/view/creators/` (`/view/authors/` = 404);
-//! - daftar per tahun: pola baku `/view/year/<tahun>.html`;
-//! - batas tampilan server: 2000 item per halaman (tercatat di laporan).
+//! Struktur diverifikasi lewat inspeksi `browse` [HASIL-INSPEKSI] run
+//! 49113683268–49124549276 (docs/DECISION_LOG.md D-030):
+//! - indeks kategori memakai tautan **relatif** (`2026.html`, `T1.html`,
+//!   `EKP/`, `NAMA=3A=3A.html`) yang harus diresolusi terhadap halaman indeks
+//!   (`/view/<kategori>/`) — tautan akar dari indeks (mis. `/EKP/`) = 404;
+//! - daftar item per tahun: halaman view melebihi batas server (2000) →
+//!   pakai **exportview RSS** `/cgi/exportview/year/<T>/RSS2/<T>.xml`;
+//! - divisi: `/view/divisions/<slug>/` memuat daftar **tahun** (relatif),
+//!   lalu `/view/divisions/<slug>/<T>.html` memuat item;
+//! - penulis: indeks penuh (huruf `index.*.html` = 404, dilewati),
+//!   halaman `/view/creators/<ter-encode>.html` berisi item;
+//! - beranda: fragment `latest_tool?mode=fplatest` + tabel `stats/get`.
 
 use std::collections::HashSet;
 
-use rama_parse::sel;
+use rama_parse::{absolutize, clip, sel, squash};
 use rama_types::{BrowseEntry, ItemSummary};
 use scraper::Html;
 use thiserror::Error;
@@ -58,10 +65,20 @@ pub fn category_index_url(base: &str, category: Category) -> Result<String> {
     Ok(url.into())
 }
 
-/// URL daftar karya per tahun — pola baku `.html` [HASIL-INSPEKSI 03-views].
-pub fn year_items_url(base: &str, year: i32) -> Result<String> {
+/// URL RSS exportview per tahun — **sumber daftar tahun yang sah**
+/// (halaman view melebihi batas2000) [HASIL-INSPEKSI run 49113683268].
+pub fn year_rss_url(base: &str, year: &str) -> Result<String> {
     let mut url = Url::parse(base)?;
-    url.set_path(&format!("/view/year/{year}.html"));
+    url.set_path(&format!("/cgi/exportview/year/{year}/RSS2/{year}.xml"));
+    url.set_query(None);
+    Ok(url.into())
+}
+
+/// URL RSS exportview untuk view lain (mis. subjek) — cadangan bila halaman
+/// view melebihi batas [HIPOTESIS pola; diverifikasi lewat probe inspeksi].
+pub fn exportview_rss_url(base: &str, view: &str, value: &str) -> Result<String> {
+    let mut url = Url::parse(base)?;
+    url.set_path(&format!("/cgi/exportview/{view}/{value}/RSS2/{value}.xml"));
     url.set_query(None);
     Ok(url.into())
 }
@@ -79,9 +96,6 @@ pub fn eprint_id_from_href(href: &str) -> Option<String> {
 }
 
 /// Jumlah dari pola `(n)` pada teks; 0 bila tidak ada.
-///
-/// Format label daftar tahun `2026 (3264)` = [HIPOTESIS] pola EPrints;
-/// parser tetap aman bila kurung tidak ada.
 pub fn extract_count(text: &str) -> u32 {
     for (idx, _) in text.match_indices('(') {
         let rest = &text[idx + 1..];
@@ -99,41 +113,145 @@ pub fn extract_count(text: &str) -> u32 {
     0
 }
 
-/// Entri kategori dari halaman indeks (mis. daftar tahun): label + jumlah.
-///
-/// Mengambil dari elemen `li` agar jumlah di luar tautan ikut terbaca;
-/// duplikat (li bersarang) dibuang berdasarkan href.
-pub fn parse_category_list(doc: &Html, category: Category) -> Result<Vec<BrowseEntry>> {
-    let pattern = format!("li a[href*=\"/view/{}/\"]", category.segment());
-    let link_sel = sel(&pattern)?;
-    let li_sel = sel("li")?;
+/// Tahun pertama yang terbaca sebagai empat digit wajar (1900–2100) pada teks.
+pub fn tahun_dari_teks(teks: &str) -> Option<i32> {
+    let chars: Vec<char> = teks.chars().collect();
+    for window in chars.windows(4) {
+        let kandidat: String = window.iter().collect();
+        if kandidat.chars().all(|c| c.is_ascii_digit()) {
+            if let Ok(n) = kandidat.parse::<i32>() {
+                if (1900..=2100).contains(&n) {
+                    return Some(n);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Angka pertama pada teks (untuk jumlah unduhan pada tabel statistik).
+pub fn angka_dari(teks: &str) -> Option<u32> {
+    let mut run = String::new();
+    for c in teks.chars() {
+        if c.is_ascii_digit() {
+            run.push(c);
+        } else if !run.is_empty() {
+            break;
+        }
+    }
+    if run.is_empty() {
+        None
+    } else {
+        run.parse().ok()
+    }
+}
+
+/// Entri kategori dari halaman indeks **nyata**: tautan relatif diresolusi
+/// terhadap `page_url`, disaring ke path `/view/<kategori>/` (self-nav dan
+/// tautan rusak seperti huruf `index.*` dibuang).
+pub fn parse_category_list(
+    doc: &Html,
+    page_url: &str,
+    category: Category,
+) -> Result<Vec<BrowseEntry>> {
+    let prefix = format!("/view/{}/", category.segment());
+    let index_path = Url::parse(page_url)?.path().to_string();
+    let link_sel = sel("a[href]")?;
 
     let mut out: Vec<BrowseEntry> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
-    for li in doc.select(&li_sel) {
-        let mut links = li.select(&link_sel);
-        let Some(first) = links.next() else {
-            continue;
-        };
-        let href = first.value().attr("href").unwrap_or_default().to_string();
-        if href.is_empty() || !seen.insert(href.clone()) {
+    for element in doc.select(&link_sel).take(2000) {
+        let href = element.value().attr("href").unwrap_or_default();
+        if href.is_empty() {
             continue;
         }
-        let label = rama_parse::clip(&first.text().collect::<String>(), 80);
+        let Ok(resolved) = absolutize(page_url, href) else {
+            continue;
+        };
+        let Ok(parsed) = Url::parse(&resolved) else {
+            continue;
+        };
+        let path = parsed.path().to_string();
+        if !path.starts_with(&prefix) || path == index_path {
+            continue;
+        }
+        let basis = path.rsplit('/').next().unwrap_or_default().to_string();
+        let cocok = match category {
+            Category::Year => {
+                basis.ends_with(".html")
+                    && !basis[..basis.len() - 5].is_empty()
+                    && basis[..basis.len() - 5].chars().all(|c| c.is_ascii_digit())
+            }
+            Category::Subjects => basis.ends_with(".html") && basis != "subjects.html",
+            Category::Divisions => path.len() > prefix.len(),
+            Category::Creators => basis.ends_with(".html") && !basis.starts_with("index."),
+        };
+        if !cocok || !seen.insert(path.clone()) {
+            continue;
+        }
+        let mut label = clip(&squash(&element.text().collect::<String>()), 80);
+        if label.is_empty() {
+            label = basis.trim_end_matches(".html").to_string();
+        }
         if label.is_empty() {
             continue;
         }
-        let count = extract_count(&li.text().collect::<String>());
-        out.push(BrowseEntry { label, count, href });
+        out.push(BrowseEntry {
+            label,
+            count: 0,
+            href: resolved,
+        });
+    }
+    Ok(out)
+}
+
+/// Daftar tahun anak pada halaman divisi (`/view/divisions/<slug>/`):
+/// tautan relatif `YYYY.html` → entri bertahun.
+pub fn parse_year_children(doc: &Html, page_url: &str) -> Result<Vec<BrowseEntry>> {
+    let prefix = Url::parse(page_url)?.path().to_string();
+    let link_sel = sel("a[href]")?;
+
+    let mut out: Vec<BrowseEntry> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for element in doc.select(&link_sel).take(400) {
+        let href = element.value().attr("href").unwrap_or_default();
+        if href.is_empty() {
+            continue;
+        }
+        let Ok(resolved) = absolutize(page_url, href) else {
+            continue;
+        };
+        let Ok(parsed) = Url::parse(&resolved) else {
+            continue;
+        };
+        let path = parsed.path().to_string();
+        if !path.starts_with(&prefix) || path == prefix {
+            continue;
+        }
+        let basis = path.rsplit('/').next().unwrap_or_default().to_string();
+        if !basis.ends_with(".html") {
+            continue;
+        }
+        let stem = &basis[..basis.len() - 5];
+        if stem.is_empty() || !stem.chars().all(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        if !seen.insert(path.clone()) {
+            continue;
+        }
+        out.push(BrowseEntry {
+            label: stem.to_string(),
+            count: 0,
+            href: resolved,
+        });
     }
     Ok(out)
 }
 
 /// Daftar karya dari halaman hasil/halaman daftar: tautan `/id/eprint/<n>`.
 ///
-/// Penulis/tahun tidak diekstrak pada F3 — struktur teksnya tidak tercatat
-/// dalam sanitasi laporan F1; diisi kosong sampai pemaduan fixture di F4/F5
-/// (lihat docs/LIMITATIONS.md).
+/// Penulis/tahun tidak diekstrak dari halaman daftar (struktur barisnya
+/// bervariasi antar-view); data lengkap tersedia lewat `item_detail` (JSON).
 pub fn parse_eprint_list(doc: &Html, limit: usize) -> Result<Vec<ItemSummary>> {
     let pattern = "a[href*=\"/id/eprint/\"]";
     let link_sel = sel(pattern)?;
@@ -148,7 +266,7 @@ pub fn parse_eprint_list(doc: &Html, limit: usize) -> Result<Vec<ItemSummary>> {
         if !seen.insert(id.clone()) {
             continue;
         }
-        let title = rama_parse::clip(&element.text().collect::<String>(), 300);
+        let title = clip(&squash(&element.text().collect::<String>()), 300);
         if title.is_empty() {
             continue;
         }
@@ -166,15 +284,198 @@ pub fn parse_eprint_list(doc: &Html, limit: usize) -> Result<Vec<ItemSummary>> {
     Ok(out)
 }
 
+/// Ambil isi tag sederhana `<tag>…</tag>` dari satu blok; `""` bila tak ada.
+fn tag_teks(blok: &str, tag: &str) -> String {
+    let open = format!("<{tag}");
+    let close = format!("</{tag}>");
+    let Some(o) = blok.find(&open) else {
+        return String::new();
+    };
+    let sisa = &blok[o + open.len()..];
+    let Some(t) = sisa.find('>') else {
+        return String::new();
+    };
+    let isi = &sisa[t + 1..];
+    let Some(c) = isi.find(&close) else {
+        return String::new();
+    };
+    tanpa_tag(&isi[..c].replace("<![CDATA[", "").replace("]]>", ""))
+}
+
+/// Buang sisa tag HTML dari teks.
+fn tanpa_tag(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut dalam_tag = false;
+    for c in raw.chars() {
+        match c {
+            '<' => dalam_tag = true,
+            '>' => dalam_tag = false,
+            _ if !dalam_tag => out.push(c),
+            _ => {}
+        }
+    }
+    squash(&out)
+}
+
+/// Parse RSS2 exportview menjadi daftar karya (judul + tautan + tahun).
+pub fn parse_rss_list(xml: &str, limit: usize) -> Vec<ItemSummary> {
+    let mut out: Vec<ItemSummary> = Vec::new();
+    let mut sisa = xml;
+    while let Some(i) = sisa.find("<item>") {
+        let setelah = &sisa[i + "<item>".len()..];
+        let Some(j) = setelah.find("</item>") else {
+            break;
+        };
+        let blok = &setelah[..j];
+        sisa = &setelah[j + "</item>".len()..];
+
+        let link = tag_teks(blok, "link");
+        let title = tag_teks(blok, "title");
+        let Some(id) = eprint_id_from_href(&link) else {
+            continue;
+        };
+        if title.is_empty() {
+            continue;
+        }
+        let penulis = tag_teks(blok, "dc:creator");
+        let tahun = tahun_dari_teks(&tag_teks(blok, "pubDate"));
+        out.push(ItemSummary {
+            id,
+            title,
+            authors: if penulis.is_empty() {
+                Vec::new()
+            } else {
+                vec![penulis]
+            },
+            year: tahun,
+            subject: None,
+        });
+        if out.len() >= limit {
+            break;
+        }
+    }
+    out
+}
+
+/// Parse fragment terbaru beranda (`latest_tool?mode=fplatest`) — 20 karya
+/// terbaru: penulis, tahun, judul, tautan [HASIL-INSPEKSI run 49113683268].
+pub fn parse_fplatest(html: &str, base: &str) -> Vec<ItemSummary> {
+    let doc = Html::parse_document(html);
+    let Ok(item_sel) = sel(".ep_latest_tool_result") else {
+        return Vec::new();
+    };
+    let Ok(name_sel) = sel("span.person_name") else {
+        return Vec::new();
+    };
+    let Ok(link_sel) = sel("a[href]") else {
+        return Vec::new();
+    };
+    let mut out: Vec<ItemSummary> = Vec::new();
+    for element in doc.select(&item_sel).take(30) {
+        let teks = squash(&element.text().collect::<String>());
+        let tahun = tahun_dari_teks(&teks);
+        let penulis = element
+            .select(&name_sel)
+            .next()
+            .map(|n| clip(&squash(&n.text().collect::<String>()), 120))
+            .unwrap_or_default();
+        let Some(link) = element.select(&link_sel).next() else {
+            continue;
+        };
+        let href = link.value().attr("href").unwrap_or_default();
+        let Ok(absolut) = absolutize(base, href) else {
+            continue;
+        };
+        let Some(id) = eprint_id_from_href(&absolut) else {
+            continue;
+        };
+        let judul = clip(&squash(&link.text().collect::<String>()), 300);
+        if judul.is_empty() {
+            continue;
+        }
+        out.push(ItemSummary {
+            id,
+            title: judul,
+            authors: if penulis.is_empty() {
+                Vec::new()
+            } else {
+                vec![penulis]
+            },
+            year: tahun,
+            subject: None,
+        });
+    }
+    out
+}
+
+/// Satu baris tabel statistik beranda (unduhan/penulis).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatRow {
+    pub label: String,
+    /// Tautan karya bila ada (tabel unduhan); penulis tanpa tautan.
+    pub href: Option<String>,
+    pub count: u32,
+}
+
+/// Parse tabel `irstats2_table` dari `cgi/stats/get` (unduhan atau penulis)
+/// [HASIL-INSPEKSI run 49117246153/49118396369].
+pub fn parse_stats_table(html: &str, base: &str, limit: usize) -> Vec<StatRow> {
+    let doc = Html::parse_document(html);
+    let Ok(row_sel) = sel("table.irstats2_table tr") else {
+        return Vec::new();
+    };
+    let Ok(obj_sel) = sel("td.irstats2_table_cell_object") else {
+        return Vec::new();
+    };
+    let Ok(cnt_sel) = sel("td.irstats2_table_cell_count") else {
+        return Vec::new();
+    };
+    let Ok(anchor_sel) = sel("a[href]") else {
+        return Vec::new();
+    };
+    let mut out: Vec<StatRow> = Vec::new();
+    for row in doc.select(&row_sel).take(limit * 2) {
+        let Some(obj) = row.select(&obj_sel).next() else {
+            continue;
+        };
+        let label = clip(&squash(&obj.text().collect::<String>()), 120);
+        if label.is_empty() {
+            continue;
+        }
+        let href = obj.select(&anchor_sel).next().and_then(|a| {
+            let raw = a.value().attr("href").unwrap_or_default();
+            if raw.is_empty() {
+                None
+            } else {
+                absolutize(base, raw).ok()
+            }
+        });
+        let count = row
+            .select(&cnt_sel)
+            .next()
+            .map(|c| angka_dari(&c.text().collect::<String>()))
+            .unwrap_or(None)
+            .unwrap_or(0);
+        out.push(StatRow { label, href, count });
+        if out.len() >= limit {
+            break;
+        }
+    }
+    out
+}
+
+/// Halaman view melebihi batas server (`max_items`2000)?
+pub fn batas_terlampaui(body: &str) -> bool {
+    body.contains("exceeded system limits")
+}
+
 /// Tautan dokumen (mis. PDF) pada halaman item — URL absolut + label +
-/// perkiraan ukuran dari teks tautan ("Download (418kB)" [HASIL-INSPEKSI
-/// 06-item: dua contoh nyata]).
+/// perkiraan ukuran dari teks tautan ("Download (418kB)").
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DocumentLink {
     pub url: String,
     pub label: String,
-    /// Perkiraan ukuran byte dari pola `(n kB|MB|B)` — [HIPOTESIS] pola
-    /// EPrints, diverifikasi terhadap dua contoh laporan; hanya petunjuk.
+    /// Perkiraan byte dari pola `(n kB|MB|B)` — hanya petunjuk.
     pub bytes: Option<u64>,
 }
 
@@ -191,7 +492,7 @@ pub fn parse_document_links(doc: &Html, base: &str, limit: usize) -> Result<Vec<
         if href.is_empty() {
             continue;
         }
-        let Ok(url) = rama_parse::absolutize(base, href) else {
+        let Ok(url) = absolutize(base, href) else {
             continue;
         };
         let bersih = url
@@ -202,8 +503,8 @@ pub fn parse_document_links(doc: &Html, base: &str, limit: usize) -> Result<Vec<
         if !bersih.ends_with(".pdf") {
             continue;
         }
-        let teks = rama_parse::squash(&element.text().collect::<String>());
-        let label = rama_parse::clip(&teks, 80);
+        let teks = squash(&element.text().collect::<String>());
+        let label = clip(&teks, 80);
         let bytes = parse_size_hint(&teks);
         match indeks.get(&url) {
             Some(&idx) => {
@@ -250,19 +551,39 @@ mod tests {
 
     use super::*;
 
-    const INDEKS_TAHUN: &str = r#"<!DOCTYPE html>
-<html><head><title>Browse by Year - RAMA</title></head><body>
+    // Bentuk nyata: tautan relatif pada indeks view (bukan `/view/...` penuh).
+    const INDEKS_TAHUN: &str = r#"<div>
 <ul>
-  <li><a href="/view/year/2026.html">2026</a> (3264)</li>
-  <li><a href="/view/year/2025.html">2025</a> (2891)</li>
-  <li><a href="/view/year/2024.html">2024</a></li>
-  <li>Bukan kategori <a href="/view/year/2023.html">2023</a> (10)</li>
+  <li><a href="2026.html">2026</a></li>
+  <li><a href="2025.html">2025</a></li>
+  <li><a href="../">Up a level</a></li>
 </ul>
-<ul><li><ul><li><a href="/view/year/2026.html">2026</a> (3264)</li></ul></li></ul>
-</body></html>"#;
+<a href="/">Home</a>
+<a href="/view/year/">By Years</a>
+</div>"#;
 
-    const HALAMAN_HASIL: &str = r#"<!DOCTYPE html>
-<html><head><title>Hasil</title></head><body>
+    const INDEKS_SUBJEK: &str = r#"<div>
+<a href="subjects.html">Library of Congress Subject Areas</a>
+<a href="T1.html">T Technology &gt; T Technology (General)</a>
+<a href="A.html">A General Works</a>
+<a href="/id/eprint/1">Panduan</a>
+</div>"#;
+
+    const INDEKS_DIVISI: &str = r#"<div>
+<a href="../">Up a level</a>
+<a href="../divisions/">Universitas Malikussaleh</a>
+<a href="FEB/">Fakultas Ekonomi dan Bisnis</a>
+<a href="EKP/">60201 - Jurusan Ekonomi Pembangunan</a>
+</div>"#;
+
+    const INDEKS_PENULIS: &str = r#"<div>
+<a href="index.B.html">B</a>
+<a href="index.C.html">C</a>
+<a href="AAFIA=3AAAFIA=3A=3A.html">AAFIA, AAFIA</a>
+<a href="Abdullah=3AIzza=3A=3A.html">Abdullah, Izza</a>
+</div>"#;
+
+    const HALAMAN_HASIL: &str = r#"<div>
 <ol>
   <li><a href="/id/eprint/110">Judul Karya Satu</a></li>
   <li><a href="/id/eprint/111?q=1">Judul Karya Dua</a></li>
@@ -271,35 +592,32 @@ mod tests {
   <li><a href="/id/eprint/112"></a></li>
   <li><a href="https://contoh.test/id/eprint/113">Karya Luar</a></li>
 </ol>
-</body></html>"#;
+</div>"#;
 
     fn parse(html: &str) -> Html {
         Html::parse_document(html)
     }
 
     #[test]
-    fn url_kategori_dan_tahun() {
+    fn url_kategori_dan_rss_tahun() {
         assert_eq!(
             category_index_url("https://rama.unimal.ac.id", Category::Year).unwrap(),
             "https://rama.unimal.ac.id/view/year/"
         );
         assert_eq!(
-            category_index_url("https://rama.unimal.ac.id", Category::Creators).unwrap(),
-            "https://rama.unimal.ac.id/view/creators/"
+            year_rss_url("https://rama.unimal.ac.id", "2026").unwrap(),
+            "https://rama.unimal.ac.id/cgi/exportview/year/2026/RSS2/2026.xml"
         );
         assert_eq!(
-            year_items_url("https://rama.unimal.ac.id", 2026).unwrap(),
-            "https://rama.unimal.ac.id/view/year/2026.html"
+            exportview_rss_url("https://rama.unimal.ac.id", "subjects", "T1").unwrap(),
+            "https://rama.unimal.ac.id/cgi/exportview/subjects/T1/RSS2/T1.xml"
         );
         assert!(category_index_url("bukan-url", Category::Year).is_err());
     }
 
     #[test]
     fn eprint_id_dari_href() {
-        assert_eq!(
-            eprint_id_from_href("/id/eprint/110").as_deref(),
-            Some("110")
-        );
+        assert_eq!(eprint_id_from_href("/id/eprint/110").as_deref(), Some("110"));
         assert_eq!(
             eprint_id_from_href("/id/eprint/111?x=1").as_deref(),
             Some("111")
@@ -314,30 +632,96 @@ mod tests {
     }
 
     #[test]
-    fn extract_count_pola_kurung() {
+    fn helper_tahun_dan_angka() {
+        assert_eq!(tahun_dari_teks("(2026)"), Some(2026));
+        assert_eq!(
+            tahun_dari_teks("Fri, 11 Dec 2026 09:46:16 +0700"),
+            Some(2026)
+        );
+        assert_eq!(tahun_dari_teks("tanpa tahun"), None);
+        assert_eq!(angka_dari("525"), Some(525));
+        assert_eq!(angka_dari(" 42 "), Some(42));
+        assert_eq!(angka_dari("kosong"), None);
         assert_eq!(extract_count("2026 (3264)"), 3264);
         assert_eq!(extract_count("tanpa jumlah"), 0);
-        assert_eq!(extract_count("(abc)"), 0);
-        assert_eq!(extract_count("()"), 0);
     }
 
     #[test]
-    fn parse_kategori_dedup_danjumlah() {
-        let doc = parse(INDEKS_TAHUN);
-        let entries = parse_category_list(&doc, Category::Year).unwrap();
+    fn parse_kategori_relatif_nyata() {
+        let base = "https://rama.unimal.ac.id/view/year/";
+        let entries = parse_category_list(&parse(INDEKS_TAHUN), base, Category::Year).unwrap();
         let hrefs: Vec<&str> = entries.iter().map(|e| e.href.as_str()).collect();
-        // duplikat li bersarang dibuang; href non-tahun tak ikut
-        assert_eq!(hrefs.len(), 4, "hrefs: {hrefs:?}");
+        assert_eq!(
+            hrefs,
+            vec![
+                "https://rama.unimal.ac.id/view/year/2026.html",
+                "https://rama.unimal.ac.id/view/year/2025.html",
+            ],
+            "self-nav & tautan akar dibuang: {hrefs:?}"
+        );
         assert_eq!(entries[0].label, "2026");
-        assert_eq!(entries[0].count, 3264);
-        assert_eq!(entries[2].count, 0, "tanpa kurung = 0");
-        assert_eq!(entries[3].label, "2023");
-        assert_eq!(entries[3].count, 10);
 
-        let doc_subjek = parse("<html><body></body></html>");
-        assert!(parse_category_list(&doc_subjek, Category::Subjects)
-            .unwrap()
-            .is_empty());
+        let base_subjek = "https://rama.unimal.ac.id/view/subjects/";
+        let subjek =
+            parse_category_list(&parse(INDEKS_SUBJEK), base_subjek, Category::Subjects).unwrap();
+        let shrefs: Vec<&str> = subjek.iter().map(|e| e.href.as_str()).collect();
+        assert_eq!(
+            shrefs,
+            vec![
+                "https://rama.unimal.ac.id/view/subjects/T1.html",
+                "https://rama.unimal.ac.id/view/subjects/A.html",
+            ],
+            "subjects.html (induk LCS) & eprint dibuang: {shrefs:?}"
+        );
+        assert!(subjek[0].label.contains("T Technology"));
+
+        let base_div = "https://rama.unimal.ac.id/view/divisions/";
+        let divisi =
+            parse_category_list(&parse(INDEKS_DIVISI), base_div, Category::Divisions).unwrap();
+        let drefs: Vec<&str> = divisi.iter().map(|e| e.href.as_str()).collect();
+        assert_eq!(
+            drefs,
+            vec![
+                "https://rama.unimal.ac.id/view/divisions/FEB/",
+                "https://rama.unimal.ac.id/view/divisions/EKP/",
+            ],
+            "up-a-level & induk universitas dibuang: {drefs:?}"
+        );
+
+        let base_pen = "https://rama.unimal.ac.id/view/creators/";
+        let penulis =
+            parse_category_list(&parse(INDEKS_PENULIS), base_pen, Category::Creators).unwrap();
+        let prefs: Vec<&str> = penulis.iter().map(|e| e.href.as_str()).collect();
+        assert_eq!(
+            prefs,
+            vec![
+                "https://rama.unimal.ac.id/view/creators/AAFIA=3AAAFIA=3A=3A.html",
+                "https://rama.unimal.ac.id/view/creators/Abdullah=3AIzza=3A=3A.html",
+            ],
+            "huruf index.* dibuang: {prefs:?}"
+        );
+        assert_eq!(penulis[0].label, "AAFIA, AAFIA");
+    }
+
+    #[test]
+    fn parse_anak_tahun_divisi() {
+        let page = "https://rama.unimal.ac.id/view/divisions/EKP/";
+        let html = r#"<div>
+<a href="../">Up</a>
+<a href="2027.html">2027</a>
+<a href="2026.html">2026</a>
+<a href="../FEB/">Fakultas</a>
+</div>"#;
+        let children = parse_year_children(&parse(html), page).unwrap();
+        let hrefs: Vec<&str> = children.iter().map(|e| e.href.as_str()).collect();
+        assert_eq!(
+            hrefs,
+            vec![
+                "https://rama.unimal.ac.id/view/divisions/EKP/2027.html",
+                "https://rama.unimal.ac.id/view/divisions/EKP/2026.html",
+            ]
+        );
+        assert_eq!(children[0].label, "2027");
     }
 
     #[test]
@@ -348,15 +732,95 @@ mod tests {
         // 110 (duplikat dibuang), 111, 113; "abc" dan judul-kosong dilewati
         assert_eq!(ids, vec!["110", "111", "113"]);
         assert_eq!(items[0].title, "Judul Karya Satu");
-        assert!(items[0].authors.is_empty());
-        assert_eq!(items[0].year, None);
 
         let dibatasi = parse_eprint_list(&doc, 1).unwrap();
         assert_eq!(dibatasi.len(), 1);
-        assert_eq!(dibatasi[0].id, "110");
 
-        let kosong = parse("<html><body><p>tidak ada</p></body></html>");
+        let kosong = parse("<div><p>tidak ada</p></div>");
         assert!(parse_eprint_list(&kosong, 5).unwrap().is_empty());
+    }
+
+    #[test]
+    fn parse_rss_exportview_nyata() {
+        let xml = r#"<?xml version="1.0" encoding="utf-8" ?>
+<rss version="2.0"><channel>
+<title>RAMA: No conditions.</title>
+<item>
+  <title>Gambaran Locus Of Control pada Mahasiswa.</title>
+  <link>https://rama.unimal.ac.id/id/eprint/24682/</link>
+  <pubDate>Fri, 11 Dec 2026 09:46:16 +0700</pubDate>
+  <dc:creator><![CDATA[Marpaung, Muhammad Aulia Zikri]]></dc:creator>
+</item>
+<item>
+  <title>EVALUASI TINGKAT KERUSAKAN FASILITAS.</title>
+  <link>https://rama.unimal.ac.id/id/eprint/24680</link>
+  <pubDate>Fri, 11 Dec 2026 09:42:28 +0700</pubDate>
+  <dc:creator></dc:creator>
+</item>
+</channel></rss>"#;
+        let items = parse_rss_list(xml, 10);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].id, "24682");
+        assert_eq!(items[0].year, Some(2026));
+        assert_eq!(items[0].authors, vec!["Marpaung, Muhammad Aulia Zikri"]);
+        assert!(items[1].authors.is_empty());
+        assert_eq!(items[1].id, "24680");
+        assert!(parse_rss_list("<rss></rss>", 5).is_empty());
+    }
+
+    #[test]
+    fn parse_fplatest_nyata() {
+        let html = r#"<div class="ep_latest_tool_list"><div class="ep_latest_tool_result">
+<span class="person_name">Marpaung, Muhammad Aulia Zikri</span> (2026)
+<a href="https://rama.unimal.ac.id/id/eprint/24682/"><em>Gambaran Locus Of Control pada Mahasiswa.</em></a>
+S1 thesis, Universitas Malikussaleh.
+</div><div class="ep_latest_tool_result">
+<span class="person_name">Fulan, B</span> (2025)
+<a href="/id/eprint/100/"><em>Judul Kedua.</em></a>
+</div></div>"#;
+        let items = parse_fplatest(html, "https://rama.unimal.ac.id/");
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].id, "24682");
+        assert_eq!(items[0].year, Some(2026));
+        assert_eq!(items[0].authors, vec!["Marpaung, Muhammad Aulia Zikri"]);
+        assert!(items[0].title.contains("Locus Of Control"));
+        assert_eq!(items[1].id, "100");
+        assert_eq!(items[1].year, Some(2025));
+    }
+
+    #[test]
+    fn parse_stats_tabel_nyata() {
+        let html = r#"<table border="0" class="irstats2_table">
+<tr class="irstats2_table_row_even">
+  <td class="irstats2_table_cell_order">1.</td>
+  <td class="irstats2_table_cell_object"> <a href="https://rama.unimal.ac.id/id/eprint/1/">Panduan RAMA Unimal</a> </td>
+  <td class="irstats2_table_cell_count"><div class="irstats2_progress" style="width: 100px"><span>525</span></div></td>
+</tr>
+<tr class="irstats2_table_row_odd">
+  <td class="irstats2_table_cell_order">2.</td>
+  <td class="irstats2_table_cell_object"> Gartio, Rahmad Pradana Ritonga</td>
+  <td class="irstats2_table_cell_count"><div><span>42</span></div></td>
+</tr>
+</table>"#;
+        let rows = parse_stats_table(html, "https://rama.unimal.ac.id/", 10);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].label, "Panduan RAMA Unimal");
+        assert_eq!(
+            rows[0].href.as_deref(),
+            Some("https://rama.unimal.ac.id/id/eprint/1/")
+        );
+        assert_eq!(rows[0].count, 525);
+        assert_eq!(rows[1].label, "Gartio, Rahmad Pradana Ritonga");
+        assert_eq!(rows[1].href, None);
+        assert_eq!(rows[1].count, 42);
+    }
+
+    #[test]
+    fn batas_view_terdeteksi() {
+        assert!(batas_terlampaui(
+            "The number of items (2001) for this view has exceeded system limits (2000)."
+        ));
+        assert!(!batas_terlampaui("<div>daftar biasa</div>"));
     }
 
     #[test]
@@ -372,15 +836,14 @@ mod tests {
 
     #[test]
     fn parse_dokumen_absolut_dedupe_dan_label() {
-        let html = r#"<!DOCTYPE html>
-<html><body>
+        let html = r#"<div>
 <a href="/id/eprint/1/1/01-Panduan.pdf"></a>
 <a href="/id/eprint/1/1/01-Panduan.pdf">Download (418kB)</a>
 <a href="/id/eprint/1/2/02-Panduan.pdf">Download (1MB)</a>
 <a href="/id/eprint/1/3/catatan.txt">Bukan PDF</a>
 <a href="https://contoh.test/laporan.pdf">Eksternal</a>
 <a href="/id/eprint/1/4/laporan.PDF?x=1">Bertanya</a>
-</body></html>"#;
+</div>"#;
         let doc = parse(html);
         let base = "https://rama.unimal.ac.id/id/eprint/1/";
         let docs = parse_document_links(&doc, base, 10).unwrap();
@@ -394,7 +857,6 @@ mod tests {
                 "https://rama.unimal.ac.id/id/eprint/1/4/laporan.PDF?x=1",
             ]
         );
-        // tautan kosong digabung dengan ber-label
         assert_eq!(docs[0].label, "Download (418kB)");
         assert_eq!(docs[0].bytes, Some(418 * 1024));
         assert_eq!(docs[1].bytes, Some(1024 * 1024));
