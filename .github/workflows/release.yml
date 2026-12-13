@@ -1,0 +1,275 @@
+# Rilis resmi (F9): build release R8, tanda tangan keystore pemilik bila
+# secret tersedia (SIGNING_SETUP.md), verifikasi anggaran + sidik jari, lalu
+# publikasi GitHub Release dari tag vX.Y.Z (APK + SHA256SUMS).
+# Pemicu: push tag v* (publikasi) atau workflow_dispatch (uji tanpa terbit).
+# Secret kosong → kunci sementara per run + aset dilabeli TIDAK-UNTUK-PEMBARUAN.
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: rilis / build + tanda tangan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      signing: ${{ steps.signing.outputs.mode }}
+      version: ${{ steps.ver.outputs.name }}
+      cert: ${{ steps.cert.outputs.digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Versi dari tag (dispatch memakai versi dev)
+        id: ver
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            raw="${GITHUB_REF_NAME#v}"
+            if ! printf '%s' "$raw" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "Tag harus berformat vX.Y.Z — dapat: $GITHUB_REF_NAME"
+              exit 1
+            fi
+            IFS=. read -r X Y Z <<< "$raw"
+            echo "name=$raw" >> "$GITHUB_OUTPUT"
+            echo "code=$((10#$X * 10000 + 10#$Y * 100 + 10#$Z))" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=0.0.0-dev" >> "$GITHUB_OUTPUT"
+            echo "code=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (command-line tools dan lisensi)
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Pasang paket SDK yang di-pin
+        run: |
+          set -o pipefail
+          sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -d "$ANDROID_NDK_HOME" || { echo "NDK tidak ada di $ANDROID_NDK_HOME"; exit 1; }
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Bangun pustaka Rust untuk kedua ABI
+        env:
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
+        run: |
+          rustup toolchain install
+          if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
+            cargo metadata --format-version 1 > /dev/null
+          fi
+          cargo install cargo-ndk --version 4.1.2 --locked
+          cargo ndk --platform 26 -t arm64-v8a -t armeabi-v7a \
+            -o android/core-bridge/src/main/jniLibs \
+            build --release --locked -p rama-ffi
+          ls -la android/core-bridge/src/main/jniLibs/*/librama_ffi.so
+
+      - name: Bangkitkan binding Kotlin UniFFI
+        run: |
+          cargo build --locked -p rama-ffi
+          cargo run --locked -p uniffi-bindgen -- generate \
+            --library target/debug/librama_ffi.so \
+            --language kotlin \
+            --out-dir android/core-bridge/build/generated/uniffi/kotlin
+          find android/core-bridge/build/generated/uniffi -name '*.kt' -exec wc -l {} +
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "9.6.0"
+          cache-read-only: true
+
+      - name: Tanda tangan (keystore pemilik bila secret tersedia)
+        id: signing
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "RAMA_CI_KEYSTORE=$RUNNER_TEMP/release.jks"
+              echo "RAMA_CI_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+              echo "RAMA_CI_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+              echo "RAMA_CI_KEY_ALIAS=${ANDROID_KEY_ALIAS:-rama-unimal}"
+            } >> "$GITHUB_ENV"
+            echo "mode=pemilik" >> "$GITHUB_OUTPUT"
+            echo "Tanda tangan: keystore pemilik (secret tersedia)"
+          else
+            KS="$RUNNER_TEMP/ci-release.jks"
+            KS_PASS=$(openssl rand -base64 18)
+            echo "::add-mask::$KS_PASS"
+            echo "::warning::Secret penanda tangan tidak tersedia — memakai kunci sementara; aset akan dilabeli TIDAK-UNTUK-PEMBARUAN"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 \
+              -storepass "$KS_PASS" -keypass "$KS_PASS" \
+              -alias rama-ci -keyalg RSA -keysize 2048 -validity 7 \
+              -dname "CN=RAMA CI, OU=CI, O=RamaUnimal, L=Langsa, C=ID"
+            {
+              echo "RAMA_CI_KEYSTORE=$KS"
+              echo "RAMA_CI_KEYSTORE_PASSWORD=$KS_PASS"
+              echo "RAMA_CI_KEY_PASSWORD=$KS_PASS"
+              echo "RAMA_CI_KEY_ALIAS=rama-ci"
+            } >> "$GITHUB_ENV"
+            echo "mode=ephemeral" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Assemble release (R8 + shrink)
+        env:
+          RAMA_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          RAMA_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        working-directory: android
+        run: gradle --console=plain :app:assembleRelease
+
+      - name: Salin APK dengan nama bermakna
+        env:
+          SHA7: ${{ github.sha }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+        working-directory: android
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            LABEL="$REF_NAME"
+          else
+            LABEL="git-${SHA7:0:7}"
+          fi
+          if [ "$SIGNING_MODE" != "pemilik" ]; then
+            LABEL="$LABEL-TIDAK-UNTUK-PEMBARUAN"
+          fi
+          mkdir -p ../out
+          for apk in app/build/outputs/apk/release/*.apk; do
+            cp "$apk" "../out/RAMA-UNIMAL-${LABEL}-$(basename "$apk")"
+          done
+          ls -la ../out
+
+      - name: Verifikasi APK (anggaran < 15 MB + pemindaian ketat)
+        env:
+          ANDROID_BUILD_TOOLS: /usr/local/lib/android/sdk/build-tools/36.0.0
+          APK_SCAN_FORBIDDEN: |
+            ${{ secrets.RAMA_TEST_USER }}
+            ${{ secrets.RAMA_TEST_PASS }}
+        run: python3 scripts/ci/apk_verify.py --apk-dir out --report apk-verify-release.md --variant release
+
+      - name: Sidik jari sertifikat (wajib cocok bila keystore pemilik)
+        id: cert
+        env:
+          ANDROID_BUILD_TOOLS: /usr/local/lib/android/sdk/build-tools/36.0.0
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+          # Sidik jari sertifikat keystore pemilik (tercatat pemilik 2026-12-13,
+          # diverifikasi lewat keytool -list). Publik — bukan rahasia.
+          EXPECTED_SHA256: 6c56e28293fd58014c1d587c7561da52669b0018454cd3b8691e48e1625ff201
+        run: |
+          digest=""
+          for apk in out/*.apk; do
+            d=$("$ANDROID_BUILD_TOOLS/apksigner" verify --print-certs "$apk" \
+              | awk '/certificate SHA-256 digest/ {print $NF}' | head -n1)
+            echo "$(basename "$apk") -> ${d:-TIDAK-AKAN}"
+            if [ -z "$d" ]; then
+              echo "apksigner tidak mencetak sidik jari"
+              exit 1
+            fi
+            if [ -n "$digest" ] && [ "$d" != "$digest" ]; then
+              echo "Sidik jari antar-APK berbeda: $digest vs $d"
+              exit 1
+            fi
+            digest="$d"
+          done
+          if [ "$SIGNING_MODE" = "pemilik" ] && [ "$digest" != "$EXPECTED_SHA256" ]; then
+            echo "Sidik jari $digest TIDAK cocok dengan sidik jari pemilik"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Sidik jari: $digest (mode: $SIGNING_MODE)"
+
+      - name: Ringkasan verifikasi
+        if: always()
+        run: cat apk-verify-release.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-release
+          path: out/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload peta R8
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r8-mapping
+          path: android/app/build/outputs/mapping/release/*
+          retention-days: 30
+          if-no-files-found: error
+
+  publish:
+    name: rilis / terbitkan
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # hanya untuk membuat/memperbarui GitHub Release
+    steps:
+      - name: Unduh APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-release
+          path: apks
+
+      - name: Susun SHA256SUMS + catatan rilis
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          SIGNING: ${{ needs.build.outputs.signing }}
+          CERT: ${{ needs.build.outputs.cert }}
+        run: |
+          cd apks
+          sha256sum *.apk > SHA256SUMS
+          {
+            echo "RAMA UNIMAL v$VERSION — klien Android tidak resmi (baca-saja)."
+            echo ""
+            echo "- Sumber: commit \`$GITHUB_SHA\`"
+            echo "- Tanda tangan: $SIGNING — sidik jari SHA-256 \`$CERT\`"
+            echo "- Verifikasi CI: [run $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) (anggaran < 15 MB, pemindaian konten ketat, zipalign 16 KB, apksigner)"
+            echo ""
+            echo "## Berkas"
+            echo ""
+            echo "| Berkas | Ukuran (byte) | SHA-256 |"
+            echo "| --- | ---: | --- |"
+            while read -r hash file; do
+              size=$(stat -c%s "$file")
+              echo "| \`$file\` | $size | \`$hash\` |"
+            done < SHA256SUMS
+            echo ""
+            if [ "$SIGNING" != "pemilik" ]; then
+              echo "> **TIDAK-UNTUK-PEMBARUAN** — secret penanda tangan pemilik tidak tersedia saat build; APK ini tidak dapat menimpa rilis bertanda tangan pemilik."
+            fi
+          } > notes.md
+
+      - name: Terbitkan (atau perbarui) GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" apks/*.apk apks/SHA256SUMS --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" apks/*.apk apks/SHA256SUMS \
+              --title "v$VERSION" --notes-file apks/notes.md
+          fi
+          gh release view "$GITHUB_REF_NAME" --json url,name -q '"Terbit: \(.url) (\(.name))"'
