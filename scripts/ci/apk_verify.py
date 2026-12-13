@@ -27,8 +27,9 @@ from pathlib import Path
 ALLOWED_ABIS = {"arm64-v8a", "armeabi-v7a"}
 # Rujukan yang dikecualikan per label: hanya boleh berasal dari kelas-kelas ini.
 # `androidx.core` (wajib ada di setiap aplikasi) memuat LinkifyCompat yang
-# mengimpor android.webkit.WebView; kelas itu tidak akan ada pada APK release
-# hasil R8 (diverifikasi pada F8). Rujukan lain tetap gagal.
+# mengimpor android.webkit.WebView; kelas itu tidak ada pada APK release
+# hasil R8 (diverifikasi di F8). Pengecualian HANYA untuk `--variant debug`;
+# release memakai himpunan kosong — ketat penuh (D-013). Rujukan lain tetap gagal.
 ALLOWED_REFERRERS = {
     "kelas WebView": frozenset({"Landroidx/core/text/util/LinkifyCompat;"}),
 }
@@ -93,7 +94,10 @@ def dex_referrers(dex: bytes, pattern: re.Pattern[bytes], build_tools: Path) -> 
 
 
 def scan_entries(
-    apk: zipfile.ZipFile, secrets: list[bytes], build_tools: Path
+    apk: zipfile.ZipFile,
+    secrets: list[bytes],
+    build_tools: Path,
+    allowed_referrers: dict[str, frozenset[str]],
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Mengembalikan (temuan gagal, catatan yang dikecualikan)."""
     findings: dict[str, str] = {}
@@ -126,7 +130,7 @@ def scan_entries(
 
     for label, at in matched_at.items():
         referrers = referrers_by_label.get(label, set())
-        allowed = ALLOWED_REFERRERS.get(label, frozenset())
+        allowed = allowed_referrers.get(label, frozenset())
         if referrers and referrers <= allowed:
             notes[label] = (
                 f"hanya dirujuk {', '.join(sorted(referrers))} (rujukan wajib "
@@ -156,6 +160,8 @@ def main() -> int:
     apksigner = build_tools / "apksigner"
     budget = int(args.budget_mb * 1024 * 1024)
     secrets = forbidden_values()
+    # D-013: pengecualian LinkifyCompat hanya untuk debug; release ketat penuh.
+    allowed = ALLOWED_REFERRERS if args.variant == "debug" else {}
     apks = sorted(Path(args.apk_dir).glob("*.apk"))
     if not apks:
         print(f"Tidak ada APK di {args.apk_dir}", file=sys.stderr)
@@ -172,13 +178,28 @@ def main() -> int:
             expected = next((abi for abi in ALLOWED_ABIS if f"-{abi}-" in apk.name), None)
             if expected:
                 checks.append((f"APK {expected} hanya memuat {expected}", abis == [expected], ", ".join(abis)))
-            findings, notes = scan_entries(archive, secrets, build_tools)
+            findings, notes = scan_entries(archive, secrets, build_tools, allowed)
             scan_detail = (
                 "; ".join(f"{k}: {v}" for k, v in findings.items())
                 or "; ".join(f"catatan {k}: {v}" for k, v in notes.items())
                 or "bersih"
             )
             checks.append(("pemindaian konten terlarang", not findings, scan_detail))
+
+            if args.variant == "release":
+                # D-012: keep-rule UniFFI/JNA diverifikasi statis — kelasnya
+                # harus tetap ada di dex hasil R8 (runtime = uji perangkat).
+                dex_blobs = [archive.read(n) for n in entries if n.endswith(".dex")]
+                has_uniffi = any(b"Luniffi/" in blob for blob in dex_blobs)
+                has_jna = any(b"Lcom/sun/jna/" in blob for blob in dex_blobs)
+                checks.append(
+                    (
+                        "kelas UniFFI + JNA bertahan R8",
+                        has_uniffi and has_jna,
+                        f"uniffi={'ada' if has_uniffi else 'HILANG'}, "
+                        f"jna={'ada' if has_jna else 'HILANG'}",
+                    )
+                )
 
         code, out = run([str(zipalign), "-c", "-P", "16", "-v", "4", str(apk)])
         checks.append(("zipalign -c -P 16 (penyelarasan halaman 16 KB)", code == 0, ""))
@@ -189,7 +210,9 @@ def main() -> int:
 
         size = apk.stat().st_size
         if args.variant == "release":
-            checks.append((f"ukuran <= anggaran {args.budget_mb:g} MB", size <= budget, f"{size / 1024 / 1024:.2f} MB"))
+            checks.append(
+                (f"ukuran < anggaran {args.budget_mb:g} MB (batas keras)", size < budget, f"{size / 1024 / 1024:.2f} MB")
+            )
         else:
             checks.append(("ukuran (debug, diukur saja)", True, f"{size / 1024 / 1024:.2f} MB"))
 
