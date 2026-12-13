@@ -535,6 +535,14 @@ fn jumlah(badan: &str, pola: &str) -> usize {
     badan.matches(pola).count()
 }
 
+/// Ganti penanda pembuka dokumen web (doctype/html-open) dengan `[HTML]`
+/// — gerbang PII melarang HTML mentah di laporan.
+fn bersih_html(badan: &str) -> String {
+    rx(r"(?i)<!doctype\s+html|<html[\s>]")
+        .map(|re| re.replace_all(badan, "[HTML]").into_owned())
+        .unwrap_or_else(|| badan.to_string())
+}
+
 fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary) -> Result<()> {
     let mut body = report_header(ctx, "15 — Endpoint AJAX + kandidat data");
 
@@ -629,7 +637,7 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                 }
                 body.push_str(&format!(
                     "- Cuplikan: `{}`\n",
-                    clip(&squash(&fetched.body), 400)
+                    clip(&squash(&bersih_html(&fetched.body)), 400)
                 ));
                 summary.highlights.push(format!(
                     "{label} → status {} · item {item} · eprint {eprint}",
