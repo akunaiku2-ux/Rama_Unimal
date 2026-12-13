@@ -36,9 +36,9 @@ android {
         }
     }
 
-    // Tanda tangan sementara untuk build rilis di CI (F8): keystore dihasilkan
-    // per run oleh runner — BUKAN kunci rilis pemilik (kunci rilis = owner-only,
-    // dipakai pada F9). Tanpa env ini (build lokal), APK rilis tetap unsigned.
+    // Tanda tangan build rilis lewat env: diisi CI biasa dengan kunci sementara
+    // per run (F8) atau release.yml dengan keystore pemilik dari secret repo (F9,
+    // SIGNING_SETUP.md). Tanpa env ini (build lokal), APK rilis tetap unsigned.
     val ciKeystorePath: String? = System.getenv("RAMA_CI_KEYSTORE")
     if (ciKeystorePath != null) {
         signingConfigs.create("ci") {

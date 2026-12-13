@@ -495,3 +495,31 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      benar) + dump `releaseRuntimeClasspath` baru.
 - Bukti: run PR F8 (tercatat di `STATUS.md` setelah hijau), artefak
   `apk-verify-release` + `r8-mapping` + `gradle-release-classpath`.
+
+## D-028 — F9: rilis resmi dari tag — keystore pemilik + sidik jari wajib cocok
+
+- Tanggal: 2026-12-13
+- Konteks: F8 membangun APK release dengan kunci sementara; F9 =
+  rilis resmi yang dapat dipasang menimpa dirinya sendiri, memakai
+  keystore pemilik (SIGNING_SETUP.md; 4 secret `ANDROID_KEYSTORE_B64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+  dipasang pemilik 2026-12-13).
+- Keputusan:
+  1. Workflow `.github/workflows/release.yml`: pemicu push tag `vX.Y.Z`
+     (bangun + terbitkan GitHub Release: 2 APK + `SHA256SUMS` + catatan)
+     dan `workflow_dispatch` (bangun + verifikasi saja, tanpa terbit).
+  2. Versi rilis dari tag: `RAMA_VERSION_NAME = X.Y.Z`,
+     `RAMA_VERSION_CODE = X*10000 + Y*100 + Z`; dispatch memakai versi dev.
+  3. Tanda tangan: secret pemilik → keystore pemilik; **sidik jari SHA-256
+     sertifikat wajib cocok** dengan nilai tercatat pemilik di setiap APK
+     (gagal build bila tidak cocok — menangkap secret/salah-keystore).
+     Secret kosong → kunci sementara + aset berlabel
+     `TIDAK-UNTUK-PEMBARUAN` (per SIGNING_SETUP.md), bukan kegagalan.
+  4. Verifikasi rilis memakai `apk_verify --variant release` (anggaran
+     < 15 MB, pemindaian ketat, keep-rule) + `apksigner --print-certs`.
+  5. Penerbitan memakai `gh` bawaan runner (tanpa Action pihak ketiga
+     baru); izin workflow `contents: read`, hanya job publish
+     `contents: write`.
+- Bukti: run `release / build + tanda tangan` via dispatch (tercatat di
+  STATUS setelah hijau); rilis pertama `vX.Y.Z` menyusul atas keputusan
+  pemilik.
