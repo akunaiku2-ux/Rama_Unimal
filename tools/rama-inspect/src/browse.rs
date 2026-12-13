@@ -600,6 +600,23 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         Err(err) => body.push_str(&format!("- Gagal: {err}\n")),
     }
 
+    body.push_str(&section(
+        "Semua tautan `/2026.html` (maks 40 — pola paginasi)",
+    ));
+    match client.get(&format!("{}/2026.html", ctx.base)) {
+        Ok(fetched) => {
+            let doc = parse(&fetched.body);
+            for l in links(&doc, "a[href]", 40)? {
+                body.push_str(&format!(
+                    "- {} → `{}`\n",
+                    clip(&squash(&l.text), 60),
+                    absolutize(&ctx.base, &l.href)
+                ));
+            }
+        }
+        Err(err) => body.push_str(&format!("- Gagal: {err}\n")),
+    }
+
     body.push_str(&section("Kandidat endpoint data (GET)"));
     let kandidat = [
         (
@@ -632,6 +649,9 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         ("tahun 2026 (akar)", "/2026.html"),
         ("penulis view/B", "/view/creators/B.html"),
         ("divisi view/EKP", "/view/divisions/EKP.html"),
+        ("penulis ter-encode", "/AAFIA=3AAAFIA=3A=3A.html"),
+        ("divisi root", "/divisions/"),
+        ("divisi root EKP", "/divisions/EKP.html"),
     ];
     for (label, path) in kandidat {
         let url = format!("{}{}", ctx.base, path);
