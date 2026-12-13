@@ -21,6 +21,7 @@ pub fn run(ctx: &Ctx) -> Result<RunSummary> {
     inspect_search(ctx, &mut client, &mut summary)?;
     inspect_item(ctx, &mut client, &mut summary)?;
     inspect_download(ctx, &mut client, &mut summary)?;
+    inspect_ajax(ctx, &mut client, &mut summary)?;
 
     summary.requests = client.used();
     Ok(summary)
@@ -506,6 +507,126 @@ fn inspect_download(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSumm
     }
     write_report(ctx, "14-browse-download.md", &body)?;
     summary.files.push("14-browse-download.md".to_string());
+    Ok(())
+}
+
+/// Blok `<script>` inline yang memuat pola AJAX (endpoint tersembunyi di
+/// JavaScript — bagian utama halaman RAMA dimuat via `Ajax.Updater`).
+fn script_blocks(doc: &Html, limit: usize) -> Vec<String> {
+    let Ok(selector) = sel("script") else {
+        return Vec::new();
+    };
+    doc.select(&selector)
+        .filter_map(|el| {
+            let teks = el.text().collect::<String>();
+            let kunci = ["Ajax", "EPJS", "Updater", "stats", "latest_tool"];
+            if kunci.iter().any(|k| teks.contains(k)) {
+                Some(clip(&squash(&teks), 900))
+            } else {
+                None
+            }
+        })
+        .take(limit)
+        .collect()
+}
+
+/// Hitung kemunculan pola dalam badan teks.
+fn jumlah(badan: &str, pola: &str) -> usize {
+    badan.matches(pola).count()
+}
+
+fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary) -> Result<()> {
+    let mut body = report_header(ctx, "15 — Endpoint AJAX + kandidat data");
+
+    body.push_str(&section("Skrip AJAX pada beranda"));
+    let home = client.get(&format!("{}/", ctx.base))?;
+    let home_doc = parse(&home.body);
+    for blok in script_blocks(&home_doc, 6) {
+        body.push_str(&format!("```js\n{blok}\n```\n"));
+    }
+
+    for (nama, path) in [
+        ("tahun", "/view/year/"),
+        ("subjek", "/view/subjects/"),
+        ("divisi", "/view/divisions/"),
+        ("penulis", "/view/creators/"),
+    ] {
+        body.push_str(&section(&format!("Skrip AJAX + semua tautan indeks `{nama}`")));
+        match client.get(&format!("{}{}", ctx.base, path)) {
+            Ok(fetched) => {
+                let doc = parse(&fetched.body);
+                for blok in script_blocks(&doc, 4) {
+                    body.push_str(&format!("```js\n{blok}\n```\n"));
+                }
+                body.push_str(&format!(
+                    "\n- Semua tautan `a[href]` (maks 25, dari {}):\n",
+                    links(&doc, "a[href]", 500)?.len()
+                ));
+                for l in links(&doc, "a[href]", 25)? {
+                    body.push_str(&format!(
+                        "- {} → `{}`\n",
+                        clip(&squash(&l.text), 60),
+                        absolutize(&ctx.base, &l.href)
+                    ));
+                }
+            }
+            Err(err) => body.push_str(&format!("- Gagal {path}: {err}\n")),
+        }
+    }
+
+    body.push_str(&section("Kandidat endpoint data (GET)"));
+    let kandidat = [
+        ("fplatest (fragment terbaru)", "/cgi/latest_tool?mode=fplatest&mainonly=yes"),
+        (
+            "stats top items (unduhan)",
+            "/cgi/stats/get?datatype=downloads&top=items&view=Table&limit=10&range=_ALL_",
+        ),
+        (
+            "stats top authors",
+            "/cgi/stats/get?datatype=downloads&top=authors&view=Table&limit=10&range=_ALL_",
+        ),
+        ("exportview RSS tahun 2026", "/cgi/exportview/year/2026/RSS2/2026.xml"),
+        ("subjek T1 (halaman detail)", "/view/subjects/T1.html"),
+        ("ekspor JSON item 1", "/cgi/export/eprint/1/JSON/rama_unimal-eprint-1.json"),
+    ];
+    for (label, path) in kandidat {
+        let url = format!("{}{}", ctx.base, path);
+        body.push_str(&format!("### {label}\n\n- `{path}`\n"));
+        match client.get(&url) {
+            Ok(fetched) => {
+                let item = jumlah(&fetched.body, "<item>");
+                let eprint = jumlah(&fetched.body, "/id/eprint/");
+                let json = fetched.content_type.as_deref().unwrap_or("").contains("json");
+                body.push_str(&format!(
+                    "- Status: {} · Tipe: {} · Panjang: {}\n",
+                    fetched.status,
+                    fetched.content_type.as_deref().unwrap_or("-"),
+                    fetched.body.len()
+                ));
+                body.push_str(&format!("- `<item>`: {item} · tautan eprint: {eprint}\n"));
+                if json {
+                    if let Ok(value) = serde_json::from_str::<serde_json::Value>(&fetched.body) {
+                        let bentuk = crate::extract::json_shape(&value, 3, 12);
+                        body.push_str(&format!("- Bentuk JSON: `{bentuk}`\n"));
+                    } else {
+                        body.push_str("- JSON gagal diparse\n");
+                    }
+                }
+                body.push_str(&format!(
+                    "- Cuplikan: `{}`\n",
+                    clip(&squash(&fetched.body), 400)
+                ));
+                summary.highlights.push(format!(
+                    "{label} → status {} · item {item} · eprint {eprint}",
+                    fetched.status
+                ));
+            }
+            Err(err) => body.push_str(&format!("- Gagal: {err}\n")),
+        }
+    }
+
+    write_report(ctx, "15-browse-ajax.md", &body)?;
+    summary.files.push("15-browse-ajax.md".to_string());
     Ok(())
 }
 
