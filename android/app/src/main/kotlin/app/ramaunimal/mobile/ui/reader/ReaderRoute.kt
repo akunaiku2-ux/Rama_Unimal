@@ -184,7 +184,7 @@ fun ReaderRoute(
             if (f.exists() && f.length() > 0L) {
                 bukaBerkas(f)
             } else {
-                model.fail("download")
+                model.fail("missing")
             }
         }
     }
@@ -253,6 +253,7 @@ fun ReaderRoute(
                         when (s.reason) {
                             "empty" -> R.string.reader_error_empty
                             "render" -> R.string.reader_error_render
+                            "missing" -> R.string.reader_not_found
                             else -> R.string.reader_error_download
                         },
                     ),

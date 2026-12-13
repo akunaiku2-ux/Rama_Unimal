@@ -100,10 +100,18 @@ fun AccountRoute(
                     password = password,
                     busy = s is LoginState.Loading,
                     errorReason = (s as? LoginState.Failed)?.reason,
-                    onUsernameChange = { username = it },
-                    onPasswordChange = { password = it },
+                    onUsernameChange = {
+                        username = it
+                        if (model.state is LoginState.Failed) model.reset()
+                    },
+                    onPasswordChange = {
+                        password = it
+                        if (model.state is LoginState.Failed) model.reset()
+                    },
                     onSubmit = {
                         scope.launch {
+                            // Tolak submit ganda: klik kedua saat pemuatan berjalan.
+                            if (model.state is LoginState.Loading) return@launch
                             model.loading()
                             try {
                                 val hasil = RamaCore.loginDashboard(username, password)

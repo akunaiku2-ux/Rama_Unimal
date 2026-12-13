@@ -89,10 +89,13 @@ fun SearchRoute(
         scope.launch {
             try {
                 val halaman = RamaCore.searchItems(kunci, offset)
-                halamanTambahan = halamanTambahan + halaman.items
-                berikutnya = halaman.nextOffset
+                // Kueri berubah di tengah jalan — hasil basi dibuang.
+                if (query.trim() == kunci) {
+                    halamanTambahan = halamanTambahan + halaman.items
+                    berikutnya = halaman.nextOffset
+                }
             } catch (_: Exception) {
-                berikutnya = null
+                if (query.trim() == kunci) berikutnya = null
             } finally {
                 memuatLanjut = false
             }

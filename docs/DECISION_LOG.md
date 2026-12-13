@@ -554,3 +554,33 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   4. Jelajah (fixture → data nyata) = pekerjaan terpisah setelah crash
      beres; tidak dikerjakan dalam PR perbaikan ini.
 - Bukti perbaikan: run PR ini + rilis `v0.1.1` (tercatat di STATUS).
+
+## D-030 — QA final pascarilis: Tersimpan nyata, perbaikan bug temuan audit, rilis v1.0.0
+
+- Konteks: laporan pemilik atas v0.1.1 (login "Keadaan tak terduga",
+  angka jelajah masih fixture, versi APK tak terbaca) → PR #55–#57
+  (data jelajah nyata, penanda dashboard dilonggarkan, baris "Versi
+  aplikasi" di Tentang). Permintaan pemilik berikutnya: *"rilis versi
+  final dan tanpa bug"* — putusan dan QA sepenuhnya di agen.
+- Temuan QA (audit statis seluruh rute + probe live CI):
+  1. **Tab Tersimpan masih placeholder** → kini nyata: `LibraryStore`
+     (PDF terisi di `filesDir/baca`, urut terbaru, hapus + dialog
+     konfirmasi), uji JVM 3 kasus; ketuk baris → pembaca.
+  2. Login: tombol Masuk bisa **submit ganda** → penjaga `Loading`;
+     galat otomatis hilang saat pengguna mengetik ulang.
+  3. Jelajah: divisi tanpa tahun kini **status kosong** (bukan layar
+     hampa tanpa pesan).
+  4. Pencarian: hasil "Muat lebih banyak" **basi dibuang** bila kueri
+     berubah di tengah pemuatan.
+  5. Detail: tombol "Baca PDF" **hanya untuk berkas PDF** — berkas
+     lain (docx dsb.) tetap bisa diunduh tanpa membuka pembaca yang
+     pasti gagal.
+  6. Pembaca: berkas hilang → alasan `"missing"` → teks "PDF tidak
+     dapat dimuat" (bukan "pengunduhan gagal" yang menyesatkan).
+- Rilis: **v1.0.0** (permintaan "versi final"), `versionCode` 10000,
+  tanda tangan pemilik sama dengan v0.1.1/v0.1.2 → **update-in-place
+  tanpa copot-instal**. Kegagalan Assemble R8 pada percobaan pertama
+  rilis v0.1.2 = pola flaky yang sama dengan v0.1.1 (catatan D-029);
+  rerun hijau penuh.
+- Bukti: CI PR (fmt+clippy+test Rust, Android build+lint+uji JVM,
+  gerbang) + run rilis — tercatat di STATUS.md setelah terbit.

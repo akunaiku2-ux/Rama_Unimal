@@ -313,16 +313,25 @@ private fun SubLevel(
                 modifier = contentModifier,
             )
 
-            is LoadState.Ok -> LazyColumn(
-                modifier = contentModifier,
-                contentPadding = PaddingValues(vertical = 8.dp),
-            ) {
-                items(s.data, key = { it.url }) { tahun ->
-                    NavigationRow(
-                        icon = null,
-                        title = tahun.label,
-                        onClick = { onPick(tahun) },
-                    )
+            is LoadState.Ok -> if (s.data.isEmpty()) {
+                EmptyState(
+                    icon = Sym.Schedule,
+                    title = stringResource(R.string.browse_empty),
+                    description = stringResource(R.string.browse_empty_text),
+                    modifier = contentModifier,
+                )
+            } else {
+                LazyColumn(
+                    modifier = contentModifier,
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                ) {
+                    items(s.data, key = { it.url }) { tahun ->
+                        NavigationRow(
+                            icon = null,
+                            title = tahun.label,
+                            onClick = { onPick(tahun) },
+                        )
+                    }
                 }
             }
         }

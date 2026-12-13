@@ -156,7 +156,10 @@ private fun DetailContent(
         }
     }
 
-    val berkasUtama = detail.files.firstOrNull { it.main } ?: detail.files.firstOrNull()
+    // Tombol baca hanya untuk PDF — berkas lain (docx dsb.) tetap bisa
+    // diunduh lewat baris berkas, tanpa membuka pembaca yang pasti gagal.
+    val berkasPdf = detail.files.firstOrNull { it.main && it.isPdf }
+        ?: detail.files.firstOrNull { it.isPdf }
 
     LazyColumn(
         modifier = modifier,
@@ -256,18 +259,21 @@ private fun DetailContent(
 
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { berkasUtama?.let { unduh(it, buka = true) } },
-                    enabled = berkasUtama != null && mengunduh == null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = if (mengunduh != null) {
-                            stringResource(R.string.reader_downloading)
-                        } else {
-                            stringResource(R.string.detail_read_button)
-                        },
-                    )
+                val pdf = berkasPdf
+                if (pdf != null) {
+                    Button(
+                        onClick = { unduh(pdf, buka = true) },
+                        enabled = mengunduh == null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = if (mengunduh != null) {
+                                stringResource(R.string.reader_downloading)
+                            } else {
+                                stringResource(R.string.detail_read_button)
+                            },
+                        )
+                    }
                 }
                 OutlinedButton(
                     onClick = {},
@@ -285,6 +291,10 @@ private fun DetailContent(
         }
     }
 }
+
+private val FileRef.isPdf: Boolean
+    get() = mime.contains("pdf", ignoreCase = true) ||
+        filename.endsWith(".pdf", ignoreCase = true)
 
 @Composable
 private fun FileRow(
