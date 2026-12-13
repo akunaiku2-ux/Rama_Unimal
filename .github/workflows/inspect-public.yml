@@ -9,6 +9,14 @@ name: Inspeksi RAMA (publik, manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Mode inspeksi — public = peta umum; browse = struktur data jelajah/beranda/item (untuk scraper data nyata)"
+        type: choice
+        options:
+          - public
+          - browse
+        default: public
 
 permissions:
   contents: read
@@ -51,7 +59,7 @@ jobs:
       - name: Inspeksi publik (GET/HEAD saja, jarak 1,1 detik)
         run: |
           set -o pipefail
-          if cargo run --locked -p rama-inspect -- public \
+          if cargo run --locked -p rama-inspect -- "${{ inputs.mode }}" \
             --out out/inspect \
             --base-url "https://rama.unimal.ac.id" \
             --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
