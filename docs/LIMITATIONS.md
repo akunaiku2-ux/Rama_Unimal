@@ -5,8 +5,8 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Umum
 
-1. **F0–F6 lulus; F7 (audit keamanan — PR #34, squash `4616dd5`) selesai;
-   F8–F9 belum.**
+1. **F0–F7 lulus; F8 (R8 + rilis < 15 MB — PR #36, squash `73f3be9`)
+   selesai; F9 belum.**
    EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul; belum ada
    rilis. Detail F2: seluruh layar memakai **fixture dummy fiktif** — tidak ada
    data server di UI; pengaturan tampilan belum persisten (sesi saja);
@@ -14,22 +14,24 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
    tombol unduh/kutip/masuk dinonaktifkan dengan catatan jujur di layar.
 2. **Sisa temuan audit F7** (rincian di [SECURITY_AUDIT.md](SECURITY_AUDIT.md)):
    F-01 (baris `SecureStore` di SECURITY.md tak sesuai implementasi —
-   keputusan penyesuaian kata di tangan pemilik), F-04 (jalur dump
-   classpath Gradle), F-05 (login e2e ber-kredensial belum dari CI),
-   F-06 (aturan R8/WebView release `[HIPOTESIS]`), F-07
-   (`APK_SCAN_FORBIDDEN` belum dipasang di workflow).
+   keputusan penyesuaian kata di tangan pemilik) dan F-05 (login e2e
+   ber-kredensial belum dari CI) masih terbuka; F-04 (jalur dump
+   classpath), F-06 (WebView/keep-rule release), dan F-07
+   (`APK_SCAN_FORBIDDEN`) **diselesaikan pada F8**.
 3. **Metrik perangkat belum ada** — semua angka perangkat berlabel
    `[BELUM DIVERIFIKASI DI PERANGKAT]` (lihat PERFORMANCE.md).
 
 ## Build & CI
 
-4. **Build release (R8) belum pernah berjalan.** Aturan
-   `consumer-rules.pro` (UniFFI/JNA) adalah `[HIPOTESIS]` sampai F8;
-   ukuran rilis per ABI juga belum diketahui (batas < 15 MB diuji di F8).
+4. **Build release (R8) — terverifikasi statis di F8.** Keep-rule
+   `consumer-rules.pro` (UniFFI/JNA) terbukti: kelasnya bertahan di dex
+   release (run 49088457106); ukuran rilis 6,34 / 4,57 MB (< 15 MB).
+   Pemuatan binding pada runtime masih `[HIPOTESIS]` (uji perangkat).
 5. **Pengecualian WebView pada APK debug (D-013):** `androidx.core` memuat
    `LinkifyCompat` yang merujuk `android.webkit.WebView`. APK debug selalu
-   memuat rujukan ini; APK release harus bebas setelah R8 — diverifikasi di F8.
-   Pemindaian tetap gagal untuk rujukan apa pun selain kelas tersebut.
+   memuat rujukan ini; **APK release terverifikasi bebas** (pemindaian
+   ketat tanpa pengecualian — run 49089287783). Pemindaian debug tetap
+   gagal untuk rujukan apa pun selain kelas tersebut.
 6. **`verification-metadata.xml`** dihasilkan dari resolusi run
    48917397773. Bila konfigurasi dependensi berubah dan verifikasi Gradle
    gagal, metadata harus dibangkitkan ulang (langkah CI
@@ -109,3 +111,12 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     CI** — uji F6 memakai server lokal in-process; validasi dengan
     kredensial asli = ranah pemilik/perangkat
     (`[BELUM DIVERIFIKASI DI PERANGKAT]`).
+
+## F8 — rilis
+
+29. **Tanda tangan rilis di CI = keystore ephemeral per run** — bukan
+   kunci rilis pemilik; rilis bertanda tangan pemilik + versi dari tag =
+   F9. Build lokal tanpa env tetap unsigned.
+30. **Anggaran debug ≤ 14,5 MB (D-022) terlampaui** — kini 17,94 MB
+   arm64 / 16,17 MB v7a (run 49089287783) `[HIPOTESIS]` akibat perubahan
+   toolchain/isi; tak memengaruhi gerbang rilis, telusuri pada F9.

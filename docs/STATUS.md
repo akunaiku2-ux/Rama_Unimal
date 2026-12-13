@@ -16,6 +16,7 @@ Terakhir diperbarui: 2026-12-13 (UTC). Label kejujuran:
 | F5 — baca/PDF (gabungan, D-021) | **LULUS** | Bagian PDF fase gabungan: PR-a **#28** parse tautan dokumen + FFI `download_document` (allowlist host RAMA, D-023) [HASIL-CI] **49024910226**; PR-b **#29** pembaca Android `PdfRenderer` self-contained (D-024) + 5 uji `ReaderModelTest` [HASIL-CI] **49026881677**; pascamerge PR-b **49027341687** — semua 5/5 job hijau. Sisa F5 (EPUB, ringkasan AI) menyusul |
 | F6 — akun/login (D-025) | **LULUS** | PR **#31** login HTTP Basic + struktur dashboard baca-saja (squash → main `de24f3c`) [HASIL-CI] **49080008296** (5/5) + pascamerge **49080145222**; PR susulan memulihkan `verification-metadata.xml` hasil regenerasi CI + dokumen F6 |
 | F7 — audit keamanan (D-026) | **LULUS** | `docs/SECURITY_AUDIT.md`: 6 jaminan SECURITY.md → 5 LULUS, 1 tak sesuai tulisan (F-01); 7 temuan tanpa kritis (F-02 dipulihkan, F-03 diperbaiki). Basis bukti [HASIL-CI] **49082704438** |
+| F8 — R8 + rilis < 15 MB (D-027) | **LULUS** | APK release **6,34 MB** arm64 / **4,57 MB** v7a (< 15 MB); WebView bersih tanpa pengecualian; UniFFI+JNA bertahan R8 [HASIL-CI] run **49089287783** |
 
 ## Bukti gerbang F0 [HASIL-CI]
 
@@ -135,6 +136,29 @@ Audit keamanan (`docs/SECURITY_AUDIT.md`, D-026) — PR dokumen + perbaikan F-03
 - **Gerbang F7** ditutup dengan tag `gate-f7` pada pohon `main` setelah
   CI pascamerge dokumen ini hijau; isi audit tidak bergantung pada hasil
   run baru.
+
+## Bukti gerbang F8 [HASIL-CI]
+
+Rilis R8 + ukuran keras < 15 MB (D-027) — squash-merge ke `main`:
+
+| Langkah | Isi | Run hijau | Hasil squash di `main` |
+| --- | --- | --- | --- |
+| PR #36 | Job `android / APK release` + `apk / verifikasi rilis`; keystore ephemeral; perbaikan F-04 & F-07 | [49088457106](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49088457106) — 7/7 job hijau (push [49088451539](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49088451539) juga 7/7) | `73f3be9` |
+| — | CI pascamerge squash PR #36 di `main` | [49089287783](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49089287783) — 7/7 job hijau | — |
+
+- **Hasil verifikasi rilis** (artefak `apk-verify-release`, run 49088457106):
+  - arm64-v8a **6,34 MB** (6.649.519 byte, SHA-256 `d502dd22…`);
+    armeabi-v7a **4,57 MB** (4.792.909 byte, `8f9d7d55…`) — keduanya
+    **< 15 MB** ✓.
+  - Pemindaian konten **bersih tanpa pengecualian** — kelas
+    WebView/`LinkifyCompat` tak ada di dex release (D-013 terverifikasi;
+    F-06 selesai untuk sisi statis).
+  - Kelas `uniffi` + `com.sun.jna` **bertahan R8** (D-012 terverifikasi
+    statis; pemuatan runtime tetap `[HIPOTESIS]` → uji perangkat).
+  - zipalign 16 KB + `apksigner verify` lulus (keystore ephemeral CI).
+  - Artefak `r8-mapping` (mapping.txt, usage.txt, …) tersimpan di outbox.
+- **Gerbang F8** ditutup dengan tag `gate-f8` pada pohon `main` setelah
+  CI pascamerge dokumen ini hijau.
 
 ## Riwayat run (urutan)
 
