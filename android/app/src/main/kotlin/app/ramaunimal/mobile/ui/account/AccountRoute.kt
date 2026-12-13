@@ -24,8 +24,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,11 +39,16 @@ import androidx.compose.ui.unit.dp
 import app.ramaunimal.core.bridge.RamaCore
 import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.mobile.R
+import app.ramaunimal.mobile.account.DashboardItem
+import app.ramaunimal.mobile.account.LoginModel
+import app.ramaunimal.mobile.account.LoginState
+import kotlinx.coroutines.launch
 
 /**
- * Tab Akun — formulir masuk statis (tidak mengirim apa pun pada F2), akses
- * Pengaturan, dan blok Tentang. Pengiriman kredensial hidup setelah inti
- * jaringan tersedia (F3+).
+ * Tab Akun (F6): login HTTP Basic lewat inti Rust
+ * (`RamaCore.loginDashboard`) lalu menampilkan struktur dashboard
+ * **baca-saja** (label + href navigasi saja). Tanpa WebView; kata sandi
+ * tidak pernah disimpan dan dikosongkan begitu login berhasil.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,9 +56,18 @@ fun AccountRoute(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val model = remember { LoginModel() }
+    val scope = rememberCoroutineScope()
+
     var username by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var loginNote by rememberSaveable { mutableStateOf(false) }
+    // Kata sandi sengaja TIDAK rememberSaveable: tidak boleh bertahan
+    // melewati siklus compose atau tersimpan di saved state.
+    var password by remember { mutableStateOf("") }
+    var state by remember { mutableStateOf<LoginState>(LoginState.Idle) }
+
+    LaunchedEffect(model) {
+        model.onChange = { next -> state = next }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
@@ -66,45 +83,43 @@ fun AccountRoute(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.account_login_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    OutlinedTextField(
-                        value = username,
-                        onValueChange = { username = it },
-                        label = { Text(stringResource(R.string.account_username)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text(stringResource(R.string.account_password)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Button(
-                        onClick = { loginNote = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = username.isNotBlank() && password.isNotBlank(),
-                    ) {
-                        Text(stringResource(R.string.account_login_button))
-                    }
-                    if (loginNote) {
-                        Text(
-                            text = stringResource(R.string.account_login_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+            val s = state
+            if (s is LoginState.Success) {
+                DashboardCard(
+                    items = s.items,
+                    onLogout = {
+                        username = ""
+                        password = ""
+                        model.reset()
+                    },
+                )
+            } else {
+                LoginCard(
+                    username = username,
+                    password = password,
+                    busy = s is LoginState.Loading,
+                    errorReason = (s as? LoginState.Failed)?.reason,
+                    onUsernameChange = { username = it },
+                    onPasswordChange = { password = it },
+                    onSubmit = {
+                        scope.launch {
+                            model.loading()
+                            try {
+                                val hasil = RamaCore.loginDashboard(username, password)
+                                if (hasil.ok) {
+                                    password = ""
+                                    model.succeed(
+                                        hasil.links.map { DashboardItem(it.label, it.href) },
+                                    )
+                                } else {
+                                    model.fail(hasil.reason)
+                                }
+                            } catch (_: Exception) {
+                                model.fail("internal")
+                            }
+                        }
+                    },
+                )
             }
 
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -116,6 +131,112 @@ fun AccountRoute(
                     HorizontalDivider()
                     AboutBlock()
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoginCard(
+    username: String,
+    password: String,
+    busy: Boolean,
+    errorReason: String?,
+    onUsernameChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.account_login_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            OutlinedTextField(
+                value = username,
+                onValueChange = onUsernameChange,
+                label = { Text(stringResource(R.string.account_username)) },
+                singleLine = true,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = onPasswordChange,
+                label = { Text(stringResource(R.string.account_password)) },
+                singleLine = true,
+                enabled = !busy,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                onClick = onSubmit,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy && username.isNotBlank() && password.isNotBlank(),
+            ) {
+                Text(stringResource(R.string.account_login_button))
+            }
+            when {
+                busy -> Text(
+                    text = stringResource(R.string.account_login_busy),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                errorReason != null -> Text(
+                    text = loginErrorText(errorReason),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun loginErrorText(reason: String): String = when (reason) {
+    "auth" -> stringResource(R.string.account_login_error_auth)
+    "network" -> stringResource(R.string.account_login_error_network)
+    "budget" -> stringResource(R.string.account_login_error_budget)
+    else -> stringResource(R.string.account_login_error_internal)
+}
+
+@Composable
+private fun DashboardCard(items: List<DashboardItem>, onLogout: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.account_dashboard_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.account_dashboard_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            items.forEach { item ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = item.href,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Button(
+                onClick = onLogout,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.account_logout))
             }
         }
     }

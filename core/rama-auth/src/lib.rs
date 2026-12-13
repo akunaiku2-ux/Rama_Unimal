@@ -2,8 +2,9 @@
 //!
 //! Dasar [HASIL-INSPEKSI] `docs/rea/rama/07-login-public.md` /
 //! `08-login.md` dan keputusan D-015: server **tidak memiliki form login**;
-//! `/cgi/users/*` dijaga tantangan HTTP Basic. Karena itu krate ini hanya
-//! menilai tantangan/hasil — tidak ada POST formulir.
+//! `/cgi/users/*` dijaga tantangan HTTP Basic. Karena itu krate ini menilai
+//! tantangan/hasil dan menjalankan login GET ber-header `Basic` — tanpa POST
+//! formulir.
 
 use rama_http::RamaClient;
 use thiserror::Error;
@@ -49,6 +50,32 @@ pub async fn verify(client: &RamaClient, protected_url: &str) -> Result<AuthOutc
         }
         other => AuthOutcome::Other(other),
     })
+}
+
+/// Login: pasang kredensial HTTP Basic lalu GET halaman terlindungi
+/// (D-015: server tanpa formulir — alur login = GET ber-header `Basic`).
+/// Kredensial hanya hidup di header permintaan dan tidak pernah dicetak.
+/// `Ok((out, body))` — badan terisi hanya untuk status 2xx; selain itu kosong.
+pub async fn login(
+    client: &mut RamaClient,
+    username: &str,
+    password: &str,
+    url: &str,
+) -> Result<(AuthOutcome, String)> {
+    client.set_basic_auth(username.to_string(), password.to_string());
+    let fetched = client.get(url).await?;
+    // `ok` dihitung dulu: `location` dipindahkan pada salah satu lengan bawah.
+    let ok = fetched.ok_status();
+    let outcome = match fetched.status {
+        200..=299 => AuthOutcome::Accepted,
+        300..=399 => AuthOutcome::Redirected(fetched.location.unwrap_or_default()),
+        401 if is_basic_challenge(fetched.www_authenticate.as_deref()) => {
+            AuthOutcome::ChallengeBasic
+        }
+        other => AuthOutcome::Other(other),
+    };
+    let body = if ok { fetched.body } else { String::new() };
+    Ok((outcome, body))
 }
 
 #[cfg(test)]
@@ -161,6 +188,53 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(lain, AuthOutcome::Other(500));
+        });
+    }
+
+    /// Login harus mengirim `Authorization: Basic dTpw` untuk "u:p";
+    /// server hanya membalas 200 setelah header persis itu terbaca.
+    /// Kredensial uji tidak pernah dicetak oleh kode yang diuji.
+    #[test]
+    fn login_kirim_header_basic_persis() {
+        block_on(async {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let server = tokio::spawn(async move {
+                if let Ok((mut sock, _)) = listener.accept().await {
+                    let mut buf = vec![0u8; 16384];
+                    let n = sock.read(&mut buf).await.unwrap_or(0);
+                    let request = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
+                    let ok = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok";
+                    let _ = sock.write_all(ok.as_bytes()).await;
+                    assert!(
+                        request.contains("authorization: basic dtpw"),
+                        "header Authorization tidak sesuai"
+                    );
+                    let _ = sock.shutdown().await;
+                }
+            });
+            let mut client = fast_client();
+            let url = format!("http://{addr}/cgi/users/login");
+            let (hasil, body) = login(&mut client, "u", "p", &url).await.unwrap();
+            assert_eq!(hasil, AuthOutcome::Accepted);
+            assert_eq!(body, "ok");
+            server.await.unwrap();
+        });
+    }
+
+    /// Login yang diterima server (2xx) mengembalikan badan halaman.
+    #[test]
+    fn login_diterima_kembalikan_badan() {
+        block_on(async {
+            let base = serve_tetap(
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok",
+            )
+            .await;
+            let mut client = fast_client();
+            let url = format!("{base}/cgi/users/home");
+            let (hasil, body) = login(&mut client, "u", "p", &url).await.unwrap();
+            assert_eq!(hasil, AuthOutcome::Accepted);
+            assert_eq!(body, "ok");
         });
     }
 }

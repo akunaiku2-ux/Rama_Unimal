@@ -109,6 +109,104 @@ pub async fn download_document(url: String, dest_path: String) -> Result<Downloa
     })
 }
 
+/// Tautan navigasi dashboard (label + href) untuk UI Kotlin — baca-saja.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DashboardLink {
+    pub label: String,
+    pub href: String,
+}
+
+/// Hasil login dashboard (DTO sederhana untuk Kotlin).
+/// `reason` berisi data, bukan nama exception UniFFI: `""` bila `ok`,
+/// atau salah satu `"auth" | "network" | "budget" | "internal"`.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LoginOutcome {
+    pub ok: bool,
+    pub reason: String,
+    pub links: Vec<DashboardLink>,
+}
+
+impl From<rama_auth::Error> for FfiError {
+    fn from(err: rama_auth::Error) -> Self {
+        match err {
+            rama_auth::Error::Http(e) => e.into(),
+        }
+    }
+}
+
+/// URL dashboard akun (konstan — UI tidak pernah memberi URL, jadi
+/// allowlist host tidak relevan untuk alur ini).
+const DASHBOARD_URL: &str = "https://rama.unimal.ac.id/cgi/users/home";
+
+/// Klien login sesi-satu: kredensial hanya menempel pada klien ini dan
+/// hidup selama satu panggilan `login_dashboard` — tidak pernah disimpan
+/// di klien bersama `klien()` dan tidak pernah dicetak.
+fn klien_login() -> Result<RamaClient, FfiError> {
+    let config = ClientConfig::new(format!(
+        "RamaUnimalMobile/{} (+{}; klien tidak resmi)",
+        env!("CARGO_PKG_VERSION"),
+        env!("CARGO_PKG_REPOSITORY")
+    ));
+    RamaClient::new(MethodPolicy::LoginOnly, config).map_err(|_| FfiError::Internal)
+}
+
+/// Peta kegagalan ke alasan data untuk UI (dipakai `LoginOutcome::reason`).
+fn alasan_dari(err: FfiError) -> &'static str {
+    match err {
+        FfiError::Budget => "budget",
+        FfiError::Network | FfiError::Io | FfiError::HttpStatus => "network",
+        FfiError::UrlNotAllowed | FfiError::Internal => "internal",
+    }
+}
+
+/// Alur login inti ke `url` — dipakai ekspor (URL prod) dan uji (server lokal).
+async fn login_dashboard_to(url: &str, username: &str, password: &str) -> LoginOutcome {
+    let gagal = |reason: &str| LoginOutcome {
+        ok: false,
+        reason: reason.to_string(),
+        links: Vec::new(),
+    };
+    let mut client = match klien_login() {
+        Ok(c) => c,
+        Err(e) => return gagal(alasan_dari(e)),
+    };
+    let (outcome, body) = match rama_auth::login(&mut client, username, password, url).await {
+        Ok(v) => v,
+        Err(e) => return gagal(alasan_dari(e.into())),
+    };
+    match outcome {
+        rama_auth::AuthOutcome::Accepted => match rama_account::parse_dashboard(&body, 12) {
+            Some(links) => LoginOutcome {
+                ok: true,
+                reason: String::new(),
+                links: links
+                    .into_iter()
+                    .map(|l| DashboardLink {
+                        label: l.label,
+                        href: l.href,
+                    })
+                    .collect(),
+            },
+            // 200 tetapi bukan halaman dashboard — keadaan tak terduga.
+            None => gagal("internal"),
+        },
+        // Tantangan Basic / pengalihan: kredensial ditolak atau belum sah.
+        rama_auth::AuthOutcome::ChallengeBasic | rama_auth::AuthOutcome::Redirected(_) => {
+            gagal("auth")
+        }
+        rama_auth::AuthOutcome::Other(401) | rama_auth::AuthOutcome::Other(403) => gagal("auth"),
+        rama_auth::AuthOutcome::Other(_) => gagal("network"),
+    }
+}
+
+/// Login akun RAMA (HTTP Basic, D-015 tanpa formulir) lalu kembalikan
+/// struktur dashboard **baca-saja** (label + href navigasi saja — tanpa
+/// nilai data pribadi). Tidak ada input URL: selalu ke `DASHBOARD_URL`.
+#[uniffi::export]
+pub async fn login_dashboard(username: String, password: String) -> LoginOutcome {
+    login_dashboard_to(DASHBOARD_URL, &username, &password).await
+}
+
 uniffi::setup_scaffolding!();
 
 #[cfg(test)]
@@ -197,6 +295,50 @@ mod tests {
             .await
             .unwrap_err();
             assert!(matches!(err, FfiError::HttpStatus));
+        });
+    }
+
+    const DASHBOARD_HTML: &str = r#"<!DOCTYPE html>
+<html><head><title>User Home</title></head><body>
+<a href="/cgi/users/home?screen=Items">User Workarea</a>
+<a href="https://rama.unimal.ac.id/cgi/users/home?screen=User%3A%3AView">Profile</a>
+<a href="/cgi/logout">Logout</a>
+</body></html>"#;
+
+    #[test]
+    fn login_sukses_dapat_struktur_dashboard() {
+        block_on(async {
+            let base = serve("200 OK", DASHBOARD_HTML.as_bytes()).await;
+            let url = format!("{base}/cgi/users/home");
+            let hasil = login_dashboard_to(&url, "u", "p").await;
+            assert!(hasil.ok);
+            assert!(hasil.reason.is_empty());
+            assert!(hasil.links.iter().any(|l| l.label == "Profile"));
+            assert!(hasil.links.iter().any(|l| l.label == "Logout"));
+        });
+    }
+
+    #[test]
+    fn login_ditolak_401_jadi_auth() {
+        block_on(async {
+            let base = serve("401 Unauthorized", b"").await;
+            let url = format!("{base}/cgi/users/home");
+            let hasil = login_dashboard_to(&url, "u", "p").await;
+            assert!(!hasil.ok);
+            assert_eq!(hasil.reason, "auth");
+            assert!(hasil.links.is_empty());
+        });
+    }
+
+    #[test]
+    fn login_200_bukan_dashboard_jadi_internal() {
+        block_on(async {
+            let isi = b"<html><body><a href=\"/view/year/\">By Years</a></body></html>";
+            let base = serve("200 OK", isi).await;
+            let url = format!("{base}/cgi/users/home");
+            let hasil = login_dashboard_to(&url, "u", "p").await;
+            assert!(!hasil.ok);
+            assert_eq!(hasil.reason, "internal");
         });
     }
 }
