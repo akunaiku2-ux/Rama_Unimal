@@ -60,20 +60,13 @@ jobs:
       - name: Format
         # Diff format gagal dikomentari ke PR (log runner tak terjangkau
         # dari lingkungan pemilik) — HAPUS langkah ini setelah dipakai.
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           if ! cargo fmt --all --check > /tmp/fmt.diff 2>&1; then
-            echo "::error::cargo fmt --check gagal — diff ada di komentar PR"
-            head_branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-            num=$(gh pr list --head "$head_branch" --state open \
-              --json number --jq '.[0].number' || true)
-            if [ -n "$num" ] && [ "$num" != "null" ]; then
-              gh pr comment "$num" \
-                --body "Diff \`cargo fmt --check\` (job Format):" \
-                --body-file /tmp/fmt.diff || true
-            fi
-            cat /tmp/fmt.diff
+            payload=$(awk 'BEGIN{ORS=""} {gsub(/%/,"%25"); printf "%s%s", $0, "%0A"}' /tmp/fmt.diff | head -c 60000)
+            printf '::error title=cargo fmt diff::%s\n' "$payload"
+            printf '::error title=diag::gh=%s diff_bytes=%s\n' \
+              "$(command -v gh || echo TIDAK-ADA)" \
+              "$(wc -c < /tmp/fmt.diff)"
             exit1
           fi
 
