@@ -709,6 +709,7 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
             "cari AAFIA",
             "/cgi/search/archive/simple?screen=Search&dataset=archive&q=AAFIA",
         ),
+        ("divisi EKP tahun 2026", "/view/divisions/EKP/2026.html"),
     ];
     for (label, path) in kandidat {
         let url = format!("{}{}", ctx.base, path);
