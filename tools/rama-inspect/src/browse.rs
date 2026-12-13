@@ -584,6 +584,22 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         }
     }
 
+    body.push_str(&section("Tautan indeks penulis posisi 26-60"));
+    match client.get(&format!("{}/view/creators/", ctx.base)) {
+        Ok(fetched) => {
+            let doc = parse(&fetched.body);
+            let semua = links(&doc, "a[href]", 80)?;
+            for l in semua.into_iter().skip(25).take(35) {
+                body.push_str(&format!(
+                    "- {} → `{}`\n",
+                    clip(&squash(&l.text), 60),
+                    absolutize(&ctx.base, &l.href)
+                ));
+            }
+        }
+        Err(err) => body.push_str(&format!("- Gagal: {err}\n")),
+    }
+
     body.push_str(&section("Kandidat endpoint data (GET)"));
     let kandidat = [
         (
@@ -614,6 +630,8 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         ("penulis huruf B", "/index.B.html"),
         ("divisi EKP", "/EKP/"),
         ("tahun 2026 (akar)", "/2026.html"),
+        ("penulis view/B", "/view/creators/B.html"),
+        ("divisi view/EKP", "/view/divisions/EKP.html"),
     ];
     for (label, path) in kandidat {
         let url = format!("{}{}", ctx.base, path);
@@ -622,6 +640,7 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
             Ok(fetched) => {
                 let item = jumlah(&fetched.body, "<item>");
                 let eprint = jumlah(&fetched.body, "/id/eprint/");
+                let offset = jumlah(&fetched.body, "search_offset");
                 let json = fetched
                     .content_type
                     .as_deref()
@@ -633,7 +652,9 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                     fetched.content_type.as_deref().unwrap_or("-"),
                     fetched.body.len()
                 ));
-                body.push_str(&format!("- `<item>`: {item} · tautan eprint: {eprint}\n"));
+                body.push_str(&format!(
+                    "- `<item>`: {item} · tautan eprint: {eprint} · search_offset: {offset}\n"
+                ));
                 if json {
                     if let Ok(value) = serde_json::from_str::<serde_json::Value>(&fetched.body) {
                         let bentuk = crate::extract::json_shape(&value, 3, 12);
