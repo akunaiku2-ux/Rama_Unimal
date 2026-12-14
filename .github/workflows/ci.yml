@@ -76,7 +76,19 @@ jobs:
       - name: Clippy
         # --message-format short membuat galat muncul sebagai anotasi
         # (problem matcher rust.json mengenali pola file:baris:kolom: error:).
-        run: cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings
+        # Bila clippy gagal tanpa anotasi (mis. panic exit101), baris
+        # "error"/"warning" terakhir diterbitkan sebagai ::error agar
+        # terbaca lewat API check-runs (log blob terblokir dari klien).
+        run: |
+          set -o pipefail
+          cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings 2>&1 | tee /tmp/clippy.out || {
+            status=$?
+            grep -E "error|warning" /tmp/clippy.out | head -n 20 | while IFS= read -r baris; do
+              echo "::error title=clippy::${baris}"
+            done
+            echo "::error title=clippy::clippy exit=${status} tanpa anotasi cocok — lihat langkah Clippy pada run ini"
+            exit "$status"
+          }
 
       - name: Test
         run: cargo test --workspace --locked --message-format short
