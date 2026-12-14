@@ -260,7 +260,8 @@ mod tests {
         #[test]
         fn squash_idempoten_dan_rapi(s in ".*") {
             let sekali = squash(&s);
-            prop_assert_eq!(squash(&sekali).as_str(), sekali.as_str());
+            let ulang = squash(&sekali);
+            prop_assert_eq!(ulang.as_str(), sekali.as_str());
             prop_assert!(!sekali.starts_with(' ') && !sekali.ends_with(' '));
             prop_assert!(!sekali.contains("  "));
         }
@@ -269,7 +270,8 @@ mod tests {
         fn clip_idempoten_dan_sesuai_batas(s in ".*", max in 1usize..=100) {
             let dipotong = clip(&s, max);
             prop_assert!(dipotong.chars().count() <= max);
-            prop_assert_eq!(clip(&dipotong, max).as_str(), dipotong.as_str());
+            let ulang = clip(&dipotong, max);
+            prop_assert_eq!(ulang.as_str(), dipotong.as_str());
         }
 
         #[test]
