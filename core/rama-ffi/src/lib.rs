@@ -727,8 +727,62 @@ mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+    use std::future::Future;
+    use std::task::{Context, Poll, Waker};
+    use std::time::{Duration, Instant};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
+
+    #[test]
+    fn semua_ekspor_async_menyatakan_runtime_tokio() {
+        let source = include_str!("lib.rs");
+        let mut previous = "";
+        let mut count = 0;
+        for line in source.lines() {
+            if line.trim_start().starts_with("pub async fn ") {
+                assert_eq!(
+                    previous.trim(),
+                    r#"#[uniffi::export(async_runtime = "tokio")]"#,
+                    "ekspor async tanpa runtime: {}",
+                    line.trim(),
+                );
+                count += 1;
+            }
+            previous = line;
+        }
+        assert_eq!(count, 9);
+    }
+
+    #[test]
+    fn future_ffi_dipoll_dari_thread_tanpa_reactor_tokio() {
+        std::thread::spawn(|| {
+            assert!(tokio::runtime::Handle::try_current().is_err());
+            let waker = Waker::noop();
+            let mut cx = Context::from_waker(waker);
+            let mut bare = Box::pin(async { tokio::time::sleep(Duration::from_millis(5)).await });
+            let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _ = bare.as_mut().poll(&mut cx);
+            }));
+            assert!(panic.is_err());
+
+            let mut wrapped = Box::pin(uniffi::deps::async_compat::Compat::new(async {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }));
+            let deadline = Instant::now() + Duration::from_secs(2);
+            loop {
+                if let Poll::Ready(()) = wrapped.as_mut().poll(&mut cx) {
+                    break;
+                }
+                assert!(
+                    Instant::now() < deadline,
+                    "reactor FFI tidak membangunkan future"
+                );
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        })
+        .join()
+        .unwrap();
+    }
 
     fn block_on<F: std::future::Future>(f: F) -> F::Output {
         tokio::runtime::Builder::new_current_thread()
