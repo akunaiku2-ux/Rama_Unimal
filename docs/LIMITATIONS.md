@@ -106,8 +106,11 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     pemakaian memori per halaman = lebar × tinggi × 4 byte (ARGB) dan
     `PdfRenderer` wajib diakses dari satu thread saja.
 22. Unduh PDF **sudah per-bkas** dari layar detail (`file.url`, allowlist
-    host RAMA, D-023) dan dibuka lewat pembaca bawaan. Yang belum ada:
-    file picker/pemilihan berkas pengguna di luar katalog; PDF contoh
+    host RAMA, D-023) dan dibuka lewat pembaca bawaan — **teruji end-to-end
+    dari CI** terhadap server nyata (probe
+    [49270150949](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49270150949):
+    `file.url` → `download_document` → byte > 0 + kepala `%PDF`). Yang belum
+    ada: file picker/pemilihan berkas pengguna di luar katalog; PDF contoh
     ber-URL-tetap (hasil inspeksi F1) tetap berfungsi sebagai berkas contoh
     mandiri di layar pembaca.
 23. Tombol "Unduh PDF" (per-bkas, dan "Baca PDF") **sudah aktif** dengan
