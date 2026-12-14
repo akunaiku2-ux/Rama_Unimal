@@ -100,12 +100,13 @@ dibaca langsung lewat API GitHub tanpa mengunduh log.
 | `codeql.yml` | PR/push `main`, mingguan/manual | Analisis Actions, Python, Rust, dan Kotlin; `security-events: write` hanya pada job analisis |
 | `release.yml` | tag `v*`; manual (uji tanpa terbit) | Build release, tanda tangan, checksum, GitHub Release; `concurrency` tanpa pembatalan |
 
-CodeQL memakai rilis stabil bawaan untuk Actions/Python/Rust. Kotlin 2.5.0
-repo ditolak oleh CodeQL stabil 2.27.6 (batas `<2.4.30`). Hanya job Kotlin
-memakai bundle nightly resmi terpin `codeql-bundle-20261214` (CLI
-`2.27.7+202612111813`), diunduh via `gh release download` dan diverifikasi
-SHA-256 `759d8a4db1f8304560de929146388b55ae70ebebf7eebe971806ce2cae891efd`.
-Ganti ke rilis stabil setelah dukungan Kotlin 2.5 tersedia di sana.
+CodeQL memakai rilis stabil bawaan untuk semua bahasa. Kotlin 2.5.0 repo
+saat ini ditolak oleh CodeQL stabil 2.27.6 dan nightly 20261214 (CLI
+`2.27.7+202612111813`); keduanya melaporkan batas `<2.4.30`. Job Kotlin
+mencoba build manual: hanya galat versi yang dikenal menghasilkan peringatan
+serta melewati analisis, sedangkan galat lain tetap gagal. Job akan mencoba
+lagi pada PR/push/jadwal berikutnya dan menjalankan analisis otomatis saat
+CodeQL mendukung versi proyek; versi Kotlin tidak diturunkan demi pemindaian.
 
 Semua workflow memakai pola `group: ${{ github.workflow }}-${{ github.ref }}`
 (`cancel-in-progress: true` untuk CI; `false` untuk rilis dan inspeksi agar

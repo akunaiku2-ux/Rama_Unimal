@@ -83,28 +83,24 @@ jobs:
         with:
           gradle-version: '9.6.0'
           cache-read-only: true
-      - name: Unduh CodeQL Kotlin (nightly terpin)
-        # Stabil 2.27.6 menolak Kotlin 2.5.0; nightly 20261214 berisi CLI 2.27.7+202612111813.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download codeql-bundle-20261214 --repo dsp-testing/codeql-cli-nightlies \
-            --pattern codeql-bundle-java-linux64.tar.zst --dir "$RUNNER_TEMP"
-          printf '%s  %s\n' 759d8a4db1f8304560de929146388b55ae70ebebf7eebe971806ce2cae891efd \
-            "$RUNNER_TEMP/codeql-bundle-java-linux64.tar.zst" | sha256sum --check
       - name: Inisialisasi CodeQL Kotlin
         uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: java-kotlin
           build-mode: manual
-          tools: ${{ runner.temp }}/codeql-bundle-java-linux64.tar.zst
       - name: Kompilasi Kotlin untuk analisis
+        id: kotlin-build
         working-directory: android
         # AGP 9 memakai Kotlin bawaan; assembleDebug mencakup kompilasi Kotlin.
         run: |
           log="$RUNNER_TEMP/codeql-gradle.log"
           if gradle --no-daemon --max-workers=1 --console=plain --stacktrace :app:assembleDebug > "$log" 2>&1; then
             tail -n 20 "$log"
+            echo "supported=true" >> "$GITHUB_OUTPUT"
+          elif grep -q 'Kotlin version .* is too recent. CodeQL currently supports versions below' "$log"; then
+            detail=$(grep -m1 'Kotlin version .* is too recent. CodeQL currently supports versions below' "$log" | sed 's/^[[:space:]>]*//')
+            printf '::warning title=Analisis Kotlin dilewati::%s\n' "$detail"
+            echo "supported=false" >> "$GITHUB_OUTPUT"
           else
             tail -n 100 "$log"
             detail=$(grep -A 6 -E 'What went wrong|Execution failed|Could not|not found|error:|e: |Exception|Caused by|FAILED' "$log" | head -n 45 || true)
@@ -116,6 +112,7 @@ jobs:
             exit 1
           fi
       - name: Analisis
+        if: steps.kotlin-build.outputs.supported == 'true'
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:java-kotlin

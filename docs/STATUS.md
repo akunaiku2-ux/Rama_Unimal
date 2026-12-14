@@ -44,9 +44,10 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
   `success`. Artefak debug `16726009977`; verifikasi `16728240210`.
   `smoke-public.yml`, `nightly.yml`, dan `codeql.yml` ditambahkan setelahnya
   pada PR [#75](https://github.com/akunaiku2-ux/Rama_Unimal/pull/75).
-  CI/nightly/smoke selftest serta CodeQL Actions/Python/Rust hijau; job Kotlin
-  memakai nightly CodeQL terpin karena stabil 2.27.6 menolak Kotlin 2.5.0.
-  Smoke live belum dijalankan. Isu F1:
+  CI/nightly/smoke selftest serta CodeQL Actions/Python/Rust hijau; CodeQL
+  stabil 2.27.6 dan nightly 20261214 menolak Kotlin 2.5.0 (batas `<2.4.30`).
+  Job Kotlin memberi peringatan dan melewati analisis hanya untuk galat versi
+  itu; smoke live belum dijalankan. Isu F1:
   [#73](https://github.com/akunaiku2-ux/Rama_Unimal/issues/73). Celah fitur
   lain dicatat di LIMITATIONS.
 - [HASIL-CI] Perbaikan FFI sudah ber-APK: rilis **v1.0.4** (PR #66 →
