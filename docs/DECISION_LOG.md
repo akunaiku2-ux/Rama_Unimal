@@ -687,3 +687,22 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      ~3 GB cache justru boros kuota).
 - Bukti: seluruh lima berkas workflow tervalidasi YAML; perubahan
   terdokumentasi di `docs/CI_ARCHITECTURE.md`.
+
+## D-035 — UniFFI 0.33: opt-in runtime Tokio per ekspor async (sesi 2026-12-14)
+
+- **Tanggal:** 2026-12-14 (UTC).
+- **Konteks:** [TERVERIFIKASI-KODE] `rama-ffi` sebelumnya memakai `#[uniffi::export]`
+  polos pada sembilan fungsi async; feature Cargo `tokio` saja tidak mengaktifkan
+  runtime pada setiap fungsi. [DARI-DOKUMENTASI] sumber `uniffi_core/Cargo.toml` dan
+  `uniffi_macros/src/export/scaffolding.rs` tag `v0.33.0` (https://github.com/mozilla/uniffi-rs/tree/v0.33.0)
+  menyatakan opt-in eksplisit dan menghasilkan `async_compat::Compat::new(...)`.
+  [HASIL-CI] run PR lain `49229806990` gagal pada Clippy karena waker manual;
+  regresi sesi ini memakai `std::task::Waker::noop()` (bukan waker manual).
+- **Pilihan:** setiap `pub async fn` yang diekspor memakai
+  `#[uniffi::export(async_runtime = "tokio")]`; fungsi sinkron `core_version`
+  tetap polos. Opsi alternatif (runtime global manual di Rust) tidak dipilih:
+  mengalihkan lifetime/runtime sendiri dan dapat menyembunyikan masalah opt-in
+  per fungsi; opsi lain (semua fungsi synchronous) melanggar kontrak Kotlin.
+- **Bukti & batas:** dua uji host ditambahkan (pemeriksaan sembilan atribut dan
+  polling timer dari thread tanpa reactor). Ini bukan bukti perangkat; APK dan
+  hasil CI sesi ini akan dicatat di STATUS. Isu pelacakan: #68.

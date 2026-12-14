@@ -1,8 +1,32 @@
 # Status Proyek
 
-Terakhir diperbarui: 2026-12-13 (UTC). Label kejujuran:
+Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
 `[TERVERIFIKASI-KODE]`, `[HASIL-INSPEKSI]`, `[DARI-DOKUMENTASI]`,
 `[HASIL-CI]`, `[HASIL-PERANGKAT]`, `[HIPOTESIS]`.
+
+## Sesi aktif — 2026-12-14 (UTC)
+
+- [TERVERIFIKASI-KODE] Branch aktif `arena/704dc90c-rama-unimal`, basis
+  `a4989531183a1dcb5e218f4b1f65e01074ea7e3c`; issue pelacakan
+  [#68](https://github.com/akunaiku2-ux/Rama_Unimal/issues/68).
+- [HASIL-CI] Run terakhir `main` pada basis:
+  [49221890477](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49221890477),
+  SHA `a4989531183a1dcb5e218f4b1f65e01074ea7e3c`, `success`;
+  artefak `apk-release`, `apk-verify-release`, `r8-mapping`.
+- [TERVERIFIKASI-KODE] PR #66 dari sesi lain masih terbuka di branch berbeda;
+  tidak diubah. [HASIL-CI] Run `49229806990` pada PR itu gagal pada Clippy
+  (`manual implementation of a no-op waker`). Perbaikan independen sesi ini
+  memakai `Waker::noop()` dan mengaktifkan runtime pada sembilan ekspor.
+- [TERVERIFIKASI-KODE] Laporan F1 yang tersimpan tidak membuktikan unduhan
+  Full-text terbatas: `10-restricted.md` hanya menguji panduan publik dan
+  mendapat 404 pada HEAD. F1 **tidak dinyatakan lengkap** untuk gerbang sesi
+  ini; inspeksi autentikasi memerlukan lingkungan yang sudah ditinjau dan
+  persetujuan pemilik, bukan kredensial dalam percakapan.
+- [TERVERIFIKASI-KODE] Tertunda: `leak-scan.yml`, `smoke-public.yml`,
+  `nightly.yml`, `codeql.yml`, `tools/rama-sanitize`, dan `docs/TEST_REPORT.md`
+  belum tersedia pada basis; celah fitur lain dicatat di LIMITATIONS.
+- [HIPOTESIS] Hasil perbaikan FFI di perangkat belum tersedia; CI dan rilis
+  sesi ini belum dijalankan saat catatan ini ditulis.
 
 ## Ringkasan
 

@@ -137,7 +137,7 @@ fn json_dari_teks(body: &str) -> Result<serde_json::Value, FfiError> {
 
 /// Unduh satu berkas (mis. PDF) ke `dest_path` — GET sopan, tulis atomik.
 /// Hanya host `https://rama.unimal.ac.id/` yang diizinkan.
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn download_document(url: String, dest_path: String) -> Result<DownloadedDoc, FfiError> {
     let url = normalisasi_url(&url);
     if !url_diizinkan(&url) {
@@ -249,7 +249,7 @@ async fn login_dashboard_to(url: &str, username: &str, password: &str) -> LoginO
 /// Login akun RAMA (HTTP Basic, D-015 tanpa formulir) lalu kembalikan
 /// struktur dashboard **baca-saja** (label + href navigasi saja — tanpa
 /// nilai data pribadi). Tidak ada input URL: selalu ke `DASHBOARD_URL`.
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn login_dashboard(username: String, password: String) -> LoginOutcome {
     login_dashboard_to(DASHBOARD_URL, &username, &password).await
 }
@@ -470,7 +470,7 @@ async fn browse_home_di(base: &str) -> Result<HomeFeed, FfiError> {
 }
 
 /// Beranda nyata (fplatest + statistik unduhan & penulis).
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn browse_home() -> Result<HomeFeed, FfiError> {
     browse_home_di(BASE_RAMA).await
 }
@@ -491,7 +491,7 @@ async fn browse_index_di(base: &str, category: &str) -> Result<Vec<CategoryEntry
 }
 
 /// Entri indeks kategori jelajah.
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn browse_index(category: String) -> Result<Vec<CategoryEntry>, FfiError> {
     browse_index_di(BASE_RAMA, &category).await
 }
@@ -508,7 +508,7 @@ async fn browse_division_years_di(page_url: &str) -> Result<Vec<CategoryEntry>, 
 
 /// Daftar tahun anak divisi (tautan relatif `YYYY.html` diresolusi
 /// terhadap halaman hub-nya).
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn browse_division_years(page_url: String) -> Result<Vec<CategoryEntry>, FfiError> {
     browse_division_years_di(&page_url).await
 }
@@ -540,7 +540,7 @@ async fn browse_list_di(
 }
 
 /// Daftar karya pada suatu halaman view (dengan fallback RSS bila perlu).
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn browse_list(page_url: String, limit: u32) -> Result<Vec<BrowseItem>, FfiError> {
     browse_list_di(BASE_RAMA, &page_url, limit).await
 }
@@ -558,7 +558,7 @@ async fn browse_year_di(base: &str, year: &str) -> Result<Vec<BrowseItem>, FfiEr
 }
 
 /// Semua karya suatu tahun (RSS exportview — jumlah penuh).
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn browse_year(year: String) -> Result<Vec<BrowseItem>, FfiError> {
     browse_year_di(BASE_RAMA, &year).await
 }
@@ -581,7 +581,7 @@ async fn search_items_di(base: &str, query: &str, offset: u32) -> Result<SearchP
 }
 
 /// Pencarian katalog RAMA (halaman per halaman).
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn search_items(query: String, offset: u32) -> Result<SearchPageF, FfiError> {
     search_items_di(BASE_RAMA, &query, offset).await
 }
@@ -715,7 +715,7 @@ async fn item_detail_di(base: &str, id: &str) -> Result<ItemDetail, FfiError> {
 }
 
 /// Detail satu karya (JSON export resmi RAMA).
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 pub async fn item_detail(id: String) -> Result<ItemDetail, FfiError> {
     item_detail_di(BASE_RAMA, &id).await
 }
@@ -727,8 +727,59 @@ mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+    use std::future::Future;
+    use std::task::{Context, Poll, Waker};
+    use std::time::{Duration, Instant};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
+
+    #[test]
+    fn semua_ekspor_async_menyatakan_runtime_tokio() {
+        let source = include_str!("lib.rs");
+        let mut previous = "";
+        let mut count = 0;
+        for line in source.lines() {
+            if line.trim_start().starts_with("pub async fn ") {
+                assert_eq!(
+                    previous.trim(),
+                    r#"#[uniffi::export(async_runtime = "tokio")]"#,
+                    "ekspor async tanpa runtime: {}",
+                    line.trim(),
+                );
+                count += 1;
+            }
+            previous = line;
+        }
+        assert_eq!(count, 9);
+    }
+
+    #[test]
+    fn future_ffi_dipoll_dari_thread_tanpa_reactor_tokio() {
+        std::thread::spawn(|| {
+            assert!(tokio::runtime::Handle::try_current().is_err());
+            let waker = Waker::noop();
+            let mut cx = Context::from_waker(waker);
+            let mut bare = Box::pin(async { tokio::time::sleep(Duration::from_millis(5)).await });
+            let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _ = bare.as_mut().poll(&mut cx);
+            }));
+            assert!(panic.is_err());
+
+            let mut wrapped = Box::pin(uniffi::deps::async_compat::Compat::new(async {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }));
+            let deadline = Instant::now() + Duration::from_secs(2);
+            loop {
+                if let Poll::Ready(()) = wrapped.as_mut().poll(&mut cx) {
+                    break;
+                }
+                assert!(Instant::now() < deadline, "reactor FFI tidak membangunkan future");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        })
+        .join()
+        .unwrap();
+    }
 
     fn block_on<F: std::future::Future>(f: F) -> F::Output {
         tokio::runtime::Builder::new_current_thread()
