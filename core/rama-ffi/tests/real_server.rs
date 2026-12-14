@@ -86,6 +86,22 @@ fn pencarian_nyata_paginasi_offset_bekerja() {
 
 #[test]
 #[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
+fn pencarian_nyata_query_khusus_tak_gagal() {
+    block_on(async {
+        // Karakter khusus (&, kutip, non-ASCII) wajib lolos encoding
+        // (percent-encoding via `query_pairs_mut`, D-022) tanpa galat
+        // terhadap server sungguhan; isi hasil bebas (bisa kosong).
+        for q in ["a & b", "kata \"dengan\" kutip", "café résumé"] {
+            let hal = rama_ffi::search_items(q.to_string(), 0u32)
+                .await
+                .unwrap_or_else(|e| panic!("query {q:?} gagal: {e}"));
+            let _ = hal;
+        }
+    });
+}
+
+#[test]
+#[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
 fn detail_nyata_memuat_json() {
     block_on(async {
         let detail = rama_ffi::item_detail("1".to_string()).await.unwrap();
