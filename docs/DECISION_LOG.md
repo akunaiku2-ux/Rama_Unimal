@@ -909,3 +909,20 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      permintaan (meniru pola `local_server.rs`).
 - Server RAMA terbukti mendukung `Range` (D-036: `Range: bytes=0-4095`).
 - [HASIL-CI] menyusul pada run PR.
+
+### D-041 — [HASIL-CI] (lanjutan)
+
+- Run [49278538865](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49278538865)
+  (PR #95): **seluruh job hijau** — `rust / fmt + clippy + test` (uji
+  resume/416/abaikan-Range + streaming `get_bytes_to` lulus), supply-chain,
+  `android / APK debug` + verifikasi APK, report; CodeQL & leak scan
+  hijau di run pendamping.
+- Debug yang tercatat (lewat wrapper `::error` baru pada langkah
+  Format/Clippy/Test — log blob tetap terblokir): (a) clippy
+  `unused_assignments` → `loop` sebagai ekspresi; (b) parse error
+  rustfmt `expected ';'` → titik koma penutup loop-ekspresi; (c) uji
+  `content_type=None` → helper `response()` uji lokal tidak menyertakan
+  `Content-Type` otomatis.
+- Pemakaian lokal: `cargo fmt --all --check` kini jalan di sandbox via
+  resep toolchain npm D-004 (`AGENT_CAPABILITIES`); `cargo check/test`
+  tetap lewat CI (crates.io di luar allowlist jaringan).
