@@ -773,7 +773,10 @@ mod tests {
                 if let Poll::Ready(()) = wrapped.as_mut().poll(&mut cx) {
                     break;
                 }
-                assert!(Instant::now() < deadline, "reactor FFI tidak membangunkan future");
+                assert!(
+                    Instant::now() < deadline,
+                    "reactor FFI tidak membangunkan future"
+                );
                 std::thread::sleep(Duration::from_millis(1));
             }
         })
