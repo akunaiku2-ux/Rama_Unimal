@@ -77,7 +77,7 @@ jobs:
           set -o pipefail
           cargo fmt --all --check 2>&1 | tee /tmp/fmt.out || {
             status=$?
-            grep -E "error|Diff in" /tmp/fmt.out | head -n 20 | while IFS= read -r baris; do
+            grep -E "error|-->" /tmp/fmt.out | head -n 30 | while IFS= read -r baris; do
               echo "::error title=cargo-fmt::${baris}"
             done
             echo "::error title=cargo-fmt::fmt exit=${status} — lihat langkah Format pada run ini"
