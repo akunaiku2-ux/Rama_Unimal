@@ -71,15 +71,53 @@ jobs:
           fi
 
       - name: Format
-        run: cargo fmt --all --check
+        # Wrapper: pesan rustfmt (mis. gagal parse) diterbitkan sebagai
+        # ::error agar terbaca lewat API saat log blob terblokir.
+        run: |
+          set -o pipefail
+          cargo fmt --all --check 2>&1 | tee /tmp/fmt.out || {
+            status=$?
+            grep -E "error|-->" /tmp/fmt.out | head -n 30 | while IFS= read -r baris; do
+              echo "::error title=cargo-fmt::${baris}"
+            done
+            echo "::error title=cargo-fmt::fmt exit=${status} — lihat langkah Format pada run ini"
+            exit "$status"
+          }
 
       - name: Clippy
         # --message-format short membuat galat muncul sebagai anotasi
         # (problem matcher rust.json mengenali pola file:baris:kolom: error:).
-        run: cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings
+        # Bila clippy gagal tanpa anotasi (mis. panic exit101), baris
+        # "error"/"warning" terakhir diterbitkan sebagai ::error agar
+        # terbaca lewat API check-runs (log blob terblokir dari klien).
+        run: |
+          set -o pipefail
+          cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings 2>&1 | tee /tmp/clippy.out || {
+            status=$?
+            grep -E "error|warning" /tmp/clippy.out | head -n 20 | while IFS= read -r baris; do
+              echo "::error title=clippy::${baris}"
+            done
+            echo "::error title=clippy::clippy exit=${status} tanpa anotasi cocok — lihat langkah Clippy pada run ini"
+            exit "$status"
+          }
 
       - name: Test
-        run: cargo test --workspace --locked --message-format short
+        # Wrapper: nama uji gagal + baris panicked diterbitkan sebagai
+        # ::error agar terbaca lewat API saat log blob terblokir.
+        run: |
+          set -o pipefail
+          cargo test --workspace --locked --message-format short 2>&1 | tee /tmp/test.out || {
+            status=$?
+            grep -E -A1 "panicked at" /tmp/test.out | head -n 40 | while IFS= read -r baris; do
+              [ "$baris" = "--" ] && continue
+              echo "::error title=uji-gagal::${baris}"
+            done
+            grep -E "FAILED|^failures:|^error" /tmp/test.out | head -n 20 | while IFS= read -r baris; do
+              echo "::error title=uji-gagal::${baris}"
+            done
+            echo "::error title=uji-gagal::test exit=${status} — lihat langkah Test pada run ini"
+            exit "$status"
+          }
 
       - name: Gerbang fixture dan laporan tersanitasi
         run: |

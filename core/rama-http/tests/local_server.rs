@@ -314,3 +314,71 @@ fn kegagalan_sambungan_diulang_otomatis_lalu_berhasil() {
         assert_eq!(fetched.body, "ok");
     });
 }
+
+#[test]
+fn get_bytes_range_mengirim_header_dan_streaming() {
+    block_on(async {
+        let (base, mut rx) = serve(vec![response(
+            "206 Partial Content",
+            &[
+                ("Content-Type", "application/pdf"),
+                ("Content-Range", "bytes 3-5/6"),
+            ],
+            "BBB",
+        )])
+        .await;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        let mut kumpul: Vec<u8> = Vec::new();
+        let (status, content_type) = client
+            .get_bytes_to(
+                &format!("{base}/id/eprint/1.pdf"),
+                3,
+                &mut |p: &[u8]| -> std::io::Result<()> {
+                    kumpul.extend_from_slice(p);
+                    Ok(())
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(status, 206);
+        assert_eq!(kumpul, b"BBB");
+        assert_eq!(
+            content_type.as_deref(),
+            Some("application/pdf"),
+            "content_type={content_type:?} status={status} kumpul={kumpul:?}"
+        );
+
+        let request = rx.recv().await.unwrap().to_ascii_lowercase();
+        assert!(
+            request.contains("range: bytes=3-"),
+            "header Range wajib terkirim: {request}"
+        );
+    });
+}
+
+#[test]
+fn get_bytes_to_tanpa_offset_tidak_mengirim_range() {
+    block_on(async {
+        let (base, mut rx) = serve(vec![response("200 OK", &[], "isi")]).await;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        let mut kumpul = Vec::new();
+        let (status, _) = client
+            .get_bytes_to(
+                &format!("{base}/f.pdf"),
+                0,
+                &mut |p: &[u8]| -> std::io::Result<()> {
+                    kumpul.extend_from_slice(p);
+                    Ok(())
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(status, 200);
+        assert_eq!(kumpul, b"isi");
+        let request = rx.recv().await.unwrap().to_ascii_lowercase();
+        assert!(
+            !request.contains("range:"),
+            "tanpa offset jangan ada Range: {request}"
+        );
+    });
+}

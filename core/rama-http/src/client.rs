@@ -17,8 +17,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use reqwest::header::{
-    CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION, RETRY_AFTER,
-    WWW_AUTHENTICATE,
+    CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION, RANGE,
+    RETRY_AFTER, WWW_AUTHENTICATE,
 };
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method};
@@ -250,7 +250,7 @@ impl RamaClient {
         conditional: bool,
     ) -> Result<Fetched> {
         match self
-            .send_response(&method, url, follow, conditional)
+            .send_response_header(&method, url, follow, conditional, None)
             .await?
         {
             SendOutcome::NotModified => Ok(Fetched {
@@ -288,7 +288,10 @@ impl RamaClient {
 
     /// GET berbadan biner (mis. PDF/EPUB) — kebijakan sama dengan [`Self::send`].
     pub async fn get_bytes(&self, url: &str) -> Result<FetchedBytes> {
-        match self.send_response(&Method::GET, url, true, true).await? {
+        match self
+            .send_response_header(&Method::GET, url, true, true, None)
+            .await?
+        {
             SendOutcome::NotModified => Ok(FetchedBytes {
                 url: url.to_string(),
                 status: 304,
@@ -312,14 +315,60 @@ impl RamaClient {
         }
     }
 
+    /// GET berbadan biner **bertahap**: badan dipanggilkan per potongan ke
+    /// `tulis` sehingga pemanggil dapat menulisnya ke `.part` seketika —
+    /// koneksi yang putus di tengah menyisakan potongan nyata untuk
+    /// sambung-ulang (`Range: bytes={offset}-`, §13).
+    ///
+    /// Mengembalikan `(status, content_type)`. Hanya status 2xx yang
+    /// menyentuh `tulis` (416/diteruskan apa adanya). Kebijakan sama
+    /// dengan [`Self::get_bytes`] kecuali validator bersyarat dimatikan
+    /// (campuran ETag dengan Range tidak didukung server).
+    pub async fn get_bytes_to<F>(
+        &self,
+        url: &str,
+        offset: u64,
+        tulis: &mut F,
+    ) -> Result<(u16, Option<String>)>
+    where
+        F: FnMut(&[u8]) -> std::io::Result<()>,
+    {
+        let range = if offset > 0 {
+            Some(format!("bytes={offset}-"))
+        } else {
+            None
+        };
+        match self
+            .send_response_header(&Method::GET, url, true, false, range.as_deref())
+            .await?
+        {
+            SendOutcome::NotModified => Ok((304, None)),
+            SendOutcome::Response(mut resp) => {
+                let code = resp.status().as_u16();
+                let content_type = header_str(&resp, CONTENT_TYPE);
+                if (200..300).contains(&code) {
+                    while let Some(potongan) = resp.chunk().await? {
+                        tulis(&potongan)?;
+                    }
+                }
+                Ok((code, content_type))
+            }
+        }
+    }
+
     /// Loop kebijakan bersama: allowlist metode → anggaran → gerbang
     /// konkurensi → jarak laju → backoff 429/503 → cache bersyarat.
-    async fn send_response(
+    ///
+    /// `range`: nilai header `Range` (mis. `bytes=512-`) bila diinginkan —
+    /// hanya untuk GET biner (resume unduh, §13). Validator bersyarat
+    /// dimatikan pemanggil saat memakai Range.
+    async fn send_response_header(
         &self,
         method: &Method,
         url: &str,
         follow: bool,
         conditional: bool,
+        range: Option<&str>,
     ) -> Result<SendOutcome> {
         let path = path_of(url);
         if !self.allows(method, &path) {
@@ -348,6 +397,9 @@ impl RamaClient {
             let mut req = client.request(method.clone(), url);
             if let Some((user, pass)) = &self.basic {
                 req = req.basic_auth(user, Some(pass));
+            }
+            if let Some(r) = range {
+                req = req.header(RANGE, r);
             }
             if conditional {
                 let validators = self.validators.lock().await;
