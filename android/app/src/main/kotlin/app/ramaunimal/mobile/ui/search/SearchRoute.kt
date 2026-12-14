@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -64,11 +66,13 @@ fun SearchRoute(
     var halamanTambahan by remember { mutableStateOf<List<BrowseItem>>(emptyList()) }
     var berikutnya by remember { mutableStateOf<UInt?>(null) }
     var memuatLanjut by remember { mutableStateOf(false) }
+    var galatLanjut by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(query, muatUlang) {
         halamanTambahan = emptyList()
         berikutnya = null
+        galatLanjut = null
         if (query.isBlank()) {
             return@LaunchedEffect
         }
@@ -87,6 +91,7 @@ fun SearchRoute(
         val offset = berikutnya ?: return
         val kunci = query.trim()
         memuatLanjut = true
+        galatLanjut = null
         scope.launch {
             try {
                 val halaman = muatDenganUlang { RamaCore.searchItems(kunci, offset) }
@@ -95,8 +100,10 @@ fun SearchRoute(
                     halamanTambahan = halamanTambahan + halaman.items
                     berikutnya = halaman.nextOffset
                 }
-            } catch (_: Exception) {
-                if (query.trim() == kunci) berikutnya = null
+            } catch (e: Exception) {
+                // Gagal muat-lanjut TAMPIL di layar (bukan hilang diam),
+                // offset dipertahankan agar bisa dicoba ulang (D-033).
+                if (query.trim() == kunci) galatLanjut = e.message.orEmpty()
             } finally {
                 memuatLanjut = false
             }
@@ -194,7 +201,31 @@ fun SearchRoute(
                             items(semua, key = { it.id }) { item ->
                                 ItemRow(item = item, onClick = { onOpenDetail(item.id) })
                             }
-                            if (berikutnya != null) {
+                            val errLanjut = galatLanjut
+                            if (errLanjut != null) {
+                                item(key = "more-error") {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.search_more_failed,
+                                                errLanjut.ifBlank {
+                                                    stringResource(R.string.load_error)
+                                                },
+                                            ),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                        TextButton(onClick = { muatLanjut() }) {
+                                            Text(stringResource(R.string.load_retry))
+                                        }
+                                    }
+                                }
+                            } else if (berikutnya != null) {
                                 item(key = "more") {
                                     Row(
                                         modifier = Modifier

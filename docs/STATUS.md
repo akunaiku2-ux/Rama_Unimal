@@ -47,6 +47,10 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
 - [HASIL-CI] Perbaikan FFI sudah ber-APK: rilis **v1.0.4** (PR #66 →
   `2207cb3` + #67/#69 → `da4db22`) terbit dengan run rilis `49231899613`
   sukses; CI pascamerge `main` `49232498487` sukses (R8 + verifikasi).
+  [HASIL-CI] PR #74 (`b5b4549`) menambah uji **jalur FFI penuh** dari
+  thread tanpa runtime (`core/rama-ffi-path-test/tests/ffi_device_path.rs`:
+  panggil scaffolding sungguhan → poll → kontinuasi → cancel/free) — lulus
+  `rust-check`.
   [HIPOTESIS] Hasil di perangkat belum dilaporkan pemilik.
 
 ## Ringkasan
