@@ -71,7 +71,18 @@ jobs:
           fi
 
       - name: Format
-        run: cargo fmt --all --check
+        # Wrapper: pesan rustfmt (mis. gagal parse) diterbitkan sebagai
+        # ::error agar terbaca lewat API saat log blob terblokir.
+        run: |
+          set -o pipefail
+          cargo fmt --all --check 2>&1 | tee /tmp/fmt.out || {
+            status=$?
+            grep -E "error|Diff in" /tmp/fmt.out | head -n 20 | while IFS= read -r baris; do
+              echo "::error title=cargo-fmt::${baris}"
+            done
+            echo "::error title=cargo-fmt::fmt exit=${status} — lihat langkah Format pada run ini"
+            exit "$status"
+          }
 
       - name: Clippy
         # --message-format short membuat galat muncul sebagai anotasi
