@@ -93,12 +93,12 @@ jobs:
         # AGP 9 memakai Kotlin bawaan; assembleDebug mencakup kompilasi Kotlin.
         run: |
           log="$RUNNER_TEMP/codeql-gradle.log"
-          if gradle --no-daemon --console=plain :app:assembleDebug > "$log" 2>&1; then
+          if gradle --no-daemon --max-workers=1 --console=plain --stacktrace :app:assembleDebug > "$log" 2>&1; then
             tail -n 20 "$log"
           else
-            tail -n 70 "$log"
-            detail=$(grep -E 'What went wrong|Execution failed|Could not|not found|error:|e: |Exception|Caused by|^> |FAILED' "$log" | tail -n 18 || true)
-            if [ -z "$detail" ]; then detail=$(tail -n 18 "$log"); fi
+            tail -n 100 "$log"
+            detail=$(grep -A 6 -E 'What went wrong|Execution failed|Could not|not found|error:|e: |Exception|Caused by|FAILED' "$log" | head -n 45 || true)
+            if [ -z "$detail" ]; then detail=$(tail -n 25 "$log"); fi
             detail="${detail//'%'/'%25'}"
             detail="${detail//$'\r'/'%0D'}"
             detail="${detail//$'\n'/'%0A'}"
