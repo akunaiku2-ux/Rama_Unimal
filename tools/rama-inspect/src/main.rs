@@ -13,11 +13,10 @@ mod client;
 mod error;
 mod extract;
 mod public;
-mod sanitize;
 
 use std::path::PathBuf;
 
-use sanitize::Sanitizer;
+use rama_sanitize::Sanitizer;
 
 use crate::error::{Error, Result};
 
@@ -152,10 +151,10 @@ fn parse_args(args: &[String]) -> Result<(String, Ctx)> {
     }
 
     let extras = if mode == "auth" {
-        std::env::var("RAMA_TEST_USER")
-            .ok()
-            .map(|value| vec![value])
-            .unwrap_or_default()
+        ["RAMA_TEST_USER", "RAMA_TEST_PASS"]
+            .iter()
+            .filter_map(|key| std::env::var(key).ok())
+            .collect()
     } else {
         Vec::new()
     };

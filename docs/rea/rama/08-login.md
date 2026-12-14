@@ -7,6 +7,6 @@
 - User-Agent: RamaUnimalMobile/0.1.0 (+https://github.com/akunaiku2-ux/Rama_Unimal; klien tidak resmi)
 
 - URL login: `https://rama.unimal.ac.id/cgi/users/login`
-- Tanpa kredensial: status 401 · `www-authenticate`: Basic realm="RAMA Universitas Malikussaleh" · badan 381 byte · mengandung `<form`: false
+- Tanpa kredensial: status 401 · tantangan HTTP Basic: ya · badan 381 byte · mengandung `<form`: false
 - Dengan kredensial: status 200 · URL akhir: `https://rama.unimal.ac.id/cgi/users/home` · badan 26600 byte
 - Catatan: server tidak menyajikan formulir login HTML; autentikasi memakai HTTP Basic pada `/cgi/users/*`. Kebijakan klien tetap POST hanya ke `/cgi/users/login` (tidak diperlukan pada alur ini). Nilai kredensial tidak pernah dicatat.

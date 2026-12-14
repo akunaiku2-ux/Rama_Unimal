@@ -24,3 +24,9 @@
   - HEAD tanpa pengalihan: status 404
 
 Catatan: logout tidak dilakukan karena satu-satunya POST yang diizinkan adalah formulir login.
+
+Catatan koreksi [TERVERIFIKASI-KODE]: hasil historis di atas hanya memeriksa
+panduan publik (eprint 1); ini **bukan bukti** akses `Full-text.pdf` terbatas.
+Laporan baru harus memilih karya publik terbaru berlabel terbatas, lalu
+membandingkan GET anonim dan ber-sesi. Jangan menandai gerbang ini lulus
+sebelum bukti tersebut tersedia.

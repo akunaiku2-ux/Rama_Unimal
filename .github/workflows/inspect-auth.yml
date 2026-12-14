@@ -23,6 +23,7 @@ jobs:
     name: inspeksi / autentikasi (baca-saja)
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    if: github.ref == 'refs/heads/main'
     environment: rama-inspect
     permissions:
       contents: write # hanya untuk mendorong outbox (git notes)
@@ -77,6 +78,7 @@ jobs:
         if: always()
         env:
           RAMA_TEST_USER: ${{ secrets.RAMA_TEST_USER }}
+          RAMA_TEST_PASS: ${{ secrets.RAMA_TEST_PASS }}
         run: |
           set -o pipefail
           if python3 scripts/leak-scan/pii_scan.py out/inspect-auth | tee /tmp/rama-gate.log; then
@@ -99,6 +101,7 @@ jobs:
         with:
           name: inspect-auth-reports
           path: out/inspect-auth
+          retention-days: 1
           if-no-files-found: error
 
       - name: Simpan outbox (git notes)
