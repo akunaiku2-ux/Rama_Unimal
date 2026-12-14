@@ -1165,16 +1165,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
     #[test]
     fn future_async_diluar_runtime_tanpa_compat_panik_dengan_compat_jalan() {
         use std::future::Future;
-        use std::sync::Arc;
-        use std::task::{Context, Poll, Wake, Waker};
-
-        struct TanpaWake;
-        impl Wake for TanpaWake {
-            fn wake(self: Arc<Self>) {}
-        }
-        fn waker() -> Waker {
-            Waker::from(Arc::new(TanpaWake))
-        }
+        use std::task::{Context, Poll, Waker};
 
         // (a) Tanpa Compat → panic saat poll pertama: inilah yang terjadi di
         // perangkat sebelum perbaikan (dokumentasi akar bug, jangan dihapus).
@@ -1183,8 +1174,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
                 tokio::time::sleep(std::time::Duration::from_millis(5)).await;
             };
             let mut fut = std::pin::pin!(inner);
-            let w = waker();
-            let mut cx = Context::from_waker(&w);
+            let mut cx = Context::from_waker(Waker::noop());
             let _ = fut.as_mut().poll(&mut cx);
         });
         let hasil = tanpa.join();
@@ -1208,8 +1198,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
                 42
             };
             let mut fut = std::pin::pin!(::uniffi::deps::async_compat::Compat::new(inner));
-            let w = waker();
-            let mut cx = Context::from_waker(&w);
+            let mut cx = Context::from_waker(Waker::noop());
             let mut putaran = 0u32;
             loop {
                 match fut.as_mut().poll(&mut cx) {
