@@ -20,10 +20,15 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
   `16725695183` (30.507.395 byte) memuat `arm64-v8a` dan `armeabi-v7a`.
   SHA arm64 `74f6d72a3a71594cec402fd6bcbb8290468d50f069c15acad4618e098d54dba3`;
   v7a `83093702b0c606596583d7c7bd8ac4950a3685b8c87b7a20cc25f5a08573dba6`.
-- [TERVERIFIKASI-KODE] PR #66 dari sesi lain masih terbuka di branch berbeda;
-  tidak diubah. [HASIL-CI] Run `49229806990` pada PR itu gagal pada Clippy
-  (`manual implementation of a no-op waker`). Perbaikan independen sesi ini
-  memakai `Waker::noop()` dan mengaktifkan runtime pada sembilan ekspor.
+- [HASIL-CI] PR [#66](https://github.com/akunaiku2-ux/Rama_Unimal/pull/66)
+  dan [#69](https://github.com/akunaiku2-ux/Rama_Unimal/pull/69) telah
+  di-merge pemilik; PR #67 menyusul untuk komentar waker. Run `49229806990`
+  historis gagal Clippy (`manual implementation of a no-op waker`), lalu
+  `Waker::noop()` dipakai. Main terbaru `da4db22`: run
+  [49232498487](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49232498487),
+  `success`. Rilis pemilik [v1.0.4](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.4):
+  run [49231899613](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49231899613),
+  `success`; bukan rilis yang diterbitkan agen sesi ini.
 - [TERVERIFIKASI-KODE] Laporan F1 yang tersimpan tidak membuktikan unduhan
   Full-text terbatas: `10-restricted.md` hanya menguji panduan publik dan
   mendapat 404 pada HEAD. F1 **tidak dinyatakan lengkap** untuk gerbang sesi
@@ -37,9 +42,10 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
 - [TERVERIFIKASI-KODE] Tertunda pada basis: `smoke-public.yml`, `nightly.yml`,
   `codeql.yml`; celah fitur lain di LIMITATIONS. `leak-scan.yml` dan
   `docs/TEST_REPORT.md` ditambahkan pada sesi ini.
-- [HIPOTESIS] Hasil perbaikan FFI di perangkat belum tersedia; tidak ada
-  dispatch inspeksi ber-kredensial tanpa otorisasi pemilik. Rilis baru sesi
-  ini belum diterbitkan.
+- [HIPOTESIS] Hasil perbaikan FFI di perangkat belum diverifikasi agen sesi
+  ini; tidak ada dispatch inspeksi ber-kredensial tanpa otorisasi pemilik.
+  PR baru [#72](https://github.com/akunaiku2-ux/Rama_Unimal/pull/72) memuat
+  perubahan sanitasi F1; hasil CI perubahan tersebut belum dicatat di sini.
 
 ## Ringkasan
 
