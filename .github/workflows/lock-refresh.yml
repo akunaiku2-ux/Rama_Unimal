@@ -1,0 +1,68 @@
+name: Lock refresh
+
+# Pembantu lintas-sesi (D-037.4): menambah dependensi uji ke paket terpilih
+# memakai `cargo add` RESMI di CI, lalu mengunggah Cargo.toml + Cargo.lock
+# sebagai artefak untuk di-commit manusia. Angka lock tidak pernah ditulis
+# tangan (aturan: tanpa karangan data). Hanya dispatch manual, tanpa RAMA.
+
+on:
+  workflow_dispatch:
+    inputs:
+      crate:
+        description: "Nama crate yang ditambahkan sebagai dev-dependency"
+        required: true
+        default: "proptest"
+      paket:
+        description: "Paket target (diulang lewat -p, pisahkan koma)"
+        required: true
+        default: "rama-parse,rama-browse"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    name: cargo add + unggah lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Toolchain
+        run: rustup toolchain install
+
+      - name: cargo add (dev-dependency) lalu perbarui lock
+        env:
+          CRATE: ${{ inputs.crate }}
+          PAKET: ${{ inputs.paket }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra pkgs <<< "$PAKET"
+          args=()
+          for p in "${pkgs[@]}"; do
+            args+=(-p "$(echo "$p" | xargs)")
+          done
+          cargo add "$CRATE" --dev "${args[@]}"
+          cargo generate-lockfile
+          cargo metadata --locked --format-version 1 > /dev/null
+          echo "cargo add $CRATE selesai; lock valid."
+
+      - name: Unggah Cargo.toml + Cargo.lock untuk di-commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lock-refresh
+          path: |
+            Cargo.lock
+            core/rama-parse/Cargo.toml
+            core/rama-browse/Cargo.toml
+          retention-days: 7
