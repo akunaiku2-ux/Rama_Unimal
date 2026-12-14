@@ -66,50 +66,10 @@ jobs:
       - name: Clippy
         # --message-format short membuat galat muncul sebagai anotasi
         # (problem matcher rust.json mengenali pola file:baris:kolom: error:).
-        run: |
-          set +e
-          cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings > /tmp/clippy.log 2>&1
-          rc=$?
-          cat /tmp/clippy.log
-          if [ "$rc" -ne 0 ]; then
-            sed 's/\x1b\[[0-9;]*m//g' /tmp/clippy.log > /tmp/clippy.plain
-            if grep -qE "error|warning|panicked|ICE" /tmp/clippy.plain; then
-              grep -E "error|warning|panicked|ICE" /tmp/clippy.plain | head -20
-            else
-              tail -20 /tmp/clippy.plain
-            fi | while IFS= read -r l; do
-              l="${l//%/%%}"
-              echo "::error title=clippy::${l}"
-            done
-          fi
-          exit "$rc"
+        run: cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings
 
       - name: Test
-        run: |
-          set +e
-          cargo test --workspace --locked --message-format short > /tmp/test.log 2>&1
-          rc=$?
-          cat /tmp/test.log
-          if [ "$rc" -ne 0 ]; then
-            sed 's/\x1b\[[0-9;]*m//g' /tmp/test.log > /tmp/test.plain
-            if grep -qE "error|panicked|FAILED|failures|assertion" /tmp/test.plain; then
-              grep -E "error|panicked|FAILED|failures|assertion" /tmp/test.plain | head -25
-            else
-              tail -25 /tmp/test.plain
-            fi | while IFS= read -r l; do
-              l="${l//%/%%}"
-              echo "::error title=test::${l}"
-            done
-          fi
-          exit "$rc"
-
-      - name: Artefak log sementara
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: rust-check-log
-          path: /tmp/*.log
-          if-no-files-found: ignore
+        run: cargo test --workspace --locked --message-format short
 
       - name: Dependency tree (bukti versi yang ter-resolve)
         run: cargo tree --workspace --locked -e normal,build --depth 1 > dependency-tree.txt
