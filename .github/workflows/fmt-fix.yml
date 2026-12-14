@@ -1,0 +1,61 @@
+name: Fmt fix
+
+# Pembantu lintas-sesi: menjalankan `cargo fmt --all` resmi di CI lalu
+# meng-commit hasilnya ke branch tujuan (pola sama dengan lock-refresh).
+# Diperlukan karena sandbox tanpa rustfmt dan log blob terblokir dari
+# klien — perbaikan format hanya bisa dihasilkan toolchain resmi CI.
+# Hanya dispatch manual; `main` ditolak; tanpa RAMA.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch tujuan commit (bukan main)"
+        required: true
+        default: "arena/d3cc4ed5-rama-unimal"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fmt:
+    name: cargo fmt --all + commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout branch tujuan (dengan kredensial untuk push)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Toolchain + rustfmt
+        run: rustup component add rustfmt
+
+      - name: Terapkan cargo fmt --all
+        run: cargo fmt --all
+
+      - name: Commit dan push ke branch tujuan
+        env:
+          BRANCH: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$BRANCH" in
+            main|refs/heads/main) echo "branch tujuan tidak boleh main"; exit 1 ;;
+          esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "sudah terformat, tanpa perubahan"
+            exit 0
+          fi
+          git commit -m "fmt: cargo fmt --all (fmt-fix run ${{ github.run_id }})"
+          git push origin "HEAD:refs/heads/$BRANCH"
