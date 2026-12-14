@@ -157,8 +157,8 @@ pub fn absolutize(base: &str, href: &str) -> Result<String> {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use proptest::prelude::*;
     use super::*;
+    use proptest::prelude::*;
 
     const CONTOH: &str = r#"<!DOCTYPE html>
 <html>

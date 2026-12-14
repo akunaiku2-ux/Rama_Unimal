@@ -549,8 +549,8 @@ pub fn parse_size_hint(text: &str) -> Option<u64> {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use proptest::prelude::*;
     use super::*;
+    use proptest::prelude::*;
 
     // Bentuk nyata: tautan relatif pada indeks view (bukan `/view/...` penuh).
     const INDEKS_TAHUN: &str = r#"<div>
