@@ -789,5 +789,17 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      commit — angka karangan tidak dipakai.
   5. **Cek material-icons (§13.6, butir #70)**: `grep -rn "icons-extended"
      android/` → 0 kecocokan; hanya `material3` + registri vektor `Sym.*`.
-     Gerbang CI otomatis menyusul bersama penggabungan fuzz ke nightly.
-- [HASIL-CI] menyusul pada run PR.
+     Gerbang otomatis ditambahkan sebagai langkah awal `rust-check` di
+     ci.yml (gagal lebih dini bila regresi masuk).
+- [HASIL-CI] fuzz pertama run `49243052875` **success** — tiga target 45
+  detik, tanpa crash (artefak `skipped`). [HASIL-CI] lock proptest berasal
+  dari lock-refresh run `49246583419` (commit bot `ea4377c`; proptest
+  1.12.0 + checksum crates.io; diff143 penambahan murni); uji sifat masuk
+  lewat #84 setelah iterasi fmt/clippy: fmt-fix run `49249305659`
+  (urutan import `super` sebelum `proptest` menurut rustfmt) dan
+  clippy-report `49251941768`→`49253428464` (temuan nyata:
+  `prop_assert_eq!` atas `String` memindahkan nilai lalu meminjamnya —
+  fix binding + `.as_str()`; format multi-baris rustc kini ditangkap
+  parser anotasi). Workflow pembantu `lock-refresh`, `fmt-fix`,
+  `clippy-report` (dispatch-manual, menolak `main`, push ke branch input)
+  = pola perbaikan CI lintas-sesi yang terbukti dijalankan.
