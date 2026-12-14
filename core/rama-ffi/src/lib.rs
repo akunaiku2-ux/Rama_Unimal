@@ -29,7 +29,9 @@ pub enum FfiError {
     Network,
     #[error("Server terlalu lama merespons — jaringan tersendat. Coba lagi.")]
     Timeout,
-    #[error("Nama server belum ditemukan di jaringan ini. Pastikan WiFi terhubung, lalu coba lagi.")]
+    #[error(
+        "Nama server belum ditemukan di jaringan ini. Pastikan WiFi terhubung, lalu coba lagi."
+    )]
     Dns,
     #[error("Sertifikat server ditolak — periksa tanggal & jam perangkat, lalu coba lagi.")]
     Sertifikat,
@@ -1134,12 +1136,18 @@ The number of items (2001) for this view has exceeded system limits (2000).
 
     #[test]
     fn json_tolak_halaman_html() {
-        assert!(matches!(json_dari_teks("<!DOCTYPE html><html></html>"), Err(FfiError::BukanData)));
+        assert!(matches!(
+            json_dari_teks("<!DOCTYPE html><html></html>"),
+            Err(FfiError::BukanData)
+        ));
     }
 
     #[test]
     fn json_tolak_rusak() {
-        assert!(matches!(json_dari_teks("{\"a\":"), Err(FfiError::DataRusak)));
+        assert!(matches!(
+            json_dari_teks("{\"a\":"),
+            Err(FfiError::DataRusak)
+        ));
     }
 
     #[test]
