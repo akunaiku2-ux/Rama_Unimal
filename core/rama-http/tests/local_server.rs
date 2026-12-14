@@ -339,7 +339,11 @@ fn get_bytes_range_mengirim_header_dan_streaming() {
             .unwrap();
         assert_eq!(status, 206);
         assert_eq!(kumpul, b"BBB");
-        assert_eq!(content_type.as_deref(), Some("application/pdf"));
+        assert_eq!(
+            content_type.as_deref(),
+            Some("application/pdf"),
+            "content_type={content_type:?} status={status} kumpul={kumpul:?}"
+        );
 
         let request = rx.recv().await.unwrap().to_ascii_lowercase();
         assert!(
