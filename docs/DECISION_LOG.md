@@ -885,3 +885,27 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   (b) cetak SHA aset diubah `::notice`→`::warning` (notice tidak masuk
   API annotations); (c) gate keras detekt menyusul setelah temuan
   panjang-fungsi dievaluasi (pecahan komponen = keputusan desain UI).
+
+## D-041 — Unduhan sambung-ulang: `Range` + `.part` bertahap (§13)
+
+- Konteks: butir §13 "Range/resume" `Belum`. `download()` lama membaca
+  seluruh badan lewat `get_bytes` baru menulis — putus di tengah = mulai
+  dari nol; `.part` hanya jembatan rename, bukan potongan nyata.
+- Keputusan:
+  1. `RamaClient::get_bytes_to(url, offset, tulis)` (rama-http): GET
+     dengan `Range: bytes={offset}-` bila `offset > 0`, badan
+     **dipanggilkan per potongan** ke callback pemanggil — potongan
+     tertulis ke `.part` seketika sehingga putus menyisakan offset nyata.
+     Validator bersyarat dimatikan (campuran ETag+Range tak didukung
+     server). `send_response` → `send_response_header(..., range)`.
+  2. `download()` (rama-download): `dest` ada → sukses tanpa jaringan;
+     `.part` ada → sambung dengan Range (206 = lanjut); server abaikan
+     Range (200 penuh saat offset>0) → buang `.part`, unduh ulang sekali
+     dari nol (hasil tetap benar, bukan gabungan corrupt); 416 → mulai
+     dari nol sekali; status non-2xx → `.part` kosong dibuang, potongan
+     nyata dipertahankan untuk percobaan berikutnya.
+  3. Uji: resume206 + assert header `Range`, server-abaikan-Range,
+    416→nol, `dest`-ada-tanpa-jaringan; infra `serve_urut` perekam
+     permintaan (meniru pola `local_server.rs`).
+- Server RAMA terbukti mendukung `Range` (D-036: `Range: bytes=0-4095`).
+- [HASIL-CI] menyusul pada run PR.
