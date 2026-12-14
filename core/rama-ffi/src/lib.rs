@@ -1164,6 +1164,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
     /// perangkat meski CI hijau — uji CI berjalan di dalam runtime.
     #[test]
     fn future_async_diluar_runtime_tanpa_compat_panik_dengan_compat_jalan() {
+        use std::future::Future;
         use std::sync::Arc;
         use std::task::{Context, Poll, Wake, Waker};
 
