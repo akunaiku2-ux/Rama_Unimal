@@ -706,3 +706,34 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
 - **Bukti & batas:** dua uji host ditambahkan (pemeriksaan sembilan atribut dan
   polling timer dari thread tanpa reactor). Ini bukan bukti perangkat; APK dan
   hasil CI sesi ini akan dicatat di STATUS. Isu pelacakan: #68.
+## D-035 — uniffi: export async wajib `async_runtime = "tokio"` (akar bug perangkat v1.0.3)
+
+- Gejala (bukti tangkapan layar pengguna): Beranda, Jelajah (tahun/list),
+  pencarian, detail, dan login di perangkat arm64 gagal dengan "there is no
+  reactor running, must be called from the context of a Tokio 1.x runtime";
+  unduh PDF tetap jalan (fungsi sync blokir). Rilis v1.0.1–v1.0.3 tak
+  memperbaikinya.
+- Akar masalah: uniffi 0.33 mempoll future export di thread pemanggil FFI
+  (thread Kotlin) lewat `rust_future_poll` — tanpa runtime Tokio, reqwest dan
+  `tokio::time` panik. Fitur Cargo `uniffi/tokio` hanya **mengaktifkan**
+  kemampuan; tiap fungsi wajib ikut opt-in
+  `#[uniffi::export(async_runtime = "tokio")]` (tertulis di
+  `uniffi_core/Cargo.toml` v0.33). Codegen membungkus future dengan
+  `async_compat::Compat` yang membuat fallback runtime (current-thread +
+  driver thread sendiri, `enable_all()`) on-demand saat thread pemanggil
+  kosong — sehingga reactor selalu ada saat poll.
+- Kenapa CI tak pernah menangkap: uji in-process memanggil fungsi Rust
+  **langsung di dalam runtime** → selalu hijau; probe ke situs asli pun
+  berjalan in-process. Kegagalan hanya muncul lewat jalur FFI sungguhan.
+- Keputusan:
+  1. `async_runtime = "tokio"` pada **sembilan** export async (`login_dashboard`,
+     `browse_home`, `browse_index`, `browse_division_years`, `browse_list`,
+     `browse_year`, `search_items`, `item_detail`, `download_document`);
+     `core_version` (sync) tetap polos.
+  2. Test regresi `future_async_diluar_runtime_tanpa_compat_panik_dengan_compat_jalan`:
+     tanpa Compat → panic "no reactor" (dokumentasi akar bug), dengan Compat
+     → selesai; meniru persis jalur `rust_future_poll` di perangkat.
+  3. Pesan error login tak lagi menyarankan "ganti ke data seluler"
+     (pemakai WiFi-saja): cukup "Respons server tak dikenal. Coba lagi."
+     (id + en).
+- Rilis menyusul: update-in-place **v1.0.4** (kunci sama, owner-only).

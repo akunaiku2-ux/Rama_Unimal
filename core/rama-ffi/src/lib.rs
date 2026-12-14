@@ -1208,4 +1208,63 @@ The number of items (2001) for this view has exceeded system limits (2000).
     fn json_sah() {
         assert!(json_dari_teks("{\"a\":1}").is_ok());
     }
+
+    /// Regresi akar bug perangkat (v1.0.3): future export async dipoll lewat
+    /// `rust_future_poll` di thread pemanggil Kotlin **tanpa runtime Tokio** →
+    /// panic "there is no reactor running". Codegen
+    /// `#[uniffi::export(async_runtime = "tokio")]` membungkus future dengan
+    /// `async_compat::Compat` (fallback runtime dibuat on-demand + driver
+    /// thread sendiri). Tanpa atribut itu semua fitur jaringan mati di
+    /// perangkat meski CI hijau — uji CI berjalan di dalam runtime.
+    #[test]
+    fn future_async_diluar_runtime_tanpa_compat_panik_dengan_compat_jalan() {
+        use std::future::Future;
+        use std::task::{Context, Poll, Waker};
+
+        // (a) Tanpa Compat → panic saat poll pertama: inilah yang terjadi di
+        // perangkat sebelum perbaikan (dokumentasi akar bug, jangan dihapus).
+        let tanpa = std::thread::spawn(|| {
+            let inner = async {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            };
+            let mut fut = std::pin::pin!(inner);
+            let mut cx = Context::from_waker(Waker::noop());
+            let _ = fut.as_mut().poll(&mut cx);
+        });
+        let hasil = tanpa.join();
+        assert!(
+            hasil.is_err(),
+            "poll tokio di luar runtime wajib panic (akar bug lama)"
+        );
+        let err = hasil.err().unwrap();
+        let pesan = err
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| err.downcast_ref::<&str>().copied())
+            .unwrap_or_default();
+        assert!(pesan.contains("no reactor"), "panik: {pesan}");
+
+        // (b) Dengan Compat — identik dengan codegen `async_runtime = "tokio"`
+        // → fallback runtime dibuat on-demand dan future selesai.
+        let dengan = std::thread::spawn(|| {
+            let inner = async {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                42
+            };
+            let mut fut = std::pin::pin!(::uniffi::deps::async_compat::Compat::new(inner));
+            let mut cx = Context::from_waker(Waker::noop());
+            let mut putaran = 0u32;
+            loop {
+                match fut.as_mut().poll(&mut cx) {
+                    Poll::Ready(v) => break v,
+                    Poll::Pending => {
+                        putaran += 1;
+                        assert!(putaran < 5_000, "Compat tak selesai ~10 dtk");
+                        std::thread::sleep(std::time::Duration::from_millis(2));
+                    }
+                }
+            }
+        });
+        assert_eq!(dengan.join().unwrap(), 42);
+    }
 }
