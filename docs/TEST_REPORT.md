@@ -51,7 +51,7 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label: `[TERVERIFIKASI-KODE]`,
 | Leak scan (§4.6) | **Sebagian** | `leak-scan.yml`: selftest + pindai `docs/rea/rama`; git-history/APK tidak layak jadi gate keras —48 false-positive saat diuji (D-039) |
 | Parser OAI-PMH penuh | **Belum** | smoke memakai endpoint `Identify` tanpa parser XML penuh di Rust |
 | Eviction/LRU di `rama-store` | **Belum** | tidak ada uji pengusiran entri |
-| Resume `Range` unduh | **Sebagian** | `get_bytes_to` + `.part` bertahap dengan uji resume/416/abaikan-Range (D-041) — bukti CI menyusul |
+| Resume `Range` unduh | **Penuh** | `get_bytes_to` streaming + `.part` (D-041): uji resume206/416/abaikan-Range/dest-ada lulus pada [49278538865](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49278538865) bersama seluruh job |
 | Auto-relogin `rama-auth` | **Belum** | sesi kedaluwarsa belum diuji ulang otomatis |
 | ktlint / detekt | **Sebagian** | langkah laporan di `ci.yml` (D-040): ktlint 2.0.0 **0 temuan**; detekt 1.23.8 **10 temuan** (7 LongMethod, 2 Cyclomatic, 1 LargeClass) sebagai `::warning`, belum gate |
 | Screenshot / Baseline Profile | **Belum** | tidak ada pengukuran performa UI otomatis |
