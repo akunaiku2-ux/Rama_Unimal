@@ -62,6 +62,17 @@ fn claim_login(gate: &AtomicBool) -> bool {
         .is_ok()
 }
 
+fn claim_budget(counter: &AtomicUsize, budget: usize) -> bool {
+    let mut used = counter.load(Ordering::SeqCst);
+    while used < budget {
+        match counter.compare_exchange(used, used + 1, Ordering::SeqCst, Ordering::SeqCst) {
+            Ok(_) => return true,
+            Err(actual) => used = actual,
+        }
+    }
+    false
+}
+
 fn cookie_names(response: &Response) -> Vec<String> {
     response
         .headers()
@@ -186,14 +197,7 @@ impl InspectClient {
     }
 
     fn wait_turn(&mut self) -> Result<()> {
-        if self.used >= self.budget
-            || self
-                .budget_used
-                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |used| {
-                    (used < self.budget).then(|| used + 1)
-                })
-                .is_err()
-        {
+        if self.used >= self.budget || !claim_budget(&self.budget_used, self.budget) {
             return Err(Error::BudgetExceeded(self.budget));
         }
         let mut global = GLOBAL_REQUEST
@@ -254,7 +258,7 @@ impl InspectClient {
         let basic_challenge = header_str(&response, WWW_AUTHENTICATE)
             .is_some_and(|value| value.to_ascii_lowercase().starts_with("basic"));
         let mut bytes = Vec::new();
-        if status < 300 || status >= 400 {
+        if !(300..400).contains(&status) {
             let limit = if content_type
                 .as_deref()
                 .is_some_and(|v| v.to_ascii_lowercase().contains("text/html"))

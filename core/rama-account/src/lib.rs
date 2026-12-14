@@ -34,10 +34,8 @@ fn account_path(href: &str) -> Option<(&str, &str)> {
     let (path, query) = clean.split_once('?').unwrap_or((clean, ""));
     let relative = if path.starts_with('/') && !path.starts_with("//") {
         path
-    } else if let Some(rest) = path.strip_prefix("https://rama.unimal.ac.id") {
-        rest
     } else {
-        return None;
+        path.strip_prefix("https://rama.unimal.ac.id")?
     };
     if relative == "/cgi/logout" || relative == "/cgi/users/home" {
         Some((path, query))
