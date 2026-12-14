@@ -328,7 +328,7 @@ pub fn pii_hits(text: &str, secrets: &[String]) -> Vec<(usize, &'static str)> {
     let cookie = Regex::new(r"(?i)\b(?:phpsessid|eprints[_-]?session|csrftoken|sessionid)\s*[=:]");
     let password = Regex::new(r"(?i)\b(?:password|passwd|kata_sandi)\s*[=:]");
     let evidence = Regex::new(
-        r"(?i)(?:\brun\s+(?:CI\s+)?(?:\*\*|`)?|actions/runs/|Content-Length:\s*)[0-9]{8,12}\b",
+        r"(?i)(?:\brun\s+(?:(?:CI|autentikasi|publik|public|auth)\s+)?(?:\*\*|`)?|actions/runs/|Content-Length:\s*)[0-9]{8,12}\b",
     );
     for (index, line) in text.lines().enumerate() {
         let cleaned = evidence
@@ -421,6 +421,7 @@ mod tests {
         assert!(pii_hits("run 49230624603", &[]).is_empty());
         assert!(pii_hits("run **49230624603**", &[]).is_empty());
         assert!(pii_hits("run CI **49230624603**", &[]).is_empty());
+        assert!(pii_hits("run autentikasi **49230624603**", &[]).is_empty());
         assert!(pii_hits("Content-Length: 12345678", &[]).is_empty());
         assert!(pii_hits("https://github.com/a/b/actions/runs/49230624603", &[]).is_empty());
         assert_eq!(pii_hits("id 12345678", &[]), vec![(1, "ANGKA_IDENTITAS")]);
