@@ -53,7 +53,7 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label: `[TERVERIFIKASI-KODE]`,
 | Eviction/LRU di `rama-store` | **Belum** | tidak ada uji pengusiran entri |
 | Resume `Range` unduh | **Belum** | `rama-download` belum menguji sambung-ulang parcial |
 | Auto-relogin `rama-auth` | **Belum** | sesi kedaluwarsa belum diuji ulang otomatis |
-| ktlint / detekt | **Sebagian** | langkah laporan di `ci.yml` (D-040): ktlint 2.0.0 + detekt 1.23.8 → anotasi `::warning`, belum gate |
+| ktlint / detekt | **Sebagian** | langkah laporan di `ci.yml` (D-040): ktlint 2.0.0 **0 temuan**; detekt 1.23.8 **10 temuan** (7 LongMethod, 2 Cyclomatic, 1 LargeClass) sebagai `::warning`, belum gate |
 | Screenshot / Baseline Profile | **Belum** | tidak ada pengukuran performa UI otomatis |
 | Metrik perangkat | **Sebagian** | `DEVICE_TEST_PLAN.md` (#85); bukti mesin fisik tetap milik pemilik |
 

@@ -868,3 +868,20 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   3. Jalur menjadi gate keras (exit1 pada temuan) menyusul SETELAH
      temuan tahap-1 dievaluasi dan format dasar disepakati.
 - [HASIL-CI] menyusul pada run PR.
+
+### D-040 — [HASIL-CI] (lanjutan)
+
+- Run [49263539004](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49263539004)
+  langkah `ktlint + detekt`: **success** (continue-on-error).
+- **ktlint 2.0.0:0 temuan** —31 file Kotlin (5.374 baris) lolos gaya
+  dasar. **detekt 1.23.8:10 temuan** pada anotasi `::warning`:
+  7 `LongMethod` (DetailRoute, BrowseRoute×4, RamaApp, ReaderRoute),
+  2 `CyclomaticComplexMethod` (BrowseRoute, ReaderRoute), 1 `LargeClass`
+  (`Sym` designsystem). Ditambah1 warning deprecation Node.js20 dari
+  `actions/cache` v4.3.0.
+- Tindakan: (a) `actions/cache` dinaikkan ke **v6.1.0**
+  (`55cc834…`, `using: node24` — terverifikasi via `action.yml` kedua
+  tag) pada7 pin di `ci.yml`/`release.yml`/`nightly.yml`;
+  (b) cetak SHA aset diubah `::notice`→`::warning` (notice tidak masuk
+  API annotations); (c) gate keras detekt menyusul setelah temuan
+  panjang-fungsi dievaluasi (pecahan komponen = keputusan desain UI).
