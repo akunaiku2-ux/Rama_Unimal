@@ -550,6 +550,7 @@ mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+    use proptest::prelude::*;
 
     // Bentuk nyata: tautan relatif pada indeks view (bukan `/view/...` penuh).
     const INDEKS_TAHUN: &str = r#"<div>
@@ -866,5 +867,22 @@ S1 thesis, Universitas Malikussaleh.
 
         let dibatasi = parse_document_links(&doc, base, 2).unwrap();
         assert_eq!(dibatasi.len(), 2);
+    }
+
+    // Sifat pada input sembarang (§13.2): helper numerik/id tidak panik
+    // dan round-trip angka polos dikenali utuh.
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        #[test]
+        fn extract_count_baca_satu_grup_angka(n in 0u32..=1_000_000) {
+            prop_assert_eq!(extract_count(&format!("({n})")), n);
+        }
+
+        #[test]
+        fn eprint_id_dari_href_bulat(n in 1u32..=1_000_000) {
+            let href = format!("https://rama.unimal.ac.id/id/eprint/{n}/");
+            prop_assert_eq!(eprint_id_from_href(&href), Some(n.to_string()));
+        }
     }
 }
