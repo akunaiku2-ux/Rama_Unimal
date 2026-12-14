@@ -92,12 +92,15 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 21. Halaman dirender ulang setiap navigasi/resize tanpa cache bitmap LRU;
     pemakaian memori per halaman = lebar × tinggi × 4 byte (ARGB) dan
     `PdfRenderer` wajib diakses dari satu thread saja.
-22. Satu-satunya PDF yang dapat diunduh pembaca adalah PDF contoh dengan
-    URL tetap hasil inspeksi F1 (allowlist host RAMA, D-023); belum ada
-    pemilihan berkas pengguna, file picker, maupun kaitan PDF-per-item
-    (semua item membuka PDF contoh yang sama).
-23. Tombol "Unduh" dan "Kutip" di layar detail tetap nonaktif (fixture);
-    ekspor sitasi menunggu F lanjutan sesuai D-019.
+22. Unduh PDF **sudah per-bkas** dari layar detail (`file.url`, allowlist
+    host RAMA, D-023) dan dibuka lewat pembaca bawaan. Yang belum ada:
+    file picker/pemilihan berkas pengguna di luar katalog; PDF contoh
+    ber-URL-tetap (hasil inspeksi F1) tetap berfungsi sebagai berkas contoh
+    mandiri di layar pembaca.
+23. Tombol "Unduh PDF" (per-bkas, dan "Baca PDF") **sudah aktif** dengan
+    status sibuk + pesan galat. Yang tetap nonaktif hanya "Kutip
+    (BibTeX)" — ekspor sitasi menunggu F lanjutan sesuai D-019 (ditunda
+    pemilik).
 24. EPUB dan ringkasan AI belum dikerjakan (urutan pemilik: PDF dahulu,
     D-021).
 25. Kecepatan render PDF, waktu unduh jaringan nyata, dan konsumsi memori
