@@ -261,23 +261,39 @@ jobs:
           gradle-version: "9.6.0"
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: ktlint + detekt (laporan gaya Kotlin, tahap 1 — D-040)
-        # Bukan gate: continue-on-error; temuan menjadi anotasi ::warning
-        # agar terbaca lewat API. SHA-256 aset dikunci setelah run pertama
-        # (release-assets terblokir dari klien; versi terkunci di URL).
-        continue-on-error: true
+      - name: ktlint (gate gaya Kotlin, D-042)
+        # GATE: ktlint 2.0.0 terbukti 0 temuan pada31 file (run
+        # 49263539004, 49278538865) — parser keluar1 bila ada temuan.
+        # SHA-256 aset dicetak sebagai ::warning (release-assets
+        # terblokir dari klien; versi terkunci di URL).
         run: |
           set -euo pipefail
           curl -sSL -o /tmp/ktlint https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint_linux-x86-64
-          curl -sSL -o /tmp/detekt.jar https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar
-          # ::warning (bukan ::notice) agar masuk ke API check-runs annotations.
           echo "::warning title=sha256-aset-gaya::ktlint $(sha256sum /tmp/ktlint | cut -d' ' -f1)"
-          echo "::warning title=sha256-aset-gaya::detekt $(sha256sum /tmp/detekt.jar | cut -d' ' -f1)"
           chmod +x /tmp/ktlint
           echo "::group::ktlint"
-          find android -name '*.kt' -print0 | xargs -0 /tmp/ktlint 2>&1 \
-            | python3 .github/scripts/style_annotations.py || true
+          set +e
+          find android -name '*.kt' -print0 | xargs -0 /tmp/ktlint > /tmp/ktlint.out 2>&1
+          status=$?
+          set -e
+          python3 .github/scripts/style_annotations.py < /tmp/ktlint.out || true
+          if [ "$status" -ne 0 ]; then
+            head -n 25 /tmp/ktlint.out | while IFS= read -r baris; do
+              echo "::error title=ktlint::${baris}"
+            done
+            echo "::error title=ktlint::ktlint exit=${status} — lihat langkah ktlint pada run ini"
+            exit "$status"
+          fi
           echo "::endgroup::"
+
+      - name: detekt (laporan gaya Kotlin, tahap 1 — D-040)
+        # Bukan gate: continue-on-error;10 temuan (LongMethod dll.)
+        # menjadi ::warning sampai pemecahan komponen disepakati.
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/detekt.jar https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar
+          echo "::warning title=sha256-aset-gaya::detekt $(sha256sum /tmp/detekt.jar | cut -d' ' -f1)"
           echo "::group::detekt"
           java -jar /tmp/detekt.jar --input android/ 2>&1 \
             | python3 .github/scripts/style_annotations.py || true
