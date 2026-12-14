@@ -662,3 +662,28 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   tetap di luar jalur aplikasi (D-031).
 - Uji: `normalisasi_naikkan_http_ke_https`, `json_tolak_halaman_html`,
   `json_tolak_rusak`, `json_sah`.
+
+## D-034 — CI: satu run per PR, build terbagi per peristiwa, cache sesuai teknologi
+
+- Tuntutan pemilik: optimalkan kecepatan CI/CD dan hemat kuota; hanya cache
+  untuk teknologi yang benar-benar ada; tanpa pemicu ganda.
+- Keputusan:
+  1. **Pemicu**: `push` dibatasi `main`/`master` saja — cabang kerja cukup
+     lewat `pull_request` (sebelumnya `arena/**` + `pull_request` = dua run
+     identik per commit PR). `pull_request` tetap ke `main`.
+  2. **Konkurensi**: semua workflow memakai
+     `group: ${{ github.workflow }}-${{ github.ref }}` — CI
+     `cancel-in-progress: true` (build lama saat commit baru dibatalkan);
+     rilis & inspeksi `false` (tak boleh mematikan run penting).
+  3. **Build terbagi**: PR hanya `android-debug` + `apk-verify`;
+     push ke utama hanya `android-release` (R8) + `apk-verify-release`.
+     Job `report` tetap `if: always()`.
+  4. **Cache sesuai bukti**: Rust (`Swatinem/rust-cache`) dan Gradle
+     (`setup-gradle`, sudah `cache-read-only` pada PR) tetap; ditambah
+     `actions/cache` untuk binari `cargo-audit`/`cargo-ndk` (kompilasi
+     tiap run dihemat, dipakai ulang lewat guard `command -v`). Tanpa
+     cache Node/Python/Flutter (tidak ada), tanpa `cache:` di `setup-java`
+     (dobel dengan `setup-gradle`), tanpa cache SDK/NDK (CDN cepat,
+     ~3 GB cache justru boros kuota).
+- Bukti: seluruh lima berkas workflow tervalidasi YAML; perubahan
+  terdokumentasi di `docs/CI_ARCHITECTURE.md`.

@@ -17,26 +17,48 @@ Semua pekerjaan build dan pengujian berjalan di GitHub Actions pada runner
 
 ## `ci.yml`
 
-Dijalankan pada `push` ke `main`, `dev`, `agent/**`, `arena/**`, pada
-`pull_request` ke `main`, dan secara manual.
+Dijalankan pada `push` ke `main`/`master`, pada `pull_request` ke `main`,
+dan secara manual. Cabang kerja TIDAK memicu `push` — satu PR hanya
+menghasilkan satu run (tanpa duplikasi `push` + `pull_request`), dan
+`concurrency` per (`github.workflow`, `github.ref`) dengan
+`cancel-in-progress: true` membatalkan build lama saat commit baru.
 
 ```text
-rust-check ──────┐
-                 ├─► android-debug ─► apk-verify ─┐
-rust-supply ─────┘                                 ├─► report (ci-report + outbox)
-                                                   │
+(pull_request)  rust-check ──► android-debug ──► apk-verify ──┐
+(push utama)    rust-check ──► android-release ─► apk-verify-release ─┤
+              rust-supply ─────────────────────────────────────┘
+                                     └─► report (ci-report + outbox)
 ```
+
+Build APK dipisah per peristiwa: **PR hanya `assembleDebug`**; **push ke
+utama hanya `assembleRelease` (R8)** — job turunan ikut terlewat otomatis
+lewat mekanisme `needs`, dan `report` tetap berjalan (`if: always()`).
 
 | Job | Isi |
 | --- | --- |
 | `rust / fmt + clippy + test` | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, serta artefak `rust-dependency-tree` sebagai bukti versi yang ter-resolve |
 | `rust / supply-chain (deny + audit)` | `cargo-deny` (lisensi, advisory, sumber) dan `cargo-audit` (basis data RustSec) |
-| `android / APK debug` | `cargo ndk` untuk `arm64-v8a` dan `armeabi-v7a`, pembangkitan binding Kotlin UniFFI, `assembleDebug`, `lintDebug`, `testDebugUnitTest`; artefak `apk-debug` |
-| `apk / verifikasi` | ABI yang diizinkan, `zipalign -c -P 16`, `apksigner verify`, ukuran, pemindaian konten terlarang |
+| `android / APK debug` | **hanya `pull_request`**: `cargo ndk` untuk `arm64-v8a` dan `armeabi-v7a`, pembangkitan binding Kotlin UniFFI, `assembleDebug`, `lintDebug`, `testDebugUnitTest`; artefak `apk-debug` |
+| `android / APK release` | **hanya `push` ke utama**: `assembleRelease` (R8 + shrink) dengan kunci sementara CI; artefak `apk-release` + peta R8 |
+| `apk / verifikasi` | **hanya `pull_request`**: ABI yang diizinkan, `zipalign -c -P 16`, `apksigner verify`, ukuran, pemindaian konten terlarang |
+| `apk / verifikasi rilis` | **hanya `push` ke utama**: pemeriksaan yang sama terhadap APK release |
 | `report / ci-report + outbox` | laporan status job/langkah, ekor log langkah yang gagal (diredaksi), dan penyimpanan keluaran ke git notes |
 
 `Cargo.lock` dihasilkan CI bila belum ada dan disalurkan lewat outbox untuk
 di-commit. Setelah ada, semua build memakai `--locked`.
+
+## Cache (waktu & kuota)
+
+| Teknologi (terbukti ada) | Action cache | Dipakai di |
+| --- | --- | --- |
+| Rust — registry + `target/` | `Swatinem/rust-cache` | `rust-check`, `rust-supply`, `android-*`, `release` |
+| Gradle — dependensi + wrapper | `gradle/actions/setup-gradle` (`cache-read-only` pada PR — PR tak menulis cache) | `android-debug`, `android-release`, `release` |
+| Binari alat cargo | `actions/cache` pada `~/.cargo/bin/cargo-audit` dan `cargo-ndk` (dipasang sekali, dipakai ulang via guard `command -v`) | `rust-supply`, `android-*`, `release` |
+
+Sengaja TIDAK dipasang: cache untuk Node.js/Python/Flutter (teknologi
+tersebut tidak ada di repo), `cache:` pada `setup-java` (dobel dengan
+`setup-gradle`), dan cache SDK/NDK (unduhan dari Google CDN sudah cepat;
+menyimpan ~3 GB justru memakan kuota).
 
 ## Kanal umpan balik: git notes
 
@@ -69,12 +91,14 @@ dibaca langsung lewat API GitHub tanpa mengunduh log.
 
 | Workflow | Pemicu | Fungsi |
 | --- | --- | --- |
-| `inspect-public.yml` | manual; serta `push` ke cabang agen yang mengubah alat inspeksi | Inspeksi RAMA bersifat baca-saja pada jalur yang diizinkan `robots.txt` |
+| `inspect-public.yml` | manual (`workflow_dispatch`) | Inspeksi RAMA bersifat baca-saja pada jalur yang diizinkan `robots.txt` |
 | `inspect-auth.yml` | manual, environment `rama-inspect` | Inspeksi terautentikasi baca-saja (perlu secret dan persetujuan pemilik) |
-| `leak-scan.yml` | manual, environment `rama-inspect` | Memindai repo, riwayat git, APK, dan log terhadap nilai kredensial uji |
-| `smoke-public.yml` | manual | Uji asap ringan |
-| `nightly.yml` | jadwal | Laporan ketergantungan usang (tidak menyentuh RAMA) |
-| `release.yml` | tag `v*` | Build release, tanda tangan, checksum, GitHub Release |
+| `probe-app.yml` | manual | Uji integrasi fungsi aplikasi terhadap server RAMA nyata |
+| `release.yml` | tag `v*`; manual (uji tanpa terbit) | Build release, tanda tangan, checksum, GitHub Release; `concurrency` tanpa pembatalan |
+
+Semua workflow memakai pola `group: ${{ github.workflow }}-${{ github.ref }}`
+(`cancel-in-progress: true` untuk CI; `false` untuk rilis dan inspeksi agar
+tidak mematikan run yang sedang berjalan).
 
 Workflow berpemicu `workflow_dispatch` hanya dapat dijalankan setelah berkasnya
 ada di cabang `main` (aturan GitHub).
