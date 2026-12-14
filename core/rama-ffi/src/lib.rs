@@ -1221,6 +1221,11 @@ The number of items (2001) for this view has exceeded system limits (2000).
         use std::future::Future;
         use std::task::{Context, Poll, Waker};
 
+        // Waker no-op bawaan std (stabil Rust 1.85; MSRV proyek 1.88) —
+        // menggantikan impl `Wake` manual yang ditolak clippy
+        // (`manual_noop_waker`). Uji mem-poll manual dalam loop, jadi
+        // notifikasi wake memang tidak dibutuhkan.
+
         // (a) Tanpa Compat → panic saat poll pertama: inilah yang terjadi di
         // perangkat sebelum perbaikan (dokumentasi akar bug, jangan dihapus).
         let tanpa = std::thread::spawn(|| {
@@ -1228,6 +1233,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
                 tokio::time::sleep(std::time::Duration::from_millis(5)).await;
             };
             let mut fut = std::pin::pin!(inner);
+            // Waker::noop() sudah mengembalikan &'static Waker.
             let mut cx = Context::from_waker(Waker::noop());
             let _ = fut.as_mut().poll(&mut cx);
         });
