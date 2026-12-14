@@ -91,9 +91,10 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## F5 — baca PDF
 
-20. Zoom pembaca bersifat dasar: skala 1–4× dari titik sentuh, tetapi
-    geser-pijah (pan) saat zoom > 1 belum aktif — gambar tetap terpusat
-    (TODO di `ReaderRoute.kt`).
+20. Zoom pembaca: skala 1–4× dengan **asal tengah** (centroid pinch belum
+    diikuti). Geser-pijah (pan) saat zoom > 1 **sudah aktif** dengan batas
+    tepi viewport dan reset otomatis saat zoom kembali 1 / ganti halaman
+    (perilaku gesture = [BELUM DIVERIFIKASI DI PERANGKAT]).
 21. Halaman dirender ulang setiap navigasi/resize tanpa cache bitmap LRU;
     pemakaian memori per halaman = lebar × tinggi × 4 byte (ARGB) dan
     `PdfRenderer` wajib diakses dari satu thread saja.
