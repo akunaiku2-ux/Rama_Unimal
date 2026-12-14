@@ -43,6 +43,7 @@ import app.ramaunimal.mobile.ui.components.ErrorBox
 import app.ramaunimal.mobile.ui.components.ItemRow
 import app.ramaunimal.mobile.ui.components.LoadState
 import app.ramaunimal.mobile.ui.components.LoadingBox
+import app.ramaunimal.mobile.ui.components.muatDenganUlang
 import uniffi.rama.BrowseItem
 import uniffi.rama.CategoryEntry
 
@@ -193,7 +194,7 @@ private fun EntryLevel(
     LaunchedEffect(category.key, muatUlang) {
         state = LoadState.Loading
         state = try {
-            LoadState.Ok(RamaCore.browseIndex(category.ffiKey()))
+            LoadState.Ok(muatDenganUlang { RamaCore.browseIndex(category.ffiKey()) })
         } catch (e: Exception) {
             LoadState.Err(e.message ?: "error")
         }
@@ -273,7 +274,7 @@ private fun SubLevel(
     LaunchedEffect(entryUrl, muatUlang) {
         state = LoadState.Loading
         state = try {
-            LoadState.Ok(RamaCore.browseDivisionYears(entryUrl))
+            LoadState.Ok(muatDenganUlang { RamaCore.browseDivisionYears(entryUrl) })
         } catch (e: Exception) {
             LoadState.Err(e.message ?: "error")
         }
@@ -354,7 +355,7 @@ private fun ItemLevel(
     LaunchedEffect(pageUrl, muatUlang) {
         state = LoadState.Loading
         state = try {
-            LoadState.Ok(RamaCore.browseList(pageUrl, 200u))
+            LoadState.Ok(muatDenganUlang { RamaCore.browseList(pageUrl, 200u) })
         } catch (e: Exception) {
             LoadState.Err(e.message ?: "error")
         }

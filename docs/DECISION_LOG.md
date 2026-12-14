@@ -614,3 +614,23 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   beranda/JSON/pencarian/PDF semua 200); sisa galat pada perangkat
   tertentu = jalur jaringan perangkat — retry di atas meredam yang
   transien, tombol "Coba lagi" menutup yang keras.
+
+## D-032 — "Gagal memuat data" di Wi-Fi: ulang-otomatis lapis UI, sambungan gagal-cepat
+
+- Laporan pemilik (v1.0.1): hanya memakai Wi-Fi (tanpa data seluler);
+  galat "Gagal memuat data" harus hilang, tanpa saran berganti jaringan.
+- Analisis: server terbukti sehat dari jaringan luar (probe CI + klien
+  Rust asli); jalur perangkat-pemilik (Wi-Fi rumah/kampus) yang fluktuatif
+  menyerang satu permintaan → galat tampil seketika di layar.
+- Perbaikan berlapis (tanpa mengorbankan keamanan — tetap HTTPS-only):
+  1. **Ulang-otomatis lapis UI** (`muatDenganUlang`, 3 percobaan, jeda
+     750/1500 ms) di keenam layar muat + muat-halaman pencarian —
+     gangguan sesaat tak pernah sampai menjadi layar galat.
+  2. **`connect_timeout`8 dtk** pada `ClientConfig` (kedua klien): jaringan
+     terputus/hitam gagal cepat, percobaan ulang tidak menunggu timeout
+     penuh.
+  3. **Timeout jelajah10 dtk** (`klien_jelajah`; unduhan tetap30 dtk):
+     JSON/teks kecil tak menggantung layar memuat.
+- Tidak ditambah: fallback HTTP — `network_security_config` aplikasi
+  melarang cleartext (HTTPS-only, posisi keamanan tetap); robots.txt tetap
+  di luar jalur aplikasi (D-031).

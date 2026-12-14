@@ -16,6 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.ramaunimal.mobile.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /**
  * Hasil pemuatan data jaringan: memuat / berhasil / gagal.
@@ -26,6 +28,29 @@ sealed interface LoadState<out T> {
     data object Loading : LoadState<Nothing>
     data class Ok<T>(val data: T) : LoadState<T>
     data class Err(val message: String) : LoadState<Nothing>
+}
+
+/**
+ * Jalankan [block] sampai [percobaan] kali dengan jeda750 ms lalu1500 ms
+ * antar percobaan. Gangguan sesaat Wi-Fi tak langsung menjadi layar galat;
+ * setelah semua percobaan habis, galat terakhir diteruskan ke atas (D-032).
+ */
+suspend fun <T> muatDenganUlang(percobaan: Int = 3, block: suspend () -> T): T {
+    var jeda = 750L
+    var percobaanKe = 1
+    while (true) {
+        try {
+            return block()
+        } catch (e: CancellationException) {
+            // Batal navigasi bukan kegagalan muat — jangan diulang.
+            throw e
+        } catch (e: Exception) {
+            if (percobaanKe >= percobaan) throw e
+            percobaanKe++
+        }
+        delay(jeda)
+        jeda *= 2
+    }
 }
 
 /** Kotak tengah berisi indikator pemuatan. */

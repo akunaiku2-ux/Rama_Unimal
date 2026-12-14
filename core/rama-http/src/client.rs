@@ -132,6 +132,10 @@ pub struct ClientConfig {
     /// Maksimum permintaan bersamaan (default 2 — aturan aplikasi).
     pub max_concurrent: usize,
     pub timeout: Duration,
+    /// Batas waktu sambungan (default8 dtk): jaringan terputus/hitam
+    /// gagal cepat sehingga percobaan ulang tak menunggu timeout penuh
+    /// (D-032).
+    pub connect_timeout: Duration,
     pub max_redirects: u32,
 }
 
@@ -144,6 +148,7 @@ impl ClientConfig {
             budget: 60,
             max_concurrent: 2,
             timeout: Duration::from_secs(30),
+            connect_timeout: Duration::from_secs(8),
             max_redirects: 10,
         }
     }
@@ -169,11 +174,13 @@ impl RamaClient {
         let follow = Client::builder()
             .user_agent(&config.user_agent)
             .timeout(config.timeout)
+            .connect_timeout(config.connect_timeout)
             .redirect(Policy::limited(config.max_redirects as usize))
             .build()?;
         let probe = Client::builder()
             .user_agent(&config.user_agent)
             .timeout(config.timeout)
+            .connect_timeout(config.connect_timeout)
             .redirect(Policy::none())
             .build()?;
         let gate = Semaphore::new(config.max_concurrent.max(1));
@@ -493,6 +500,7 @@ mod tests {
         assert_eq!(cfg.max_concurrent, 2);
         assert_eq!(cfg.budget, 60);
         assert_eq!(cfg.max_redirects, 10);
+        assert_eq!(cfg.connect_timeout, Duration::from_secs(8));
     }
 
     #[test]
