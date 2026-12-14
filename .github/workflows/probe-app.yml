@@ -64,16 +64,5 @@ jobs:
 
       - name: Uji integrasi jalur aplikasi (server nyata)
         run: |
-          set +e
           cargo test --locked -p rama-ffi --test real_server \
-            -- --ignored --test-threads=1 --nocapture > /tmp/probe.log 2>&1
-          rc=$?
-          cat /tmp/probe.log
-          if [ "$rc" -ne 0 ]; then
-            sed 's/\x1b\[[0-9;]*m//g' /tmp/probe.log > /tmp/probe.plain
-            grep -E "panicked|FAILED|failures:|assertion|test result|error" /tmp/probe.plain | head -30 | while IFS= read -r l; do
-              l="${l//%/%%}"
-              echo "::error title=probe::${l}"
-            done
-          fi
-          exit "$rc"
+            -- --ignored --test-threads=1 --nocapture

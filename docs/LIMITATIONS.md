@@ -72,9 +72,14 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     sanitasi laporan F1; diisi kosong sampai fixture halaman nyata di F4/F5
     (D-020).
 15. Pagination pencarian memakai parameter `search_offset` yang diambil dari
-    tautan halaman hasil; perilaku halaman berikutnya belum diuji dari
-    aplikasi terhadap server sungguhan (uji F3 = server lokal in-process)
-    [HIPOTESIS].
+    tautan halaman hasil. **Teruji terhadap server sungguhan** lewat uji
+    `pencarian_nyata_paginasi_offset_bekerja` (probe-app run
+    [49251862133](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49251862133)
+    — 5/5 lulus): offset **bergerak** (halaman2 ≠ halaman1), tetapi server
+    kadang menindihkan `id` antar halaman — lapisan aplikasi menghapus
+    duplikat (`distinctBy id` di SearchRoute, mencegah key LazyColumn ganda).
+    Sisa: verifikasi perilaku yang sama **dari perangkat** [BELUM DIUJI DI
+    PERANGKAT].
 16. URL detail kategori selain tahun (`/view/subjects/<id>.html`,
     `/view/divisions/<id>.html`) belum diverifikasi [HIPOTESIS].
 17. Penyimpanan item (`rama-store`) JSON tanpa enkripsi di luar sandbox
