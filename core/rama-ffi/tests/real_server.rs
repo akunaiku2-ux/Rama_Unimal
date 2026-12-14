@@ -121,12 +121,10 @@ fn unduh_dokumen_nyata_valid() {
         let detail = rama_ffi::item_detail("1".to_string()).await.unwrap();
         let berkas = detail.files.first().expect("item1 tanpa berkas");
         let dest = std::env::temp_dir().join("probe-unduh.pdf");
-        let hasil = rama_ffi::download_document(
-            berkas.url.clone(),
-            dest.to_string_lossy().into_owned(),
-        )
-        .await
-        .unwrap();
+        let tujuan = dest.to_string_lossy().into_owned();
+        let hasil = rama_ffi::download_document(berkas.url.clone(), tujuan)
+            .await
+            .unwrap();
         assert!(hasil.bytes > 0, "nol byte terunduh");
         let isi = std::fs::read(&dest).unwrap_or_default();
         assert!(
