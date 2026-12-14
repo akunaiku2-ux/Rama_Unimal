@@ -66,10 +66,38 @@ jobs:
       - name: Clippy
         # --message-format short membuat galat muncul sebagai anotasi
         # (problem matcher rust.json mengenali pola file:baris:kolom: error:).
-        run: cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings
+        run: |
+          set +e
+          cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings > /tmp/clippy.log 2>&1
+          rc=$?
+          cat /tmp/clippy.log
+          if [ "$rc" -ne 0 ]; then
+            grep -E ": error|: warning" /tmp/clippy.log | head -20 | while IFS= read -r l; do
+              echo "::error title=clippy::${l}"
+            done
+          fi
+          exit "$rc"
 
       - name: Test
-        run: cargo test --workspace --locked --message-format short
+        run: |
+          set +e
+          cargo test --workspace --locked --message-format short > /tmp/test.log 2>&1
+          rc=$?
+          cat /tmp/test.log
+          if [ "$rc" -ne 0 ]; then
+            grep -E "error(\[|:)|panicked at|FAILED|failures:|assertion" /tmp/test.log | head -30 | while IFS= read -r l; do
+              echo "::error title=test::${l}"
+            done
+          fi
+          exit "$rc"
+
+      - name: Artefak log sementara
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-check-log
+          path: /tmp/*.log
+          if-no-files-found: ignore
 
       - name: Dependency tree (bukti versi yang ter-resolve)
         run: cargo tree --workspace --locked -e normal,build --depth 1 > dependency-tree.txt
