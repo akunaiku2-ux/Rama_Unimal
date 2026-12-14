@@ -1165,16 +1165,12 @@ The number of items (2001) for this view has exceeded system limits (2000).
     #[test]
     fn future_async_diluar_runtime_tanpa_compat_panik_dengan_compat_jalan() {
         use std::future::Future;
-        use std::sync::Arc;
-        use std::task::{Context, Poll, Wake, Waker};
+        use std::task::{Context, Poll, Waker};
 
-        struct TanpaWake;
-        impl Wake for TanpaWake {
-            fn wake(self: Arc<Self>) {}
-        }
-        fn waker() -> Waker {
-            Waker::from(Arc::new(TanpaWake))
-        }
+        // Waker no-op bawaan std (stabil Rust 1.85; MSRV proyek 1.88) —
+        // menggantikan impl `Wake` manual yang ditolak clippy
+        // (`manual_noop_waker`). Uji mem-poll manual dalam loop, jadi
+        // notifikasi wake memang tidak dibutuhkan.
 
         // (a) Tanpa Compat → panic saat poll pertama: inilah yang terjadi di
         // perangkat sebelum perbaikan (dokumentasi akar bug, jangan dihapus).
@@ -1183,7 +1179,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
                 tokio::time::sleep(std::time::Duration::from_millis(5)).await;
             };
             let mut fut = std::pin::pin!(inner);
-            let w = waker();
+            let w = Waker::noop();
             let mut cx = Context::from_waker(&w);
             let _ = fut.as_mut().poll(&mut cx);
         });
@@ -1208,7 +1204,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
                 42
             };
             let mut fut = std::pin::pin!(::uniffi::deps::async_compat::Compat::new(inner));
-            let w = waker();
+            let w = Waker::noop();
             let mut cx = Context::from_waker(&w);
             let mut putaran = 0u32;
             loop {
