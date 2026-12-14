@@ -157,6 +157,7 @@ pub fn absolutize(base: &str, href: &str) -> Result<String> {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
+    use proptest::prelude::*;
     use super::*;
 
     const CONTOH: &str = r#"<!DOCTYPE html>
@@ -249,5 +250,34 @@ mod tests {
             "https://contoh.test/x"
         );
         assert!(absolutize("bukan url", "x").is_err());
+    }
+
+    // Sifat pada input sembarang (§13.2): kontrak output terpenuhi tanpa
+    // panic — melengkapi uji contoh tetap di atas.
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        #[test]
+        fn squash_idempoten_dan_rapi(s in ".*") {
+            let sekali = squash(&s);
+            prop_assert_eq!(squash(&sekali), sekali);
+            prop_assert!(!sekali.starts_with(' ') && !sekali.ends_with(' '));
+            prop_assert!(!sekali.contains("  "));
+        }
+
+        #[test]
+        fn clip_idempoten_dan_sesuai_batas(s in ".*", max in 1usize..=100) {
+            let dipotong = clip(&s, max);
+            prop_assert!(dipotong.chars().count() <= max);
+            prop_assert_eq!(clip(&dipotong, max), dipotong);
+        }
+
+        #[test]
+        fn absolutize_href_sembarang_hasil_selalu_sah(href in ".*") {
+            let base = "https://rama.unimal.ac.id/view/year/";
+            if let Ok(hasil) = absolutize(base, &href) {
+                prop_assert!(Url::parse(&hasil).is_ok());
+            }
+        }
     }
 }
