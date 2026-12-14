@@ -63,10 +63,11 @@ fn scaffolding_ffi_penuh_dari_thread_tanpa_runtime_tokio() {
             rama_ffi::ffi_rama_ffi_rust_future_cancel_rust_buffer(handle.clone());
             rama_ffi::ffi_rama_ffi_rust_future_free_rust_buffer(handle);
         }
-    });
+    })
+    .join();
 
-    // Klaim kegagalan tanpa `unwrap`/`expect`/`panic!` (workspace melarang
-    // ketiganya; `assert!` diizinkan).
+    // Sampaikan pesan panik thread uji lewat `assert!` (tanpa
+    // `unwrap`/`expect`/`panic!` — pola seragam dengan lint workspace).
     let detail = match &hasil {
         Ok(()) => String::new(),
         Err(err) => err

@@ -1,0 +1,23 @@
+[package]
+name = "rama-ffi-path-test"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# ATURAN PENTING: sengaja TANPA `[lints] workspace = true`.
+#
+# Uji jalur FFI (D-035, `tests/ffi_device_path.rs`) harus memanggil wrapper
+# `unsafe extern "C"` scaffolding UniFFI dari dalam blok `unsafe`
+# tulisan-tangan — sedangkan workspace melarang `unsafe`
+# (`unsafe_code = "forbid"`, tak bisa diturunkan oleh `allow`).
+# Crate harness-uji ini HANYA berisi uji integrasi jalur FFI (tanpa kode
+# produksi), sehingga inherit lint workspace sengaja tidak dipasang di
+# sini. Kode produksi tetap dilarang `unsafe` di seluruh crate lain.
+
+[dependencies]
+rama-ffi = { path = "../rama-ffi" }
+uniffi.workspace = true
+tokio = { version = "1", features = ["rt", "time"] }
