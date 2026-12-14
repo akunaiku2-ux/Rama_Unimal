@@ -35,13 +35,13 @@
 - Title → `/cgi/users/home?screen=Items&_buffer_offset=0&_buffer_order=title`
 - Item Type → `/cgi/users/home?screen=Items&_buffer_offset=0&_buffer_order=type`
 - Item Status → `/cgi/users/home?screen=Items&_buffer_offset=0&_buffer_order=eprint_status`
--  → `/cgi/users/home?screen=EPrint%3A%3AView&eprintid=21179`
+-  → `/cgi/users/home` (screen=EPrint::View; eprintid={id})
 - Manage deposits → `https://rama.unimal.ac.id/cgi/users/home?screen=Items`
 - Profile → `https://rama.unimal.ac.id/cgi/users/home?screen=User%3A%3AView`
 - Saved searches → `https://rama.unimal.ac.id/cgi/users/home?screen=User%3A%3ASavedSearches`
 - Logout → `/cgi/logout`
-- Perpustakaan Universitas Malikussaleh → `//library.unimal.ac.id/`
-- Agung Prasetyo Wibowo → `//agungprasetyo.net/`
+- <teks:len=disanitasi> → `[host eksternal disembunyikan]`
+- <teks:len=disanitasi> → `[host eksternal disembunyikan]`
 
 ## Nama field pada form
 

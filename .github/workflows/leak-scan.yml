@@ -1,0 +1,31 @@
+name: Leak scan laporan RAMA
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  leak-scan:
+    name: PII / laporan inspeksi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Uji pola dan pindai laporan yang disimpan
+        run: |
+          python3 scripts/leak-scan/pii_scan.py --selftest
+          python3 scripts/leak-scan/pii_scan.py docs/rea/rama

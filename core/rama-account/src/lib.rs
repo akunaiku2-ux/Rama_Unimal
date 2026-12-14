@@ -29,6 +29,79 @@ pub struct DashboardLink {
     pub href: String,
 }
 
+fn account_path(href: &str) -> Option<(&str, &str)> {
+    let clean = href.split('#').next().unwrap_or_default();
+    let (path, query) = clean.split_once('?').unwrap_or((clean, ""));
+    let relative = if path.starts_with('/') && !path.starts_with("//") {
+        path
+    } else {
+        path.strip_prefix("https://rama.unimal.ac.id")?
+    };
+    if relative == "/cgi/logout" || relative == "/cgi/users/home" {
+        Some((path, query))
+    } else {
+        None
+    }
+}
+
+fn safe_href(href: &str) -> Option<String> {
+    let (path, query) = account_path(href)?;
+    if path.ends_with("/cgi/logout") {
+        return Some(path.to_string());
+    }
+    let params: Vec<&str> = query
+        .split('&')
+        .filter(|pair| {
+            let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+            match key {
+                "screen" => matches!(
+                    value,
+                    "Items"
+                        | "User%3A%3AView"
+                        | "User%3A%3ASavedSearches"
+                        | "User::View"
+                        | "User::SavedSearches"
+                ),
+                "set_show_inbox" | "set_show_buffer" | "set_show_archive" | "set_show_deletion" => {
+                    value.is_empty()
+                }
+                _ => false,
+            }
+        })
+        .collect();
+    if params.is_empty() {
+        Some(path.to_string())
+    } else {
+        Some(format!("{path}?{}", params.join("&")))
+    }
+}
+
+fn safe_label(input: &str) -> Option<&'static str> {
+    const LABELS: &[&str] = &[
+        "User Workarea",
+        "Manage deposits",
+        "Profile",
+        "Saved searches",
+        "Logout",
+        "Inbox",
+        "Under Review",
+        "Live Archive",
+        "Retired",
+        "Deletion",
+        "Last Modified",
+        "Title",
+        "Item Type",
+        "Item Status",
+        "Home",
+        "Account View",
+        "Items",
+    ];
+    LABELS
+        .iter()
+        .find(|label| label.eq_ignore_ascii_case(input))
+        .copied()
+}
+
 /// Penanda struktural dashboard: ada tautan Logout (`/cgi/logout`) —
 /// hanya disajikan kepada sesi yang sudah masuk. Profile tidak
 /// diwajibkan agar login tetap diterima untuk peran akun berbeda
@@ -38,7 +111,7 @@ pub fn is_dashboard(doc: &Html) -> Result<bool> {
     let anchor = sel("a")?;
     for element in doc.select(&anchor) {
         let href = element.value().attr("href").unwrap_or_default();
-        if href.contains("/cgi/logout") {
+        if account_path(href).is_some_and(|(path, _)| path.ends_with("/cgi/logout")) {
             return Ok(true);
         }
     }
@@ -53,16 +126,19 @@ pub fn parse_dashboard_links(doc: &Html, limit: usize) -> Result<Vec<DashboardLi
     let mut seen: HashSet<String> = HashSet::new();
     for element in doc.select(&anchor) {
         let href = element.value().attr("href").unwrap_or_default();
-        if !href.contains("/cgi/users/home") && !href.contains("/cgi/logout") {
+        let Some(href) = safe_href(href) else {
             continue;
-        }
-        let label = clip(&element.text().collect::<String>(), 60);
-        if label.is_empty() || !seen.insert(href.to_string()) {
+        };
+        let text = clip(&element.text().collect::<String>(), 60);
+        let Some(label) = safe_label(&text) else {
+            continue;
+        };
+        if !seen.insert(href.clone()) {
             continue;
         }
         out.push(DashboardLink {
-            label,
-            href: href.to_string(),
+            label: label.to_string(),
+            href,
         });
         if out.len() >= limit {
             break;
@@ -131,6 +207,31 @@ mod tests {
 
         let dibatasi = parse_dashboard_links(&parse(DASHBOARD), 2).unwrap();
         assert_eq!(dibatasi.len(), 2);
+    }
+
+    #[test]
+    fn fixture_sintetis_dari_laporan_struktur() {
+        let fixture = include_str!("../../../tools/rama-sanitize/fixtures/dashboard.html");
+        let links = parse_dashboard(fixture, 20).unwrap();
+        assert!(links.iter().any(|link| link.label == "Manage deposits"));
+        assert!(links.iter().any(|link| link.label == "Profile"));
+        assert!(links.iter().any(|link| link.label == "Logout"));
+        assert!(links.iter().any(|link| link.label == "Under Review"));
+        assert!(!links
+            .iter()
+            .any(|link| link.label == "Contoh Karya Sintetis"));
+        assert!(!links.iter().any(|link| link.href.contains("eprintid")));
+    }
+
+    #[test]
+    fn tautan_luar_dan_query_tidak_dikenal_tidak_masuk() {
+        let html = r#"<a href="https://other.test/cgi/logout">Logout</a><a href="/cgi/users/home?screen=Items&amp;token=private">Manage deposits</a><a href="/cgi/users/home?screen=Items">Nama Pribadi</a>"#;
+        let doc = parse(html);
+        assert!(!is_dashboard(&doc).unwrap());
+        let links = parse_dashboard_links(&doc, 10).unwrap();
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0].label, "Manage deposits");
+        assert_eq!(links[0].href, "/cgi/users/home?screen=Items");
     }
 
     #[test]

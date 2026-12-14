@@ -732,3 +732,27 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   pemilik terpisah.
 - Rilis: update-in-place **v1.0.4** terbit (kunci sama, owner-only; arm64
   6.941.331 B; CI pascamerge `main` hijau).
+
+## D-036 — Sanitasi F1 dan pembuktian Full-text terbatas (sesi 2026-12-14)
+
+- **Tanggal:** 2026-12-14 (UTC).
+- **Konteks:** [TERVERIFIKASI-KODE] laporan historis `10-restricted.md` hanya
+  menguji panduan publik (eprint 1) dan tidak membuktikan `Full-text.pdf`
+  terbatas. Laporan dashboard juga memuat nama/host eksternal.
+- **Keputusan:** `rama-sanitize` menjadi alat bersama; label UI memakai
+  allowlist, nama field memakai allowlist, URL/query dan cookie value tidak
+  disalin, dan fixture dashboard sintetis dipakai untuk uji parser. Laporan
+  historis disanitasi ulang tanpa menghapus bukti run/commit. Inspeksi baru
+  membandingkan GET anonim vs ber-sesi, `Range: bytes=0-4095`, PDF magic
+  dan penanda login HTML; hanya tiga karya publik terbaru selain panduan.
+  Pengalihan ditangani manual pada origin sama; kredensial Basic tidak
+  dikirim lintas origin; POST login dibatasi satu kali per proses dan tidak
+  mengikuti pengalihan; anggaran serta jeda 1,1 detik dibagi antar-klien.
+  Parser `rama-account` juga menyaring label navigasi dan query yang tidak
+  dikenal agar judul dinamis tidak muncul sebagai menu.
+- **Batas:** [TERVERIFIKASI-KODE] workflow auth tetap manual, main-only,
+  environment `rama-inspect` terlindungi; tidak ada dispatch tanpa otorisasi
+  pemilik. D-014 adalah izin historis F1 untuk endpoint CGI baca-saja, bukan
+  izin crawl. [HASIL-CI] commit `943880d`, run `49236567787` (CI) dan
+  `49236567792` (leak scan) sukses. [HIPOTESIS] perilaku Full-text terbatas
+  belum terbukti sampai ada hasil workflow yang disetujui pemilik.
