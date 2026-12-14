@@ -95,12 +95,13 @@ dibaca langsung lewat API GitHub tanpa mengunduh log.
 | `inspect-auth.yml` | manual, environment `rama-inspect` | Inspeksi terautentikasi baca-saja (perlu secret dan persetujuan pemilik) |
 | `probe-app.yml` | manual | Uji integrasi fungsi aplikasi terhadap server RAMA nyata (termasuk paginasi `search_offset`) |
 | `smoke-public.yml` | manual/mingguan; PR hanya saat skrip/workflow berubah | Uji kebijakan tanpa jaringan pada PR; live hanya `main`, tiga GET publik, jeda 1,1 detik, robots dihormati |
-| `nightly.yml` | harian/manual; PR saat berkas terkait berubah | Uji workspace Rust, fixture sintetis, dan gerbang PII |
+| `nightly.yml` | harian (`17 2 * * *`)/manual; PR saat berkas terkait berubah | Lima job paralel tanpa RAMA: uji workspace + fixture + PII, cargo-deny + cargo-audit (advisory baru), fuzz singkat parser (offline,45 detik/target), laporan ukuran `.so` per ABI, catatan `cargo update --dry-run` |
 | `codeql.yml` | PR/push `main`, mingguan/manual | Analisis Actions, Python, Rust, dan Kotlin; `security-events: write` hanya pada job analisis |
 | `release.yml` | tag `v*`; manual (uji tanpa terbit) | Build release, tanda tangan, checksum, GitHub Release; `concurrency` tanpa pembatalan |
-| `fuzz.yml` | cron harian `43 17 * * *` (00:43 WIB, luar jam kampus) + manual | Fuzz singkat parser Rust: tiga target, offline penuh (tanpa RAMA/secrets); artefak crash diunduh bila libFuzzer menemukan input pemicu |
 | `leak-scan.yml` | `pull_request` + `push` ke `main`, manual | Uji pola PII + pemindaian laporan inspeksi tersimpan terhadap kebocoran |
 | `lock-refresh.yml` | manual (`workflow_dispatch`) | Penyegaran dependensi uji: resolusi `cargo` resmi di CI → commit `Cargo.toml` + `Cargo.lock` ke branch input (D-037.4); `main` tak pernah ditulis workflow ini |
+| `fmt-fix.yml` | manual (`workflow_dispatch`) | `cargo fmt --all` resmi CI → commit ke branch input (penjaga menolak `main`); perbaikan format tanpa rustfmt lokal |
+| `clippy-report.yml` | manual (`workflow_dispatch`) | Clippy identik `ci.yml` → tiap galat `file:baris` menjadi anotasi GitHub (dapat dibaca lewat API); penjaga menolak `main` |
 
 CodeQL memakai rilis stabil bawaan untuk semua bahasa. Kotlin 2.5.0 repo
 saat ini ditolak oleh CodeQL stabil 2.27.6 dan nightly 20261214 (CLI

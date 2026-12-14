@@ -804,3 +804,29 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   parser anotasi). Workflow pembantu `lock-refresh`, `fmt-fix`,
   `clippy-report` (dispatch-manual, menolak `main`, push ke branch input)
   = pola perbaikan CI lintas-sesi yang terbukti dijalankan.
+
+## D-038 — Gabung fuzz + pasokan + ukuran + pembaruan ke nightly (tindak lanjut D-037)
+
+- Konteks: PR #87 (lanjutan #75 — konflik `CI_ARCHITECTURE` diresolusi
+  dengan menggabung baris kedua pihak) membawa `smoke-public.yml`,
+  `nightly.yml`, dan `codeql.yml` ke `main`. D-037.2/3 menjanjikan
+  penggabungan setelah itu.
+- Keputusan:
+  1. `nightly.yml` kini **lima job paralel** (cron `17 2 * * *`):
+     `nightly` (uji workspace + fixture + PII, milik #75), `supply`
+     (cargo-deny + cargo-audit 0.23.0 — deny+audit tetap juga di tiap
+     push), `fuzz` (dipindah dari `fuzz.yml` yang **dihapus**; 45
+     detik/target, offline penuh), `size` (laporan byte `librama_ffi.so`
+     per ABI — pelaporan-saja, tanpa anggaran baru), dan `outdated`
+     (`cargo update --dry-run` sebagai catatan; Dependabot mingguan
+     tetap penanggung jawab bump nyata).
+  2. Trigger `pull_request` (paths `nightly.yml`, sanitize, leak-scan,
+     `fuzz/**`) memvalidasi perubahan workflow tanpa jaringan RAMA.
+  3. `CI_ARCHITECTURE`: baris `fuzz.yml` dihapus, baris `nightly.yml`
+     diperbarui, `fmt-fix.yml` + `clippy-report.yml` ditambahkan (belum
+     tercatat sejak #81/#83).
+  4. `docs/TEST_REPORT.md` mendapat bagian **"Pemetaan kebutuhan uji
+     (§13)"**:13 butir dengan status Penuh/Sebagian/Belum + bukti —
+     celah yang tersisa (OAI-PMH penuh, eviction, resume Range,
+     auto-relogin, ktlint/detekt, screenshot/Baseline) tercatat jujur.
+- [HASIL-CI] menyusul pada run PR.
