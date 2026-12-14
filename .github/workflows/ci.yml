@@ -37,6 +37,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Gerbang material-icons-extended (§13.6, D-037.5)
+        # Tanpa material-icons-extended (AGENTS.md): ikon memakai registri
+        # Sym.*. Gagal lebih dini sebelum build bila regresi dependensi masuk.
+        run: |
+          if grep -rn "material-icons-extended" android/ --include='*.gradle*' --include='*.toml'; then
+            echo "::error title=material-icons-extended::dependensi terlarang terdeteksi di android/ (AGENTS.md, §13.6)"
+            exit 1
+          fi
+          echo "tanpa material-icons-extended ✓"
+
       - name: Cache Rust
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
