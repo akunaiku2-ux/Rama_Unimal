@@ -71,6 +71,12 @@ jobs:
       - name: Test
         run: cargo test --workspace --locked --message-format short
 
+      - name: Gerbang fixture dan laporan tersanitasi
+        run: |
+          cargo run --locked -p rama-sanitize -- fixture-check tools/rama-sanitize/fixtures/dashboard.html
+          cargo run --locked -p rama-sanitize -- pii-gate docs/rea/rama
+          python3 scripts/leak-scan/pii_scan.py --selftest
+
       - name: Dependency tree (bukti versi yang ter-resolve)
         run: cargo tree --workspace --locked -e normal,build --depth 1 > dependency-tree.txt
 
