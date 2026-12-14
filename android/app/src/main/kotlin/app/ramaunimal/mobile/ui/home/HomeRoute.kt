@@ -43,6 +43,7 @@ import app.ramaunimal.mobile.ui.components.ItemRow
 import app.ramaunimal.mobile.ui.components.LoadState
 import app.ramaunimal.mobile.ui.components.LoadingBox
 import app.ramaunimal.mobile.ui.components.SectionHeader
+import app.ramaunimal.mobile.ui.components.muatDenganUlang
 import uniffi.rama.HomeFeed
 import uniffi.rama.StatLine
 
@@ -66,7 +67,7 @@ fun HomeRoute(
     LaunchedEffect(muatUlang) {
         feed = LoadState.Loading
         feed = try {
-            LoadState.Ok(RamaCore.browseHome())
+            LoadState.Ok(muatDenganUlang { RamaCore.browseHome() })
         } catch (e: Exception) {
             LoadState.Err(e.message ?: "error")
         }

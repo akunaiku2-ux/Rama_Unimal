@@ -226,6 +226,10 @@ const BASE_RAMA: &str = "https://rama.unimal.ac.id";
 /// panggilan; anggaran klien unduhan `klien()` tidak ikut terpakai).
 fn klien_jelajah() -> Result<RamaClient, FfiError> {
     let mut config = ClientConfig::new(ua_aplikasi());
+    // JSON/teks kecil: timeout10 dtk (gagal cepat; sambungan dibatasi8 dtk
+    // oleh connect_timeout default) — Wi-Fi tersendat tak menggantung
+    // layar memuat (D-032). Unduhan (klien()) tetap30 dtk.
+    config.timeout = std::time::Duration::from_secs(10);
     if cfg!(test) {
         // Uji unit in-process (D-017.3): tanpa jeda antar-percobaan.
         config.min_interval = std::time::Duration::ZERO;

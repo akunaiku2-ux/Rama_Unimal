@@ -39,6 +39,29 @@ jobs:
           rustup toolchain install
           cargo metadata --locked --format-version 1 > /dev/null
 
+      - name: Diagnosa jaringan (DNS, HTTP, TLS)
+        # Disematen sebagai ::notice:: agar terbaca lewat API anotasi
+        # (log runner tidak terjangkau dari lingkungan pemilik).
+        run: |
+          {
+            python3 - <<'PY'
+          import socket
+          for fam, name in ((socket.AF_INET, "A/IPv4"), (socket.AF_INET6, "AAAA/IPv6")):
+              try:
+                  infos = socket.getaddrinfo("rama.unimal.ac.id", 443, fam, socket.SOCK_STREAM)
+                  print("DNS", name, sorted({i[4][0] for i in infos}))
+              except OSError as e:
+                  print("DNS", name, "TIDAK ADA:", e)
+          PY
+            echo "HTTP-root: $(curl -sSI -m15 http://rama.unimal.ac.id/ | head -3 | tr '\n' ' | ')"
+            echo "HTTP-eprint: $(curl -sS -m15 -o /dev/null -w 'code=%{http_code} redirect=%{redirect_url}' http://rama.unimal.ac.id/id/eprint/)"
+            echo "HTTPS-root: $(curl -sSI -m15 https://rama.unimal.ac.id/ | head -3 | tr '\n' ' | ')"
+            echo "HTTPS-eprint: $(curl -sS -m15 -o /dev/null -w 'code=%{http_code} ssl_verify=%{ssl_verify_result}' https://rama.unimal.ac.id/id/eprint/)"
+          } > /tmp/diag.txt 2>&1
+          cat /tmp/diag.txt
+          payload=$(awk 'BEGIN{ORS=""} {gsub(/%/,"%25"); printf "%s%s", $0, "%0A"}' /tmp/diag.txt)
+          printf '::notice title=diagnosa-jaringan::%s\n' "$payload"
+
       - name: Uji integrasi jalur aplikasi (server nyata)
         run: |
           cargo test --locked -p rama-ffi --test real_server \

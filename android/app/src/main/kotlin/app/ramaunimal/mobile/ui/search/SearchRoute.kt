@@ -40,6 +40,7 @@ import app.ramaunimal.mobile.ui.components.ErrorBox
 import app.ramaunimal.mobile.ui.components.ItemRow
 import app.ramaunimal.mobile.ui.components.LoadState
 import app.ramaunimal.mobile.ui.components.LoadingBox
+import app.ramaunimal.mobile.ui.components.muatDenganUlang
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import uniffi.rama.BrowseItem
@@ -74,7 +75,7 @@ fun SearchRoute(
         state = LoadState.Loading
         delay(600)
         state = try {
-            val halaman = RamaCore.searchItems(query.trim(), 0u)
+            val halaman = muatDenganUlang { RamaCore.searchItems(query.trim(), 0u) }
             berikutnya = halaman.nextOffset
             LoadState.Ok(halaman)
         } catch (e: Exception) {
@@ -88,7 +89,7 @@ fun SearchRoute(
         memuatLanjut = true
         scope.launch {
             try {
-                val halaman = RamaCore.searchItems(kunci, offset)
+                val halaman = muatDenganUlang { RamaCore.searchItems(kunci, offset) }
                 // Kueri berubah di tengah jalan — hasil basi dibuang.
                 if (query.trim() == kunci) {
                     halamanTambahan = halamanTambahan + halaman.items

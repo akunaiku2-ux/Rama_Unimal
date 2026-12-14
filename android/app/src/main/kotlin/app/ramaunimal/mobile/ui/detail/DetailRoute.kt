@@ -44,6 +44,7 @@ import app.ramaunimal.mobile.ui.components.ErrorBox
 import app.ramaunimal.mobile.ui.components.LoadState
 import app.ramaunimal.mobile.ui.components.LoadingBox
 import app.ramaunimal.mobile.ui.components.SectionHeader
+import app.ramaunimal.mobile.ui.components.muatDenganUlang
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,7 +73,7 @@ fun DetailRoute(
     LaunchedEffect(itemId, muatUlang) {
         detail = LoadState.Loading
         detail = try {
-            LoadState.Ok(Core.itemDetail(itemId))
+            LoadState.Ok(muatDenganUlang { Core.itemDetail(itemId) })
         } catch (e: Exception) {
             LoadState.Err(e.message ?: "error")
         }
