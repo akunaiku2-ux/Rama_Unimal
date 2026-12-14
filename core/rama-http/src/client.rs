@@ -175,12 +175,16 @@ impl RamaClient {
             .user_agent(&config.user_agent)
             .timeout(config.timeout)
             .connect_timeout(config.connect_timeout)
+            // HTTP/1.1 saja — kompatibilitas maksimum dengan penyaring
+            // jaringan kampus/lama (D-033); beban muatan aplikasi kecil.
+            .http1_only(true)
             .redirect(Policy::limited(config.max_redirects as usize))
             .build()?;
         let probe = Client::builder()
             .user_agent(&config.user_agent)
             .timeout(config.timeout)
             .connect_timeout(config.connect_timeout)
+            .http1_only(true)
             .redirect(Policy::none())
             .build()?;
         let gate = Semaphore::new(config.max_concurrent.max(1));

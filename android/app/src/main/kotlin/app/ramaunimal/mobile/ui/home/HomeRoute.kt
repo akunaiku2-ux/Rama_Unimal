@@ -69,7 +69,7 @@ fun HomeRoute(
         feed = try {
             LoadState.Ok(muatDenganUlang { RamaCore.browseHome() })
         } catch (e: Exception) {
-            LoadState.Err(e.message ?: "error")
+            LoadState.Err(e.message.orEmpty())
         }
     }
 
@@ -104,7 +104,7 @@ fun HomeRoute(
             )
 
             is LoadState.Err -> ErrorBox(
-                message = stringResource(R.string.load_error),
+                message = s.message.ifBlank { stringResource(R.string.load_error) },
                 onRetry = { muatUlang++ },
                 modifier = Modifier
                     .fillMaxSize()

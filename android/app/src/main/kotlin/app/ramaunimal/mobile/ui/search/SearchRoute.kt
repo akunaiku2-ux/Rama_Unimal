@@ -79,7 +79,7 @@ fun SearchRoute(
             berikutnya = halaman.nextOffset
             LoadState.Ok(halaman)
         } catch (e: Exception) {
-            LoadState.Err(e.message ?: "error")
+            LoadState.Err(e.message.orEmpty())
         }
     }
 
@@ -165,7 +165,7 @@ fun SearchRoute(
                 )
 
                 s is LoadState.Err -> ErrorBox(
-                    message = stringResource(R.string.load_error),
+                    message = s.message.ifBlank { stringResource(R.string.load_error) },
                     onRetry = { muatUlang++ },
                     modifier = Modifier.fillMaxSize(),
                 )

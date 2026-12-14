@@ -196,7 +196,7 @@ private fun EntryLevel(
         state = try {
             LoadState.Ok(muatDenganUlang { RamaCore.browseIndex(category.ffiKey()) })
         } catch (e: Exception) {
-            LoadState.Err(e.message ?: "error")
+            LoadState.Err(e.message.orEmpty())
         }
     }
 
@@ -223,7 +223,7 @@ private fun EntryLevel(
         when (val s = state) {
             is LoadState.Loading -> LoadingBox(modifier = contentModifier)
             is LoadState.Err -> ErrorBox(
-                message = stringResource(R.string.load_error),
+                message = s.message.ifBlank { stringResource(R.string.load_error) },
                 onRetry = { muatUlang++ },
                 modifier = contentModifier,
             )
@@ -276,7 +276,7 @@ private fun SubLevel(
         state = try {
             LoadState.Ok(muatDenganUlang { RamaCore.browseDivisionYears(entryUrl) })
         } catch (e: Exception) {
-            LoadState.Err(e.message ?: "error")
+            LoadState.Err(e.message.orEmpty())
         }
     }
 
@@ -309,7 +309,7 @@ private fun SubLevel(
         when (val s = state) {
             is LoadState.Loading -> LoadingBox(modifier = contentModifier)
             is LoadState.Err -> ErrorBox(
-                message = stringResource(R.string.load_error),
+                message = s.message.ifBlank { stringResource(R.string.load_error) },
                 onRetry = { muatUlang++ },
                 modifier = contentModifier,
             )
@@ -357,7 +357,7 @@ private fun ItemLevel(
         state = try {
             LoadState.Ok(muatDenganUlang { RamaCore.browseList(pageUrl, 200u) })
         } catch (e: Exception) {
-            LoadState.Err(e.message ?: "error")
+            LoadState.Err(e.message.orEmpty())
         }
     }
 
@@ -390,7 +390,7 @@ private fun ItemLevel(
         when (val s = state) {
             is LoadState.Loading -> LoadingBox(modifier = contentModifier)
             is LoadState.Err -> ErrorBox(
-                message = stringResource(R.string.load_error),
+                message = s.message.ifBlank { stringResource(R.string.load_error) },
                 onRetry = { muatUlang++ },
                 modifier = contentModifier,
             )

@@ -23,17 +23,27 @@ pub fn core_version() -> String {
 /// Galat FFI — varian satuan agar aman melintasi batas UniFFI.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
-    #[error("URL tidak diizinkan (hanya https://rama.unimal.ac.id/)")]
+    #[error("Alamat berkas tidak diizinkan aplikasi.")]
     UrlNotAllowed,
-    #[error("permintaan jaringan gagal")]
+    #[error("Tidak dapat tersambung ke server. Periksa jaringan WiFi, lalu coba lagi.")]
     Network,
-    #[error("IO berkas gagal")]
+    #[error("Server terlalu lama merespons — jaringan tersendat. Coba lagi.")]
+    Timeout,
+    #[error("Nama server belum ditemukan di jaringan ini. Pastikan WiFi terhubung, lalu coba lagi.")]
+    Dns,
+    #[error("Sertifikat server ditolak — periksa tanggal & jam perangkat, lalu coba lagi.")]
+    Sertifikat,
+    #[error("Server mengirim halaman yang tak terduga, bukan data. Coba lagi nanti.")]
+    BukanData,
+    #[error("Data dari server tidak terbaca lengkap. Coba lagi.")]
+    DataRusak,
+    #[error("Gagal menulis berkas — periksa penyimpanan perangkat.")]
     Io,
-    #[error("server membalas penolakan")]
+    #[error("Server menolak permintaan ini. Coba lagi nanti.")]
     HttpStatus,
-    #[error("anggaran permintaan habis")]
+    #[error("Terlalu banyak permintaan — jeda sebentar, lalu coba lagi.")]
     Budget,
-    #[error("klien HTTP tidak siap")]
+    #[error("Gagal menyiapkan koneksi aplikasi. Coba lagi.")]
     Internal,
 }
 
@@ -41,6 +51,9 @@ impl From<rama_http::Error> for FfiError {
     fn from(err: rama_http::Error) -> Self {
         match err {
             rama_http::Error::Http(_) | rama_http::Error::GateClosed => FfiError::Network,
+            rama_http::Error::Timeout => FfiError::Timeout,
+            rama_http::Error::Dns => FfiError::Dns,
+            rama_http::Error::Tls => FfiError::Sertifikat,
             rama_http::Error::Io(_) => FfiError::Io,
             rama_http::Error::MethodNotAllowed(_) => FfiError::Network,
             rama_http::Error::BudgetExceeded(_) => FfiError::Budget,
@@ -102,10 +115,29 @@ fn url_diizinkan(url: &str) -> bool {
     url.starts_with("https://rama.unimal.ac.id/")
 }
 
+/// Naikkan `http://rama.unimal.ac.id/…` → HTTPS (tautan lama di halaman
+/// server tak boleh membuat unduhan/layar gagal — D-033).
+fn normalisasi_url(url: &str) -> String {
+    if let Some(sisa) = url.strip_prefix("http://rama.unimal.ac.id/") {
+        return format!("https://rama.unimal.ac.id/{sisa}");
+    }
+    url.to_string()
+}
+
+/// Baca JSON dari respons: halaman HTML (alih-an/login/WAF) = [FfiError::BukanData],
+/// JSON tak lengkap/rusak = [FfiError::DataRusak] (D-033).
+fn json_dari_teks(body: &str) -> Result<serde_json::Value, FfiError> {
+    if body.trim_start().starts_with('<') {
+        return Err(FfiError::BukanData);
+    }
+    serde_json::from_str(body).map_err(|_| FfiError::DataRusak)
+}
+
 /// Unduh satu berkas (mis. PDF) ke `dest_path` — GET sopan, tulis atomik.
 /// Hanya host `https://rama.unimal.ac.id/` yang diizinkan.
 #[uniffi::export]
 pub async fn download_document(url: String, dest_path: String) -> Result<DownloadedDoc, FfiError> {
+    let url = normalisasi_url(&url);
     if !url_diizinkan(&url) {
         return Err(FfiError::UrlNotAllowed);
     }
@@ -160,7 +192,14 @@ fn klien_login() -> Result<RamaClient, FfiError> {
 fn alasan_dari(err: FfiError) -> &'static str {
     match err {
         FfiError::Budget => "budget",
-        FfiError::Network | FfiError::Io | FfiError::HttpStatus => "network",
+        FfiError::Network
+        | FfiError::Timeout
+        | FfiError::Dns
+        | FfiError::Sertifikat
+        | FfiError::BukanData
+        | FfiError::DataRusak
+        | FfiError::Io
+        | FfiError::HttpStatus => "network",
         FfiError::UrlNotAllowed | FfiError::Internal => "internal",
     }
 }
@@ -239,10 +278,11 @@ fn klien_jelajah() -> Result<RamaClient, FfiError> {
 
 /// GET teks sopan: hanya host yang diizinkan; status non-2xx = HttpStatus.
 async fn ambil_teks(client: &RamaClient, url: &str) -> Result<String, FfiError> {
-    if !url_diizinkan(url) {
+    let url = normalisasi_url(url);
+    if !url_diizinkan(&url) {
         return Err(FfiError::UrlNotAllowed);
     }
-    let fetched = client.get(url).await?;
+    let fetched = client.get(&url).await?;
     if !fetched.ok_status() {
         return Err(FfiError::HttpStatus);
     }
@@ -444,7 +484,7 @@ async fn browse_index_di(base: &str, category: &str) -> Result<Vec<CategoryEntry
     let body = ambil_teks(&client, &url).await?;
     let doc = scraper::Html::parse_document(&body);
     let entries =
-        rama_browse::parse_category_list(&doc, &url, cat).map_err(|_| FfiError::Internal)?;
+        rama_browse::parse_category_list(&doc, &url, cat).map_err(|_| FfiError::DataRusak)?;
     Ok(entri_dari(entries))
 }
 
@@ -460,7 +500,7 @@ async fn browse_division_years_di(page_url: &str) -> Result<Vec<CategoryEntry>, 
     let body = ambil_teks(&client, page_url).await?;
     let doc = scraper::Html::parse_document(&body);
     let entries =
-        rama_browse::parse_year_children(&doc, page_url).map_err(|_| FfiError::Internal)?;
+        rama_browse::parse_year_children(&doc, page_url).map_err(|_| FfiError::DataRusak)?;
     Ok(entri_dari(entries))
 }
 
@@ -493,7 +533,7 @@ async fn browse_list_di(
         return Ok(items.iter().map(|s| karya_dari(base, s)).collect());
     }
     let doc = scraper::Html::parse_document(&body);
-    let items = rama_browse::parse_eprint_list(&doc, batas).map_err(|_| FfiError::Internal)?;
+    let items = rama_browse::parse_eprint_list(&doc, batas).map_err(|_| FfiError::DataRusak)?;
     Ok(items.iter().map(|s| karya_dari(base, s)).collect())
 }
 
@@ -531,7 +571,7 @@ async fn search_items_di(base: &str, query: &str, offset: u32) -> Result<SearchP
         .map_err(|_| FfiError::Internal)?;
     let body = ambil_teks(&client, &url).await?;
     let doc = scraper::Html::parse_document(&body);
-    let page = rama_search::parse_results(&doc, 20).map_err(|_| FfiError::Internal)?;
+    let page = rama_search::parse_results(&doc, 20).map_err(|_| FfiError::DataRusak)?;
     Ok(SearchPageF {
         items: page.items.iter().map(|s| karya_dari(base, s)).collect(),
         next_offset: page.next_offset,
@@ -668,7 +708,7 @@ async fn item_detail_di(base: &str, id: &str) -> Result<ItemDetail, FfiError> {
     let client = klien_jelajah()?;
     let url = format!("{base}/cgi/export/eprint/{id}/JSON/rama_unimal-eprint-{id}.json");
     let body = ambil_teks(&client, &url).await?;
-    let nilai: serde_json::Value = serde_json::from_str(&body).map_err(|_| FfiError::HttpStatus)?;
+    let nilai: serde_json::Value = json_dari_teks(&body)?;
     Ok(detail_dari_json(base, id, &nilai))
 }
 
@@ -1073,5 +1113,37 @@ The number of items (2001) for this view has exceeded system limits (2000).
             .unwrap_err();
             assert!(matches!(galat, FfiError::UrlNotAllowed));
         });
+    }
+
+    #[test]
+    fn normalisasi_naikkan_http_ke_https() {
+        assert_eq!(
+            normalisasi_url("http://rama.unimal.ac.id/id/eprint/1/"),
+            "https://rama.unimal.ac.id/id/eprint/1/"
+        );
+        assert_eq!(
+            normalisasi_url("https://rama.unimal.ac.id/x"),
+            "https://rama.unimal.ac.id/x"
+        );
+        assert_eq!(
+            normalisasi_url("http://contoh.test/"),
+            "http://contoh.test/",
+            "host lain tak disentuh"
+        );
+    }
+
+    #[test]
+    fn json_tolak_halaman_html() {
+        assert!(matches!(json_dari_teks("<!DOCTYPE html><html></html>"), Err(FfiError::BukanData)));
+    }
+
+    #[test]
+    fn json_tolak_rusak() {
+        assert!(matches!(json_dari_teks("{\"a\":"), Err(FfiError::DataRusak)));
+    }
+
+    #[test]
+    fn json_sah() {
+        assert!(json_dari_teks("{\"a\":1}").is_ok());
     }
 }
