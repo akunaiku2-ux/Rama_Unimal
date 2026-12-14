@@ -14,6 +14,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Satu build per (workflow, ref); rilis TIDAK dibatalkan oleh dispatch
+  # ulang — antrian lebih baik daripada rilis setengah jadi.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: rilis / build + tanda tangan
@@ -64,6 +70,12 @@ jobs:
       - name: Cache Rust
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
+      - name: Cache binari cargo-ndk
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: ${{ runner.os }}-cargo-ndk-4.1.2
+
       - name: Bangun pustaka Rust untuk kedua ABI
         env:
           ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
@@ -72,7 +84,7 @@ jobs:
           if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
             cargo metadata --format-version 1 > /dev/null
           fi
-          cargo install cargo-ndk --version 4.1.2 --locked
+          command -v cargo-ndk > /dev/null || cargo install cargo-ndk --version 4.1.2 --locked
           cargo ndk --platform 26 -t arm64-v8a -t armeabi-v7a \
             -o android/core-bridge/src/main/jniLibs \
             build --release --locked -p rama-ffi

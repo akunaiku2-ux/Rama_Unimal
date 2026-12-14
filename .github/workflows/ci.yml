@@ -6,7 +6,9 @@ name: CI
 
 on:
   push:
-    branches: [main, dev, "agent/**", "arena/**"]
+    # Hanya cabang utama — cabang kerja cukup lewat pull_request sehingga
+    # satu PR tidak memicu dua run (push + pull_request) secara bersamaan.
+    branches: [main, master]
     tags-ignore: ["**"]
   pull_request:
     branches: [main]
@@ -16,7 +18,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Satu build per (workflow, ref): commit baru pada PR/push yang sama
+  # membatalkan build lama yang masih berjalan.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -98,6 +102,12 @@ jobs:
       - name: Cache Rust
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
+      - name: Cache binari cargo-audit
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: ${{ runner.os }}-cargo-audit-0.23.0
+
       - name: Toolchain dan lockfile
         run: |
           rustup toolchain install
@@ -114,12 +124,16 @@ jobs:
 
       - name: cargo-audit (dipasang dari crates.io, versi terkunci)
         run: |
-          cargo install cargo-audit --version 0.23.0 --locked
+          # Binari dari cache (~/.cargo/bin) dipakai bila sudah ada —
+          # memangkas kompilasi cargo-audit tiap run.
+          command -v cargo-audit > /dev/null || cargo install cargo-audit --version 0.23.0 --locked
           cargo audit
 
   android-debug:
     name: android / APK debug
     needs: rust-check
+    # PR: hanya debug. Push ke utama tidak membangun debug (lihat android-release).
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -153,6 +167,12 @@ jobs:
       - name: Cache Rust
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
+      - name: Cache binari cargo-ndk
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: ${{ runner.os }}-cargo-ndk-4.1.2
+
       - name: Problem matcher (galat rustc/kotlinc menjadi anotasi)
         run: |
           echo "::add-matcher::.github/problem-matchers/rust.json"
@@ -166,7 +186,7 @@ jobs:
           if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
             cargo metadata --format-version 1 > /dev/null
           fi
-          cargo install cargo-ndk --version 4.1.2 --locked
+          command -v cargo-ndk > /dev/null || cargo install cargo-ndk --version 4.1.2 --locked
           cargo ndk --platform 26 -t arm64-v8a -t armeabi-v7a \
             -o android/core-bridge/src/main/jniLibs \
             build --release --locked -p rama-ffi
@@ -245,6 +265,8 @@ jobs:
   android-release:
     name: android / APK release
     needs: rust-check
+    # Push ke utama saja — PR tidak membangun R8 (waktu & kuota).
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -271,6 +293,12 @@ jobs:
       - name: Cache Rust
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
+      - name: Cache binari cargo-ndk
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: ${{ runner.os }}-cargo-ndk-4.1.2
+
       - name: Problem matcher (galat rustc/kotlinc menjadi anotasi)
         run: |
           echo "::add-matcher::.github/problem-matchers/rust.json"
@@ -284,7 +312,7 @@ jobs:
           if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
             cargo metadata --format-version 1 > /dev/null
           fi
-          cargo install cargo-ndk --version 4.1.2 --locked
+          command -v cargo-ndk > /dev/null || cargo install cargo-ndk --version 4.1.2 --locked
           cargo ndk --platform 26 -t arm64-v8a -t armeabi-v7a \
             -o android/core-bridge/src/main/jniLibs \
             build --release --locked -p rama-ffi
