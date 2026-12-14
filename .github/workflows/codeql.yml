@@ -91,7 +91,20 @@ jobs:
       - name: Kompilasi Kotlin untuk analisis
         working-directory: android
         # AGP 9 memakai Kotlin bawaan; assembleDebug mencakup kompilasi Kotlin.
-        run: gradle --no-daemon --console=plain :app:assembleDebug
+        run: |
+          log="$RUNNER_TEMP/codeql-gradle.log"
+          if gradle --no-daemon --console=plain :app:assembleDebug > "$log" 2>&1; then
+            tail -n 20 "$log"
+          else
+            tail -n 70 "$log"
+            detail=$(grep -E 'What went wrong|Execution failed|Could not|not found|error:|e: |Exception|Caused by|^> |FAILED' "$log" | tail -n 18 || true)
+            if [ -z "$detail" ]; then detail=$(tail -n 18 "$log"); fi
+            detail="${detail//'%'/'%25'}"
+            detail="${detail//$'\r'/'%0D'}"
+            detail="${detail//$'\n'/'%0A'}"
+            printf '::error title=Gradle CodeQL::%s\n' "$detail"
+            exit 1
+          fi
       - name: Analisis
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
