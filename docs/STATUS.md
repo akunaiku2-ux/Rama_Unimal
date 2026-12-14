@@ -42,8 +42,16 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
   `success` (Rust, fixture/PII, Android debug, verifikasi APK, report); leak-scan
   [49236567792](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49236567792)
   `success`. Artefak debug `16726009977`; verifikasi `16728240210`.
-  `smoke-public.yml`, `nightly.yml`, dan `codeql.yml` masih tertunda pada basis;
-  celah fitur lain dicatat di LIMITATIONS.
+  `smoke-public.yml`, `nightly.yml`, dan `codeql.yml` ditambahkan setelahnya
+  pada PR [#75](https://github.com/akunaiku2-ux/Rama_Unimal/pull/75).
+  [HASIL-CI] commit `e450813`: CI, nightly, smoke selftest, leak scan dan
+  CodeQL `success` (run `49243433687`, `49243433689`, `49243434269`,
+  `49243433671`, `49243433619`). CodeQL Actions/Python/Rust lulus; Kotlin 2.5.0
+  ditolak stabil 2.27.6 dan nightly 20261214 (batas `<2.4.30`), sehingga
+  langkah analisis Kotlin dilewati dengan peringatan. Smoke live belum
+  dijalankan. Isu F1:
+  [#73](https://github.com/akunaiku2-ux/Rama_Unimal/issues/73). Celah fitur
+  lain dicatat di LIMITATIONS.
 - [HASIL-CI] Perbaikan FFI sudah ber-APK: rilis **v1.0.4** (PR #66 →
   `2207cb3` + #67/#69 → `da4db22`) terbit dengan run rilis `49231899613`
   sukses; CI pascamerge `main` `49232498487` sukses (R8 + verifikasi).

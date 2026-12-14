@@ -754,7 +754,8 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   environment `rama-inspect` terlindungi; tidak ada dispatch tanpa otorisasi
   pemilik. D-014 adalah izin historis F1 untuk endpoint CGI baca-saja, bukan
   izin crawl. [HASIL-CI] commit `943880d`, run `49236567787` (CI) dan
-  `49236567792` (leak scan) sukses. [HIPOTESIS] perilaku Full-text terbatas
+  `49236567792` (leak scan) sukses. Workflow smoke publik, nightly, dan
+  CodeQL ditambahkan setelahnya; isu pelacakan #73. [HIPOTESIS] perilaku Full-text terbatas
   belum terbukti sampai ada hasil workflow yang disetujui pemilik.
 
 ## D-037 — Fuzz parser (§13.2) dan alokasi lintas-sesi batch "100 langkah"

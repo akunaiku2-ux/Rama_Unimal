@@ -94,10 +94,21 @@ dibaca langsung lewat API GitHub tanpa mengunduh log.
 | `inspect-public.yml` | manual (`workflow_dispatch`) | Inspeksi RAMA bersifat baca-saja pada jalur yang diizinkan `robots.txt` |
 | `inspect-auth.yml` | manual, environment `rama-inspect` | Inspeksi terautentikasi baca-saja (perlu secret dan persetujuan pemilik) |
 | `probe-app.yml` | manual | Uji integrasi fungsi aplikasi terhadap server RAMA nyata (termasuk paginasi `search_offset`) |
+| `smoke-public.yml` | manual/mingguan; PR hanya saat skrip/workflow berubah | Uji kebijakan tanpa jaringan pada PR; live hanya `main`, tiga GET publik, jeda 1,1 detik, robots dihormati |
+| `nightly.yml` | harian/manual; PR saat berkas terkait berubah | Uji workspace Rust, fixture sintetis, dan gerbang PII |
+| `codeql.yml` | PR/push `main`, mingguan/manual | Analisis Actions, Python, Rust, dan Kotlin; `security-events: write` hanya pada job analisis |
 | `release.yml` | tag `v*`; manual (uji tanpa terbit) | Build release, tanda tangan, checksum, GitHub Release; `concurrency` tanpa pembatalan |
 | `fuzz.yml` | cron harian `43 17 * * *` (00:43 WIB, luar jam kampus) + manual | Fuzz singkat parser Rust: tiga target, offline penuh (tanpa RAMA/secrets); artefak crash diunduh bila libFuzzer menemukan input pemicu |
 | `leak-scan.yml` | `pull_request` + `push` ke `main`, manual | Uji pola PII + pemindaian laporan inspeksi tersimpan terhadap kebocoran |
 | `lock-refresh.yml` | manual (`workflow_dispatch`) | Penyegaran dependensi uji: resolusi `cargo` resmi di CI → commit `Cargo.toml` + `Cargo.lock` ke branch input (D-037.4); `main` tak pernah ditulis workflow ini |
+
+CodeQL memakai rilis stabil bawaan untuk semua bahasa. Kotlin 2.5.0 repo
+saat ini ditolak oleh CodeQL stabil 2.27.6 dan nightly 20261214 (CLI
+`2.27.7+202612111813`); keduanya melaporkan batas `<2.4.30`. Job Kotlin
+mencoba build manual: hanya galat versi yang dikenal menghasilkan peringatan
+serta melewati analisis, sedangkan galat lain tetap gagal. Job akan mencoba
+lagi pada PR/push/jadwal berikutnya dan menjalankan analisis otomatis saat
+CodeQL mendukung versi proyek; versi Kotlin tidak diturunkan demi pemindaian.
 
 Semua workflow memakai pola `group: ${{ github.workflow }}-${{ github.ref }}`
 (`cancel-in-progress: true` untuk CI; `false` untuk rilis dan inspeksi agar
