@@ -36,7 +36,7 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".xml", ".csv", ".html", ".htm", ".rss", ".atom"}
-EVIDENCE = re.compile(r"(?:\brun\s+(?:\*\*|`)?|actions/runs/|Content-Length:\s*)[0-9]{8,12}\b", re.IGNORECASE)
+EVIDENCE = re.compile(r"(?:\brun\s+(?:CI\s+)?(?:\*\*|`)?|actions/runs/|Content-Length:\s*)[0-9]{8,12}\b", re.IGNORECASE)
 
 MAX_HITS = 10
 
@@ -96,6 +96,7 @@ def selftest() -> int:
         ("identitas", "id 12345678", True),
         ("bukti_ci", "run 49230624603", False),
         ("bukti_ci_markdown", "run **49230624603**", False),
+        ("bukti_ci_label", "run CI **49230624603**", False),
         ("panjang_berkas", "Content-Length: 12345678", False),
     ]
     failures = 0

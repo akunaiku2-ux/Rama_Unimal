@@ -327,8 +327,9 @@ pub fn pii_hits(text: &str, secrets: &[String]) -> Vec<(usize, &'static str)> {
     let ip = Regex::new(r"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b");
     let cookie = Regex::new(r"(?i)\b(?:phpsessid|eprints[_-]?session|csrftoken|sessionid)\s*[=:]");
     let password = Regex::new(r"(?i)\b(?:password|passwd|kata_sandi)\s*[=:]");
-    let evidence =
-        Regex::new(r"(?i)(?:\brun\s+(?:\*\*|`)?|actions/runs/|Content-Length:\s*)[0-9]{8,12}\b");
+    let evidence = Regex::new(
+        r"(?i)(?:\brun\s+(?:CI\s+)?(?:\*\*|`)?|actions/runs/|Content-Length:\s*)[0-9]{8,12}\b",
+    );
     for (index, line) in text.lines().enumerate() {
         let cleaned = evidence
             .as_ref()
@@ -419,6 +420,7 @@ mod tests {
     fn gate_tidak_mencetak_nilai_dan_mengecualikan_bukti_ci() {
         assert!(pii_hits("run 49230624603", &[]).is_empty());
         assert!(pii_hits("run **49230624603**", &[]).is_empty());
+        assert!(pii_hits("run CI **49230624603**", &[]).is_empty());
         assert!(pii_hits("Content-Length: 12345678", &[]).is_empty());
         assert!(pii_hits("https://github.com/a/b/actions/runs/49230624603", &[]).is_empty());
         assert_eq!(pii_hits("id 12345678", &[]), vec![(1, "ANGKA_IDENTITAS")]);
