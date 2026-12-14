@@ -54,6 +54,36 @@ fn pencarian_nyata_mengembalikan_karya() {
 
 #[test]
 #[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
+fn pencarian_nyata_paginasi_offset_bekerja() {
+    block_on(async {
+        let hal1 = rama_ffi::search_items("panduan".to_string(), 0u32)
+            .await
+            .unwrap();
+        assert!(!hal1.items.is_empty(), "halaman pertama 'panduan' kosong");
+        // Offset halaman berikutnya diambil dari `next_offset` halaman
+        // pertama — inilah perilaku `search_offset` terhadap server
+        // sungguhan (tutup keterbatasan no.15; jalur APK memakai kode
+        // yang sama). Kosong di halaman2 = sah (data habis); yang tak
+        // sah: galat/panic atau id duplikat antar halaman.
+        if let Some(offset) = hal1.next_offset {
+            let hal2 = rama_ffi::search_items("panduan".to_string(), offset)
+                .await
+                .unwrap();
+            let ids1: std::collections::HashSet<String> =
+                hal1.items.iter().map(|i| i.id.clone()).collect();
+            for item in &hal2.items {
+                assert!(
+                    !ids1.contains(&item.id),
+                    "id duplikat antar halaman: {}",
+                    item.id
+                );
+            }
+        }
+    });
+}
+
+#[test]
+#[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
 fn detail_nyata_memuat_json() {
     block_on(async {
         let detail = rama_ffi::item_detail("1".to_string()).await.unwrap();
