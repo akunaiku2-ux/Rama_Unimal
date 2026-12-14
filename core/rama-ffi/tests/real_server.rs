@@ -75,11 +75,7 @@ fn pencarian_nyata_paginasi_offset_bekerja() {
             // menghapus duplikat (distinctBy id di SearchRoute).
             let ids1: std::collections::HashSet<String> =
                 hal1.items.iter().map(|i| i.id.clone()).collect();
-            let baru = hal2
-                .items
-                .iter()
-                .filter(|i| !ids1.contains(&i.id))
-                .count();
+            let baru = hal2.items.iter().filter(|i| !ids1.contains(&i.id)).count();
             assert!(
                 baru > 0 || hal2.items.is_empty(),
                 "halaman2 identik halaman1 — offset diabaikan server"
