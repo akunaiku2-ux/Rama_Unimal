@@ -1,0 +1,43 @@
+name: Nightly Rust dan privasi
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/nightly.yml
+      - tools/rama-sanitize/**
+      - scripts/leak-scan/**
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  nightly:
+    name: nightly / Rust + fixture + PII
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Toolchain
+        run: rustup toolchain install
+      - name: Uji workspace dan gerbang privasi
+        run: |
+          cargo test --workspace --locked --message-format short
+          cargo run --locked -p rama-sanitize -- fixture-check tools/rama-sanitize/fixtures/dashboard.html
+          cargo run --locked -p rama-sanitize -- pii-gate docs/rea/rama
+          python3 scripts/leak-scan/pii_scan.py --selftest
