@@ -105,7 +105,7 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
                 return Err(Error::HttpStatus(lain));
             }
         }
-    }
+    };
     std::fs::rename(&tmp, dest)?;
     Ok(Downloaded {
         path: dest.to_path_buf(),
