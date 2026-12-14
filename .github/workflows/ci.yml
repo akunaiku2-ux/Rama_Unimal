@@ -272,8 +272,18 @@ jobs:
           echo "::warning title=sha256-aset-gaya::ktlint $(sha256sum /tmp/ktlint | cut -d' ' -f1)"
           chmod +x /tmp/ktlint
           echo "::group::ktlint"
-          find android -name '*.kt' -print0 | xargs -0 /tmp/ktlint 2>&1 \
-            | python3 .github/scripts/style_annotations.py
+          set +e
+          find android -name '*.kt' -print0 | xargs -0 /tmp/ktlint > /tmp/ktlint.out 2>&1
+          status=$?
+          set -e
+          python3 .github/scripts/style_annotations.py < /tmp/ktlint.out || true
+          if [ "$status" -ne 0 ]; then
+            head -n 25 /tmp/ktlint.out | while IFS= read -r baris; do
+              echo "::error title=ktlint::${baris}"
+            done
+            echo "::error title=ktlint::ktlint exit=${status} — lihat langkah ktlint pada run ini"
+            exit "$status"
+          fi
           echo "::endgroup::"
 
       - name: detekt (laporan gaya Kotlin, tahap 1 — D-040)
