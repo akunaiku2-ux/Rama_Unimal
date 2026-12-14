@@ -179,7 +179,10 @@ fun SearchRoute(
 
                 s is LoadState.Ok -> {
                     val halaman = s.data
-                    val semua = halaman.items + halamanTambahan
+                    // distinctBy id: server kadang menindihkan hasil antar
+                    // halaman — duplikat membuat key LazyColumn ganda
+                    // (potensi force-close) dan baris terulang (D-033).
+                    val semua = (halaman.items + halamanTambahan).distinctBy { it.id }
                     if (semua.isEmpty()) {
                         EmptyState(
                             icon = Sym.Search,
