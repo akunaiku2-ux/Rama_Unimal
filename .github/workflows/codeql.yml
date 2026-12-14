@@ -90,7 +90,8 @@ jobs:
           build-mode: manual
       - name: Kompilasi Kotlin untuk analisis
         working-directory: android
-        run: gradle --console=plain :app:compileDebugKotlin
+        # AGP 9 memakai Kotlin bawaan; assembleDebug mencakup kompilasi Kotlin.
+        run: gradle --no-daemon --console=plain :app:assembleDebug
       - name: Analisis
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
