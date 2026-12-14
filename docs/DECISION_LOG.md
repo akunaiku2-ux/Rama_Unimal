@@ -634,3 +634,31 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
 - Tidak ditambah: fallback HTTP — `network_security_config` aplikasi
   melarang cleartext (HTTPS-only, posisi keamanan tetap); robots.txt tetap
   di luar jalur aplikasi (D-031).
+
+## D-033 — "Selesaikan semua": audit jalur kegagalan + penyebab tampil di layar
+
+- Tuntutan pemilik: semua masalah koneksi dibereskan dulu, baru boleh
+  klaim selesai; unduhan APK berkali-kali tanpa perubahan = pemborosan.
+- Audit seluruh jalur yang bisa menghasilkan "Gagal memuat data":
+  1. **Penyebab tak terlihat** — UI selalu menampilkan `load_error`
+     generik; pesan `Display` Rust (yang membawa penyebab) dibuang.
+     Kini: klasifikasi galat transport di `rama-http` (DNS / TLS / timeout
+     / lainnya lewat `From<reqwest::Error>` manual), varian `FfiError`
+     baru (`Timeout`, `Dns`, `Sertifikat`, `BukanData`, `DataRusak`) dengan
+     teks Indonesia siap-tampil (flat error uniffi = `e.message` membawa
+     `Display` — diverifikasi dari template uniffi 0.33), dan keenam
+     layar menampilkan pesan itu (fallback `load_error` bila kosong).
+  2. **Tautan `http://` lama** di halaman server → `UrlNotAllowed` →
+     layar/unduhan gagal. Kini `normalisasi_url` menaikkan HTTP→HTTPS
+     untuk host RAMA sebelum allowlist (host lain tetap ditolak).
+  3. **JSON detail**: halaman HTML (alih-an/WAF) dulu jatuh ke
+     `HttpStatus` menyesatkan; kini `json_dari_teks` → `BukanData`,
+     JSON rusak → `DataRusak`; keempat situs parse HTML → `DataRusak`
+     (bukan `Internal`/"koneksi").
+  4. **Kompatibilitas jaringan**: klien paksa **HTTP/1.1**
+     (`http1_only`) — penyaring/firewall kampus lama yang rusak pada
+     HTTP/2 tak lagi memutus; beban muatan aplikasi kecil.
+- Tidak ditambah: fallback cleartext (tetap HTTPS-only), robots.txt
+  tetap di luar jalur aplikasi (D-031).
+- Uji: `normalisasi_naikkan_http_ke_https`, `json_tolak_halaman_html`,
+  `json_tolak_rusak`, `json_sah`.

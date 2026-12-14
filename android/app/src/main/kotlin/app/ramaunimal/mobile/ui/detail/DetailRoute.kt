@@ -75,7 +75,7 @@ fun DetailRoute(
         detail = try {
             LoadState.Ok(muatDenganUlang { Core.itemDetail(itemId) })
         } catch (e: Exception) {
-            LoadState.Err(e.message ?: "error")
+            LoadState.Err(e.message.orEmpty())
         }
     }
 
@@ -102,7 +102,7 @@ fun DetailRoute(
         when (val s = detail) {
             is LoadState.Loading -> LoadingBox(modifier = contentModifier)
             is LoadState.Err -> ErrorBox(
-                message = stringResource(R.string.load_error),
+                message = s.message.ifBlank { stringResource(R.string.load_error) },
                 onRetry = { muatUlang++ },
                 modifier = contentModifier,
             )
