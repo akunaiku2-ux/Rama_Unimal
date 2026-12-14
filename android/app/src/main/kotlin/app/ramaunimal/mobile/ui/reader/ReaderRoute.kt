@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -88,6 +89,7 @@ fun ReaderRoute(
     var mengunduh by remember { mutableStateOf(false) }
     var lebarPx by remember { mutableStateOf(0) }
     var zoom by remember { mutableStateOf(1f) }
+    var geser by remember { mutableStateOf(Offset.Zero) }
 
     LaunchedEffect(model) {
         model.onChange = { next ->
@@ -105,6 +107,7 @@ fun ReaderRoute(
             if (hasil != null) {
                 bitmap = hasil
                 zoom = 1f
+                geser = Offset.Zero
             } else {
                 model.fail("render")
             }
@@ -270,8 +273,20 @@ fun ReaderRoute(
                     modifier = isi
                         .onSizeChanged { lebarPx = it.width }
                         .pointerInput(s.pageCount) {
-                            detectTransformGestures { _, _, zoomDelta, _ ->
-                                zoom = (zoom * zoomDelta).coerceIn(1f, 4f)
+                            detectTransformGestures { _, pan, zoomDelta, _ ->
+                                val zBaru = (zoom * zoomDelta).coerceIn(1f, 4f)
+                                zoom = zBaru
+                                // Geser-pijah aktif hanya saat zoom > 1;
+                                // batas = setengah kelebihan gambar terhadap
+                                // layar (asal tengah) sehingga tepi tak pernah
+                                // meninggalkan viewport. Saat zoom kembali 1,
+                                // batas 0 otomatis men-reset geser (no.20).
+                                val batasX = size.width * (zBaru - 1f) / 2f
+                                val batasY = size.height * (zBaru - 1f) / 2f
+                                geser = Offset(
+                                    (geser.x + pan.x).coerceIn(-batasX, batasX),
+                                    (geser.y + pan.y).coerceIn(-batasY, batasY),
+                                )
                             }
                         }
                         .pointerInput(s.pageIndex) {
@@ -291,6 +306,8 @@ fun ReaderRoute(
                             modifier = Modifier.graphicsLayer(
                                 scaleX = zoom,
                                 scaleY = zoom,
+                                translationX = geser.x,
+                                translationY = geser.y,
                             ),
                             contentScale = ContentScale.Fit,
                         )

@@ -19,7 +19,7 @@ Dokumen ini **rencana**; hasil diisi setelah pengujian nyata dengan label
 | 3 | Gaya tema: Terang, Gelap, Senja, OLED, Material You | Kontras terbaca, aksen teal/emerald/slate |
 | 4 | "Matikan animasi" aktif | Transisi seketika, tanpa hang |
 | 5 | Sesi baca 30 menit (F5+) | Baterai, memori puncak |
-| 6 | Buka PDF (F5+) | Waktu render halaman pertama, zoom |
+| 6 | Buka PDF (F5+) → zoom 2–4× → geser → kembali zoom 1 | Waktu render halaman pertama; pan mengikuti jari, tepi tak keluar layar, reset saat zoom 1/ganti halaman |
 | 7 | Rotasi, split-screen, layar kecil | Tidak ada kehilangan state |
 | 8 | Pencarian → tombol "muat lebih banyak" (halaman kedua) | Baris bertambah **tanpa duplikat**; putus jaringan saat muat → baris merah + "Coba lagi" (D-033), offset tak hilang |
 | 9 | Detail karya → "Unduh PDF" (per-bkas) → "Baca PDF" | Unduh sukses (folder aplikasi); galat jaringan → pesan galat, bukan crash; PDF terbuka di pembaca |
