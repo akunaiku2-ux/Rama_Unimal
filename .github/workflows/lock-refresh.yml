@@ -41,21 +41,38 @@ jobs:
       - name: Toolchain
         run: rustup toolchain install
 
-      - name: cargo add (dev-dependency) lalu perbarui lock
+      - name: Sisipkan dev-dependency lalu perbarui lock (cargo metadata)
         env:
           CRATE: ${{ inputs.crate }}
           PAKET: ${{ inputs.paket }}
         run: |
           set -euo pipefail
           IFS=',' read -ra pkgs <<< "$PAKET"
-          args=()
           for p in "${pkgs[@]}"; do
-            args+=(-p "$(echo "$p" | xargs)")
+            p="$(echo "$p" | xargs)"
+            f="core/$p/Cargo.toml"
+            test -f "$f" || { echo "tidak ada: $f"; exit 1; }
+            python3 - "$f" "$CRATE" <<'PY'
+          import sys
+          path, crate = sys.argv[1], sys.argv[2]
+          teks = open(path, encoding="utf-8").read()
+          if crate + " =" in teks or crate + "=" in teks:
+              print(f"{path}: {crate} sudah ada, dilewati")
+              sys.exit(0)
+          baris = f'{crate} = "1"'
+          if "[dev-dependencies]" in teks:
+              teks = teks.replace("[dev-dependencies]", "[dev-dependencies]\n" + baris, 1)
+          else:
+              teks = teks.rstrip("\n") + "\n\n[dev-dependencies]\n" + baris + "\n"
+          open(path, "w", encoding="utf-8").write(teks)
+          print(f"{path}: {crate} ditambahkan sebagai dev-dependency")
+          PY
           done
-          cargo add "$CRATE" --dev "${args[@]}"
-          cargo generate-lockfile
+          # Resolve menambah node baru sambil mempertahankan versi terkunci
+          # lain (diff minimal); --locked membuktikan lock konsisten.
+          cargo metadata --format-version 1 > /dev/null
           cargo metadata --locked --format-version 1 > /dev/null
-          echo "cargo add $CRATE selesai; lock valid."
+          echo "lock valid untuk $CRATE."
 
       - name: Unggah Cargo.toml + Cargo.lock untuk di-commit
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
