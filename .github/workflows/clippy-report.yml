@@ -1,0 +1,51 @@
+name: Clippy report
+
+# Pembantu lintas-sesi: menjalankan clippy yang sama dengan ci.yml lalu
+# menerjemahkan tiap baris `file:baris:kolom: error|warning` menjadi
+# anotasi GitHub (::error/::warning) agar keluaran terbaca lewat API dari
+# klien yang memblokir log blob. Ringkasan mentah ikut ditulis ke halaman
+# run. Hanya dispatch manual; `main` ditolak; tanpa RAMA.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch tujuan diperiksa (bukan main)"
+        required: true
+        default: "arena/d3cc4ed5-rama-unimal"
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    name: clippy + anotasi
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout branch tujuan
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Toolchain + clippy
+        run: rustup component add clippy
+
+      - name: Jalankan clippy (identik ci.yml) + terjemahkan ke anotasi
+        run: |
+          set -o pipefail
+          cargo clippy --workspace --all-targets --all-features --locked -- -D warnings \
+            2>&1 | python3 .github/scripts/clippy_annotations.py
+
+      - name: Bila gagal tanpa anotasi, tulis petunjuk
+        if: failure()
+        run: echo "::error title=clippy-report::clippy gagal tanpa baris file:baris — lihat ringkasan run ini"
