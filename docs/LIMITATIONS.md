@@ -44,8 +44,12 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 7. **Dump classpath Gradle** (`:app:dependencies`) tidak tersimpan sebagai
    artefak pada run saat ini (jalur keluaran keliru); versi dikonfirmasi lewat
    `verification-metadata.xml` sebagai gantinya.
-8. **Runner belum pernah menghubungi `rama.unimal.ac.id`** — ketersediaan
-   jaringan dari CI untuk F1 belum teruji.
+8. **Jaringan CI → `rama.unimal.ac.id` TERBUKTI** oleh `probe-app`
+   (diagnosa DNS/HTTP/TLS + uji fungsi server-nyata; contoh run
+   [49261823417](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49261823417)
+   6/6 lulus, 2026-12-14) — klaim F1 "belum pernah menghubungi" tak lagi
+   berlaku. Sisa: keberhasilan `inspect-*` tetap bergantung keputusan
+   pemilik + kondisi jaringan saat dispatch manual.
 
 ## Inspeksi RAMA (persiapan F1)
 
@@ -58,10 +62,13 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Keterbatasan alat agen
 
-11. Log/artefak Actions hanya dapat dibaca lewat outbox git notes; bila job
-    report gagal mendorong notes, riwayat run itu hilang bagi agen.
-12. Token GitHub berakhir 2026-12-12 08:45 UTC — sesi lanjutan mungkin
-    memerlukan sambung-ulang.
+11. Log penuh/artefak Actions hanya dapat dibaca lewat outbox git notes;
+    anotasi check-run (`check-runs/<id>/annotations`) hanya membawa
+    cuplikan galat terpilih. Bila job report gagal mendorong notes,
+    riwayat run itu hilang bagi agen.
+12. Token GitHub dinyatakan berakhir 2026-12-12 08:45 UTC, namun operasi
+    git/gh terbukti masih berfungsi pada 2026-12-14 — bila kedaluwarsa di
+    sesi lanjutan, sambung-ulang diperlukan.
 13. Pemeriksaan lokal `cargo clippy`/`test` tidak dapat dijalankan agen
     (tanpa akses indeks crates.io); kepatuhan Rust dibuktikan oleh CI saja.
 
