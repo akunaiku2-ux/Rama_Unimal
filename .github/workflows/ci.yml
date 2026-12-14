@@ -102,7 +102,18 @@ jobs:
           }
 
       - name: Test
-        run: cargo test --workspace --locked --message-format short
+        # Wrapper: nama uji gagal + baris panicked diterbitkan sebagai
+        # ::error agar terbaca lewat API saat log blob terblokir.
+        run: |
+          set -o pipefail
+          cargo test --workspace --locked --message-format short 2>&1 | tee /tmp/test.out || {
+            status=$?
+            grep -E "panicked at|FAILED|failures:|^error" /tmp/test.out | head -n 30 | while IFS= read -r baris; do
+              echo "::error title=uji-gagal::${baris}"
+            done
+            echo "::error title=uji-gagal::test exit=${status} — lihat langkah Test pada run ini"
+            exit "$status"
+          }
 
       - name: Gerbang fixture dan laporan tersanitasi
         run: |
