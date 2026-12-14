@@ -48,12 +48,12 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label: `[TERVERIFIKASI-KODE]`,
 | Gerbang `material-icons-extended` (§13.6) | **Penuh** | langkah `ci.yml` #86; cek statis 0 kecocokan |
 | Smoke publik (§12.6) | **Penuh** | `smoke-public.yml` #87 — selftest di PR, live3 GET hanya `main` (cron pertama menyusul) |
 | CodeQL (§12.5) | **Penuh** | `codeql.yml` #87 — Actions/Python/Rust; Kotlin manual-build dengan batas versi tercatat |
-| Leak scan (§4.6) | **Sebagian** | `leak-scan.yml`: selftest + pindai `docs/rea/rama`; pindai git-history & APK belum |
+| Leak scan (§4.6) | **Sebagian** | `leak-scan.yml`: selftest + pindai `docs/rea/rama`; git-history/APK tidak layak jadi gate keras —48 false-positive saat diuji (D-039) |
 | Parser OAI-PMH penuh | **Belum** | smoke memakai endpoint `Identify` tanpa parser XML penuh di Rust |
 | Eviction/LRU di `rama-store` | **Belum** | tidak ada uji pengusiran entri |
 | Resume `Range` unduh | **Belum** | `rama-download` belum menguji sambung-ulang parcial |
 | Auto-relogin `rama-auth` | **Belum** | sesi kedaluwarsa belum diuji ulang otomatis |
-| ktlint / detekt | **Belum** | tanpa pengecekan gaya Kotlin di CI |
+| ktlint / detekt | **Sebagian** | langkah laporan di `ci.yml` (D-040): ktlint 2.0.0 + detekt 1.23.8 → anotasi `::warning`, belum gate |
 | Screenshot / Baseline Profile | **Belum** | tidak ada pengukuran performa UI otomatis |
 | Metrik perangkat | **Sebagian** | `DEVICE_TEST_PLAN.md` (#85); bukti mesin fisik tetap milik pemilik |
 
