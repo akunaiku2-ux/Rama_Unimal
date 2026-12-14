@@ -223,6 +223,27 @@ jobs:
           gradle-version: "9.6.0"
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
+      - name: ktlint + detekt (laporan gaya Kotlin, tahap 1 — D-040)
+        # Bukan gate: continue-on-error; temuan menjadi anotasi ::warning
+        # agar terbaca lewat API. SHA-256 aset dikunci setelah run pertama
+        # (release-assets terblokir dari klien; versi terkunci di URL).
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/ktlint https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint_linux-x86-64
+          curl -sSL -o /tmp/detekt.jar https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar
+          echo "::notice title=sha256-aset-gaya::ktlint $(sha256sum /tmp/ktlint | cut -d' ' -f1)"
+          echo "::notice title=sha256-aset-gaya::detekt $(sha256sum /tmp/detekt.jar | cut -d' ' -f1)"
+          chmod +x /tmp/ktlint
+          echo "::group::ktlint"
+          find android -name '*.kt' -print0 | xargs -0 /tmp/ktlint 2>&1 \
+            | python3 .github/scripts/style_annotations.py || true
+          echo "::endgroup::"
+          echo "::group::detekt"
+          java -jar /tmp/detekt.jar --input android/ 2>&1 \
+            | python3 .github/scripts/style_annotations.py || true
+          echo "::endgroup::"
+
       - name: Assemble + lint + unit test
         working-directory: android
         run: |

@@ -830,3 +830,41 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      celah yang tersisa (OAI-PMH penuh, eviction, resume Range,
      auto-relogin, ktlint/detekt, screenshot/Baseline) tercatat jujur.
 - [HASIL-CI] menyusul pada run PR.
+
+## D-039 — Cakupan leak-scan tetap docs/rea/rama (uji full-history & full-repo gagal)
+
+- Eksperimen: `pii_scan.py` dijalankan atas (a) `git log -p --all --
+  docs/rea/rama scripts` dan (b) seluruh49 berkas teks ter-track di HEAD.
+- Hasil: (a) temuan `SUREL` (email penulis commit bawaan git) + angka
+  ukuran/bukti; (b) **48 temuan pada49 berkas** — hampir semua
+  `ANGKA_IDENTITAS` false-positive (nomor run, ukuran APK, checksum Gradle
+  `verification-metadata.xml`) plus `HTML_MENTAH` pada fixture dashboard
+  yang memang HTML by design.
+- Keputusan: **cakupan gate tetap `docs/rea/rama` + `--selftest`**
+  (keputusan #72 dipertahankan). Full-history/full-repo tidak dijadikan
+  gerbang keras karena menenggelamkan sinyal; pengecualian kontekstual
+  (author git, angka bukti, checksum) akan melemahkan pola bila dicampur
+  ke aturan yang sama. Jalur lanjutan bila dikehendaki: whitelist
+  terpisah khusus konteks tersebut — usulan, bukan gerbang aktif.
+- [HASIL-INSPEKSI] baris di atas direproduksi lokal (exit1 pada kedua
+  uji; `--selftest` tetap lulus15 kasus).
+
+## D-040 — ktlint + detekt: tahap laporan dulu, bukan gate keras
+
+- Konteks: butir §13 "ktlint/detekt" masih `Belum`. Menjadikan keduanya
+  gate langsung hampir pasti gagal pada31 file Kotlin (5.374 baris) yang
+  belum pernah dijalankan dengan aturan ktlint/detekt.
+- Keputusan:
+  1. Langkah `ktlint + detekt (laporan gaya Kotlin, tahap 1)` ditambahkan
+     ke job `android / APK debug` dengan **`continue-on-error: true`** —
+     temuan menjadi anotasi `::warning` (parser
+     `.github/scripts/style_annotations.py`, pola `file:baris:kol: pesan`)
+     sehingga terbaca lewat API check-runs.
+  2. Versi terkunci di URL: ktlint **2.0.0** (rilis 2026-12-07),
+     detekt-cli **1.23.8**. SHA-256 TIDAK dapat diverifikasi dari sandbox
+     (`release-assets.githubusercontent.com` terblokir); langkah CI
+     mencetak hash kedua aset sebagai anotasi `::notice` — dikunci ke
+     workflow pada iterasi berikutnya setelah hash terbaca.
+  3. Jalur menjadi gate keras (exit1 pada temuan) menyusul SETELAH
+     temuan tahap-1 dievaluasi dan format dasar disepakati.
+- [HASIL-CI] menyusul pada run PR.
