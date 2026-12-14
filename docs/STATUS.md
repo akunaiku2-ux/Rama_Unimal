@@ -13,6 +13,14 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
   [49221890477](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49221890477),
   SHA `a4989531183a1dcb5e218f4b1f65e01074ea7e3c`, `success`;
   artefak `apk-release`, `apk-verify-release`, `r8-mapping`.
+- [TERVERIFIKASI-KODE] PR #66 (sesi `arena/3b38b920`) **sudah MERGED** →
+  main `2207cb3`; disusul PR #67 (sesi `arena/d3cc4ed5`) dan PR #69 (sesi
+  `arena/704dc90c`, pelacakan [#68](https://github.com/akunaiku2-ux/Rama_Unimal/issues/68))
+  → main `da4db22`. [HASIL-CI] Kegagalan Clippy run `49229806990`
+  (`manual implementation of a no-op waker`) sudah diperbaiki dengan
+  `Waker::noop()`; jalur lintas-sesi kini memakai uji atribut
+  `semua_ekspor_async_menyatakan_runtime_tokio` + uji polling thread tanpa
+  reactor.
 - [HASIL-CI] PR [#69](https://github.com/akunaiku2-ux/Rama_Unimal/pull/69),
   commit `a89c280`, run [49230913335](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49230913335):
   `success` (supply-chain, Rust fmt/clippy/test, Android debug, verifikasi APK,
@@ -20,32 +28,22 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
   `16725695183` (30.507.395 byte) memuat `arm64-v8a` dan `armeabi-v7a`.
   SHA arm64 `74f6d72a3a71594cec402fd6bcbb8290468d50f069c15acad4618e098d54dba3`;
   v7a `83093702b0c606596583d7c7bd8ac4950a3685b8c87b7a20cc25f5a08573dba6`.
-- [HASIL-CI] PR [#66](https://github.com/akunaiku2-ux/Rama_Unimal/pull/66)
-  dan [#69](https://github.com/akunaiku2-ux/Rama_Unimal/pull/69) telah
-  di-merge pemilik; PR #67 menyusul untuk komentar waker. Run `49229806990`
-  historis gagal Clippy (`manual implementation of a no-op waker`), lalu
-  `Waker::noop()` dipakai. Main terbaru `da4db22`: run
-  [49232498487](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49232498487),
-  `success`. Rilis pemilik [v1.0.4](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.4):
-  run [49231899613](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49231899613),
-  `success`; bukan rilis yang diterbitkan agen sesi ini.
 - [TERVERIFIKASI-KODE] Laporan F1 yang tersimpan tidak membuktikan unduhan
   Full-text terbatas: `10-restricted.md` hanya menguji panduan publik dan
   mendapat 404 pada HEAD. F1 **tidak dinyatakan lengkap** untuk gerbang sesi
   ini; inspeksi autentikasi memerlukan lingkungan yang sudah ditinjau dan
   persetujuan pemilik, bukan kredensial dalam percakapan.
-- [TERVERIFIKASI-KODE] Sanitasi F1: crate `rama-sanitize` bersama fixture
-  sintetis, gerbang PII Rust/Python, dan uji parser dashboard ditambahkan;
-  inspeksi auth membandingkan GET anonim vs ber-sesi untuk `Full-text.pdf`
+- [TERVERIFIKASI-KODE] Sanitasi F1: `rama-sanitize`, fixture dashboard sintetis,
+  gerbang PII Rust/Python, `leak-scan.yml`, dan `docs/TEST_REPORT.md`
+  ditambahkan pada PR [#72](https://github.com/akunaiku2-ux/Rama_Unimal/pull/72).
+  Inspeksi auth membandingkan GET anonim vs ber-sesi untuk `Full-text.pdf`
   berlabel terbatas, maksimal tiga karya publik terbaru selain panduan.
-  Hasil CI untuk perubahan sanitasi belum dicatat di bagian ini.
-- [TERVERIFIKASI-KODE] Tertunda pada basis: `smoke-public.yml`, `nightly.yml`,
-  `codeql.yml`; celah fitur lain di LIMITATIONS. `leak-scan.yml` dan
-  `docs/TEST_REPORT.md` ditambahkan pada sesi ini.
-- [HIPOTESIS] Hasil perbaikan FFI di perangkat belum diverifikasi agen sesi
-  ini; tidak ada dispatch inspeksi ber-kredensial tanpa otorisasi pemilik.
-  PR baru [#72](https://github.com/akunaiku2-ux/Rama_Unimal/pull/72) memuat
-  perubahan sanitasi F1; hasil CI perubahan tersebut belum dicatat di sini.
+  `smoke-public.yml`, `nightly.yml`, dan `codeql.yml` masih tertunda pada basis;
+  celah fitur lain dicatat di LIMITATIONS.
+- [HASIL-CI] Perbaikan FFI sudah ber-APK: rilis **v1.0.4** (PR #66 →
+  `2207cb3` + #67/#69 → `da4db22`) terbit dengan run rilis `49231899613`
+  sukses; CI pascamerge `main` `49232498487` sukses (R8 + verifikasi).
+  [HIPOTESIS] Hasil di perangkat belum dilaporkan pemilik.
 
 ## Ringkasan
 
@@ -221,6 +219,7 @@ Rilis resmi (D-028) — pemicu tag `vX.Y.Z` → build + tanda tangan + terbit:
 | **Rilis v1.0.1** | tag `v1.0.1` di `2526bbc` (PR #60 / D-031: retry transport 3x + anggaran unduhan tanpa batas + probe jalur aplikasi) | pascamerge CI **hijau**; rilis [49167957551](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49167957551) **sukses** — sidik jari pemilik `6c56e282…f201` cocok (update-in-place dari v1.0.0, `versionCode` 10001) | **[Rilis v1.0.1](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.1)** terbit 2026-12-13 |
 | **Rilis v1.0.2** | tag `v1.0.2` di `d3fd604` (PR #62 / D-032: ulang-otomatis lapis UI 3×, connect_timeout 8 dtk, timeout jelajah 10 dtk) | pascamerge CI **hijau**; rilis [49211629703](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49211629703) **sukses** | **[Rilis v1.0.2](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.2)** terbit 2026-12-13 |
 | **Rilis v1.0.3** | tag `v1.0.3` di `6b891b7` (PR #63 / D-033: audit penuh jalur galat — penyebab tampil di layar, klasifikasi DNS/TLS/timeout, HTTP/1.1, normalisasi HTTP→HTTPS, sniff JSON) | pascamerge CI **hijau**; rilis [49217885303](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49217885303) **sukses** — arm64 6.879.971 B (isi bertambah dari v1.0.2) | **[Rilis v1.0.3](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.3)** terbit 2026-12-13 |
+| **Rilis v1.0.4** | tag `v1.0.4` di `2207cb3` (PR #66 / D-035: opt-in `async_runtime = "tokio"` pada 9 export async — akar bug "no reactor" di perangkat; dilengkapi #67/#69 di `da4db22`) | pascamerge CI **hijau** (`49232498487` — R8 + verifikasi rilis); rilis [49231899613](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49231899613) **sukses** — arm64 6.941.331 B | **[Rilis v1.0.4](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.4)** terbit 2026-12-14 |
 
 - **Isi rilis:** `RAMA-UNIMAL-v0.1.0-app-arm64-v8a-release.apk`
   (6.649.507 byte) + `RAMA-UNIMAL-v0.1.0-app-armeabi-v7a-release.apk`

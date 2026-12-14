@@ -688,28 +688,12 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
 - Bukti: seluruh lima berkas workflow tervalidasi YAML; perubahan
   terdokumentasi di `docs/CI_ARCHITECTURE.md`.
 
-## D-035 — UniFFI 0.33: opt-in runtime Tokio per ekspor async (sesi 2026-12-14)
+## D-035 — uniffi: export async wajib `async_runtime = "tokio"` (akar bug perangkat v1.0.3)
 
-- **Tanggal:** 2026-12-14 (UTC).
-- **Konteks:** [TERVERIFIKASI-KODE] `rama-ffi` sebelumnya memakai `#[uniffi::export]`
-  polos pada sembilan fungsi async; feature Cargo `tokio` saja tidak mengaktifkan
-  runtime pada setiap fungsi. [DARI-DOKUMENTASI] sumber `uniffi_core/Cargo.toml` dan
-  `uniffi_macros/src/export/scaffolding.rs` tag `v0.33.0` (https://github.com/mozilla/uniffi-rs/tree/v0.33.0)
-  menyatakan opt-in eksplisit dan menghasilkan `async_compat::Compat::new(...)`.
-  [HASIL-CI] run PR lain `49229806990` gagal pada Clippy karena waker manual;
-  regresi sesi ini memakai `std::task::Waker::noop()` (bukan waker manual).
-- **Pilihan:** setiap `pub async fn` yang diekspor memakai
-  `#[uniffi::export(async_runtime = "tokio")]`; fungsi sinkron `core_version`
-  tetap polos. Opsi alternatif (runtime global manual di Rust) tidak dipilih:
-  mengalihkan lifetime/runtime sendiri dan dapat menyembunyikan masalah opt-in
-  per fungsi; opsi lain (semua fungsi synchronous) melanggar kontrak Kotlin.
-- **Bukti & batas:** uji host ditambahkan (pemeriksaan sembilan atribut dan
-  polling timer dari thread tanpa reactor). Ini bukan bukti perangkat; APK dan
-  hasil CI sesi ini dicatat di STATUS. Isu pelacakan: #68.
-
-### Pelengkap dari PR #66 (laporan perangkat dan perubahan UI)
-
-- [DARI-DOKUMENTASI] Gejala (bukti tangkapan layar pengguna yang dicatat PR #66): Beranda, Jelajah (tahun/list),
+- **Tanggal:** 2026-12-14 (UTC). Isu pelacakan lintas-sesi: #68. (Entri ini
+  menggabungkan dua catatan serupa yang sempat tercatat ganda; ditulis ulang
+  menjadi satu keputusan.)
+- Gejala (bukti tangkapan layar pengguna): Beranda, Jelajah (tahun/list),
   pencarian, detail, dan login di perangkat arm64 gagal dengan "there is no
   reactor running, must be called from the context of a Tokio 1.x runtime";
   unduh PDF tetap jalan (fungsi sync blokir). Rilis v1.0.1–v1.0.3 tak
@@ -731,13 +715,23 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      `browse_home`, `browse_index`, `browse_division_years`, `browse_list`,
      `browse_year`, `search_items`, `item_detail`, `download_document`);
      `core_version` (sync) tetap polos.
-  2. Test regresi `future_async_diluar_runtime_tanpa_compat_panik_dengan_compat_jalan`:
-     tanpa Compat → panic "no reactor" (dokumentasi akar bug), dengan Compat
-     → selesai; meniru persis jalur `rust_future_poll` di perangkat.
-  3. Pesan error login tak lagi menyarankan "ganti ke data seluler"
+  2. Test regresi ganda: `future_async_diluar_runtime_tanpa_compat_panik_dengan_compat_jalan`
+     (tanpa Compat → panic "no reactor"; dengan Compat → selesai; meniru
+     jalur `rust_future_poll` di perangkat) plus pasangan uji sesi #68 —
+     `semua_ekspor_async_menyatakan_runtime_tokio` (pemeriksaan sumber:
+     sembilan `pub async fn` bertanda) dan
+     `future_ffi_dipoll_dari_thread_tanpa_reactor_tokio` (polling timer dari
+     thread tanpa reactor dengan `Waker::noop()`).
+  3. Alternatif ditolak: runtime global manual di Rust (menyembunyikan
+     masalah opt-in per fungsi) dan mengubah semua fungsi jadi synchronous
+     (melanggar kontrak Kotlin).
+  4. Pesan error login tak lagi menyarankan "ganti ke data seluler"
      (pemakai WiFi-saja): cukup "Respons server tak dikenal. Coba lagi."
      (id + en).
-- Rilis menyusul: update-in-place **v1.0.4** (kunci sama, owner-only).
+- **Batas:** bukti host ≠ bukti perangkat; verifikasi perangkat dilaporkan
+  pemilik terpisah.
+- Rilis: update-in-place **v1.0.4** terbit (kunci sama, owner-only; arm64
+  6.941.331 B; CI pascamerge `main` hijau).
 
 ## D-036 — Sanitasi F1 dan pembuktian Full-text terbatas (sesi 2026-12-14)
 
