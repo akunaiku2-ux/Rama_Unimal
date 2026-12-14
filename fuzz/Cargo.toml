@@ -1,0 +1,45 @@
+[package]
+name = "rama-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+# Persis template resmi cargo-fuzz (src/templates.rs, mesin LibFuzzer);
+# indeks crates.io mencatat versi 0.4.x hingga 0.4.13 (D-037).
+libfuzzer-sys = "0.4"
+scraper = "0.29.0"
+
+[dependencies.rama-parse]
+path = "../core/rama-parse"
+
+[dependencies.rama-browse]
+path = "../core/rama-browse"
+
+# Workspace independen: fuzz tidak ikut workspace induk (aturan cargo-fuzz).
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "parse_html"
+path = "fuzz_targets/parse_html.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rss_batas"
+path = "fuzz_targets/rss_batas.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "kategori_dokumen"
+path = "fuzz_targets/kategori_dokumen.rs"
+test = false
+doc = false
+bench = false

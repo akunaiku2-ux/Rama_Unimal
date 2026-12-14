@@ -757,3 +757,50 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   `49236567792` (leak scan) sukses. Workflow smoke publik, nightly, dan
   CodeQL ditambahkan setelahnya; isu pelacakan #73. [HIPOTESIS] perilaku Full-text terbatas
   belum terbukti sampai ada hasil workflow yang disetujui pemilik.
+
+## D-037 — Fuzz parser (§13.2) dan alokasi lintas-sesi batch "100 langkah"
+
+- Konteks: setelah alokasi kerja di #70 (07:48Z), sesi `arena/704dc90c`
+  mengajukan PR #75 (07:49Z) berisi `smoke-public.yml` (selftest + live
+  tiga GET via `scripts/smoke-public/smoke.py`), `nightly.yml` (uji
+  workspace + fixture + PII), dan `codeql.yml`. Sesi ini membuang duplikat
+  yang sedang disiapkan lalu mengambil celah yang tersisa.
+- Keputusan:
+  1. **`fuzz/` — workspace terpisah** (aturan cargo-fuzz), tiga target:
+     `parse_html` (judul/tautan/form/heading rama-parse), `rss_batas`
+     (RSS/fplatest/batas-limit-2000/extract_count rama-browse), dan
+     `kategori_dokumen` (kategori/anak-tahun/daftar-eprint/tautan-dokumen).
+     `libfuzzer-sys = "0.4"` persis template resmi cargo-fuzz
+     (`src/templates.rs`); indeks crates.io mencatat versi hingga 0.4.13;
+     lisensi manifest `MIT/Apache-2.0/NCSA`. Lock fuzz dihasilkan CI dan
+     tidak di-commit (template resmi juga tidak meng-ignore-nya).
+  2. **`fuzz.yml` terpisah** — jadwal `43 17 * * *` (00:43 WIB), penuh
+     offline (TANPA RAMA/secrets/environment), pin SHA sama dengan
+     ci.yml, artefak crash 3 hari. Digabung ke `nightly.yml` setelah PR
+     #75 merge (tindak-lanjut eksplisit).
+  3. Tertunda sampai #75 merge: cargo-deny/audit harian di nightly
+     (ci.yml sudah menjalankannya tiap push), laporan ukuran `.so` per ABI
+     (pelaporan-saja — anggaran APK resmi diukur per rilis §11.5), dan
+     `cargo update --dry-run` (Dependabot mingguan tetap penanggung jawab
+     bump nyata).
+  4. **proptest (§13.2) tertunda**: menambah dependensi ke workspace wajib
+     memperbarui `Cargo.lock`, yang hanya dapat ditulis `cargo` — tidak
+     tersedia di sandbox ini (crates.io diblokir). Rencana: hasilkan lock
+     lewat CI (`cargo generate-lockfile` sebagai artefak unduhan) lalu
+     commit — angka karangan tidak dipakai.
+  5. **Cek material-icons (§13.6, butir #70)**: `grep -rn "icons-extended"
+     android/` → 0 kecocokan; hanya `material3` + registri vektor `Sym.*`.
+     Gerbang otomatis ditambahkan sebagai langkah awal `rust-check` di
+     ci.yml (gagal lebih dini bila regresi masuk).
+- [HASIL-CI] fuzz pertama run `49243052875` **success** — tiga target 45
+  detik, tanpa crash (artefak `skipped`). [HASIL-CI] lock proptest berasal
+  dari lock-refresh run `49246583419` (commit bot `ea4377c`; proptest
+  1.12.0 + checksum crates.io; diff143 penambahan murni); uji sifat masuk
+  lewat #84 setelah iterasi fmt/clippy: fmt-fix run `49249305659`
+  (urutan import `super` sebelum `proptest` menurut rustfmt) dan
+  clippy-report `49251941768`→`49253428464` (temuan nyata:
+  `prop_assert_eq!` atas `String` memindahkan nilai lalu meminjamnya —
+  fix binding + `.as_str()`; format multi-baris rustc kini ditangkap
+  parser anotasi). Workflow pembantu `lock-refresh`, `fmt-fix`,
+  `clippy-report` (dispatch-manual, menolak `main`, push ke branch input)
+  = pola perbaikan CI lintas-sesi yang terbukti dijalankan.

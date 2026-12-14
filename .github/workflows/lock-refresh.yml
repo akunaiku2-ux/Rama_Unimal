@@ -1,0 +1,100 @@
+name: Lock refresh
+
+# Pembantu lintas-sesi (D-037.4): menambah dependensi uji ke paket terpilih
+# memakai resolusi cargo RESMI di CI, lalu meng-commit Cargo.toml + Cargo.lock
+# ke branch tujuan (input). Angka lock tidak pernah ditulis tangan (aturan:
+# tanpa karangan data). Hanya dispatch manual, tanpa RAMA; push terbatas ke
+# branch input — `main` tidak pernah ditulis workflow ini.
+
+on:
+  workflow_dispatch:
+    inputs:
+      crate:
+        description: "Nama crate yang ditambahkan sebagai dev-dependency"
+        required: true
+        default: "proptest"
+      paket:
+        description: "Paket target (diulang lewat path, pisahkan koma)"
+        required: true
+        default: "rama-parse,rama-browse"
+      branch:
+        description: "Branch tujuan commit (bukan main)"
+        required: true
+        default: "arena/d3cc4ed5-rama-unimal"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    name: sisip dev-dep + commit lock ke branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout branch tujuan (dengan kredensial untuk push)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Toolchain
+        run: rustup toolchain install
+
+      - name: Sisipkan dev-dependency lalu perbarui lock (cargo metadata)
+        env:
+          CRATE: ${{ inputs.crate }}
+          PAKET: ${{ inputs.paket }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra pkgs <<< "$PAKET"
+          for p in "${pkgs[@]}"; do
+            p="$(echo "$p" | xargs)"
+            f="core/$p/Cargo.toml"
+            test -f "$f" || { echo "tidak ada: $f"; exit 1; }
+            python3 - "$f" "$CRATE" <<'PY'
+          import sys
+          path, crate = sys.argv[1], sys.argv[2]
+          teks = open(path, encoding="utf-8").read()
+          if crate + " =" in teks or crate + "=" in teks:
+              print(f"{path}: {crate} sudah ada, dilewati")
+              sys.exit(0)
+          baris = f'{crate} = "1"'
+          if "[dev-dependencies]" in teks:
+              teks = teks.replace("[dev-dependencies]", "[dev-dependencies]\n" + baris, 1)
+          else:
+              teks = teks.rstrip("\n") + "\n\n[dev-dependencies]\n" + baris + "\n"
+          open(path, "w", encoding="utf-8").write(teks)
+          print(f"{path}: {crate} ditambahkan sebagai dev-dependency")
+          PY
+          done
+          # Resolve menambah node baru sambil mempertahankan versi terkunci
+          # lain (diff minimal); --locked membuktikan lock konsisten.
+          cargo metadata --format-version 1 > /dev/null
+          cargo metadata --locked --format-version 1 > /dev/null
+          echo "lock valid untuk $CRATE."
+
+      - name: Commit dan push ke branch tujuan
+        env:
+          BRANCH: ${{ inputs.branch }}
+          CRATE: ${{ inputs.crate }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$BRANCH" in
+            main|refs/heads/main) echo "branch tujuan tidak boleh main"; exit 1 ;;
+          esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock core/*/Cargo.toml
+          if git diff --cached --quiet; then
+            echo "tidak ada perubahan (sudah pernah dijalankan?)"
+            exit 0
+          fi
+          git commit -m "lock: $CRATE dev-dependency (lock-refresh run ${{ github.run_id }})"
+          git push origin "HEAD:refs/heads/$BRANCH"
