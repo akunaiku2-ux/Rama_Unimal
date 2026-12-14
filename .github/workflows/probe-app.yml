@@ -62,6 +62,25 @@ jobs:
           payload=$(awk 'BEGIN{ORS=""} {gsub(/%/,"%25"); printf "%s%s", $0, "%0A"}' /tmp/diag.txt)
           printf '::notice title=diagnosa-jaringan::%s\n' "$payload"
 
+      - name: Tangkap struktur hasil pencarian (instrumentasi sementara)
+        run: |
+          curl -sS -m30 \
+            -A "RamaUnimalMobile/0.1.0 (+https://github.com/akunaiku2-ux/Rama_Unimal; klien tidak resmi)" \
+            "https://rama.unimal.ac.id/cgi/search/archive/simple?screen=Search&dataset=archive&q=uji" \
+            -o /tmp/cari.html || true
+          python3 - <<'PY' > /tmp/snip.txt
+          import re
+          html = open("/tmp/cari.html", encoding="utf-8", errors="replace").read()
+          i = html.find('/id/eprint/')
+          if i < 0:
+              print("TIDAK ADA tautan eprint; len=", len(html))
+          else:
+              lo = max(0, i - 800)
+              print(html[lo:i + 800])
+          PY
+          payload=$(awk 'BEGIN{ORS=""} {gsub(/%/,"%25"); printf "%s%s", $0, "%0A"}' /tmp/snip.txt)
+          printf '::notice title=struktur-hasil-cari::%s\n' "$payload"
+
       - name: Uji integrasi jalur aplikasi (server nyata)
         run: |
           cargo test --locked -p rama-ffi --test real_server \
