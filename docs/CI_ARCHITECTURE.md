@@ -94,6 +94,10 @@ dibaca langsung lewat API GitHub tanpa mengunduh log.
 | `inspect-public.yml` | manual (`workflow_dispatch`) | Inspeksi RAMA bersifat baca-saja pada jalur yang diizinkan `robots.txt` |
 | `inspect-auth.yml` | manual, environment `rama-inspect` | Inspeksi terautentikasi baca-saja (perlu secret dan persetujuan pemilik) |
 | `probe-app.yml` | manual | Uji integrasi fungsi aplikasi terhadap server RAMA nyata |
+| `leak-scan.yml` | PR/push `main`, manual | Selftest PII dan pindai `docs/rea/rama` |
+| `smoke-public.yml` | manual/mingguan; PR hanya saat skrip/workflow berubah | Uji kebijakan tanpa jaringan pada PR; live hanya `main`, tiga GET publik, jeda 1,1 detik, robots dihormati |
+| `nightly.yml` | harian/manual; PR saat berkas terkait berubah | Uji workspace Rust, fixture sintetis, dan gerbang PII |
+| `codeql.yml` | PR/push `main`, mingguan/manual | Analisis Actions, Python, Rust, dan Kotlin; `security-events: write` hanya pada job analisis |
 | `release.yml` | tag `v*`; manual (uji tanpa terbit) | Build release, tanda tangan, checksum, GitHub Release; `concurrency` tanpa pembatalan |
 
 Semua workflow memakai pola `group: ${{ github.workflow }}-${{ github.ref }}`
