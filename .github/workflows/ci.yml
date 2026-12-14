@@ -60,9 +60,15 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Clippy
-        # --message-format short membuat galat muncul sebagai anotasi
-        # (problem matcher rust.json mengenali pola file:baris:kolom: error:).
-        run: cargo clippy --workspace --all-targets --locked --message-format short -- -D warnings
+        # PENYEMBUNYIAN SEMENTARA: output disemat sebagai anotasi — HAPUS.
+        run: |
+          if ! cargo clippy --workspace --all-targets --locked \
+              --message-format short -- -D warnings > /tmp/clippy.out 2>&1; then
+            payload=$(awk 'BEGIN{ORS=""} {gsub(/%/,"%25"); printf "%s%s", $0, "%0A"}' /tmp/clippy.out | head -c 60000)
+            printf '::error title=clippy output::%s\n' "$payload"
+            exit1
+          fi
+          cat /tmp/clippy.out
 
       - name: Test
         run: cargo test --workspace --locked --message-format short
