@@ -49,12 +49,12 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label: `[TERVERIFIKASI-KODE]`,
 | Smoke publik (§12.6) | **Penuh** | `smoke-public.yml` #87 — selftest di PR, live3 GET hanya `main` (cron pertama menyusul) |
 | CodeQL (§12.5) | **Penuh** | `codeql.yml` #87 — Actions/Python/Rust; Kotlin manual-build dengan batas versi tercatat |
 | Leak scan (§4.6) | **Sebagian** | `leak-scan.yml`: selftest + pindai `docs/rea/rama`; git-history/APK tidak layak jadi gate keras —48 false-positive saat diuji (D-039) |
-| Parser OAI-PMH penuh | **Belum** | smoke memakai endpoint `Identify` tanpa parser XML penuh di Rust |
-| Eviction/LRU di `rama-store` | **Belum** | tidak ada uji pengusiran entri |
+| Parser OAI-PMH penuh | **Belum** | smoke memakai endpoint `Identify`; parser XML penuh menuntut dependensi baru — keputusan supply-chain pemilik |
+| Eviction/LRU di `rama-store` | **Belum** | perlu keputusan: `rama-store` = koleksi eksplisit pengguna (D-018) — eviction = menghapus simpanan; LRU relevan hanya untuk cache bitmap pembaca (LIMITATIONS #21) |
 | Resume `Range` unduh | **Penuh** | `get_bytes_to` streaming + `.part` (D-041): uji resume206/416/abaikan-Range/dest-ada lulus pada [49278538865](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49278538865) bersama seluruh job |
-| Auto-relogin `rama-auth` | **Belum** | sesi kedaluwarsa belum diuji ulang otomatis |
-| ktlint / detekt | **Sebagian** | langkah laporan di `ci.yml` (D-040): ktlint 2.0.0 **0 temuan**; detekt 1.23.8 **10 temuan** (7 LongMethod, 2 Cyclomatic, 1 LargeClass) sebagai `::warning`, belum gate |
-| Screenshot / Baseline Profile | **Belum** | tidak ada pengukuran performa UI otomatis |
+| Auto-relogin `rama-auth` | **Belum** | perlu keputusan: menuntut penyimpanan kredensial (berlawanan D-015: kredensial tak pernah disimpan) atau klien Basic-bawaan untuk href dashboard |
+| ktlint / detekt | **Sebagian** | **ktlint = gate** (D-042, parser keluar1 bila temuan); detekt laporan `continue-on-error`: **10 temuan** (7 LongMethod, 2 Cyclomatic, 1 LargeClass) — gate detekt menyusul setelah pemecahan komponen disepakati |
+| Screenshot / Baseline Profile | **Belum** | menuntut emulator/managed-device di CI (biaya run besar) — keputusan prioritas pemilik |
 | Metrik perangkat | **Sebagian** | `DEVICE_TEST_PLAN.md` (#85); bukti mesin fisik tetap milik pemilik |
 
 ## Batas resmi

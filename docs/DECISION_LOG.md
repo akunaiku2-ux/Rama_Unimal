@@ -926,3 +926,19 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
 - Pemakaian lokal: `cargo fmt --all --check` kini jalan di sandbox via
   resep toolchain npm D-004 (`AGENT_CAPABILITIES`); `cargo check/test`
   tetap lewat CI (crates.io di luar allowlist jaringan).
+
+## D-042 — ktlint menjadi gate; detekt tetap laporan
+
+- Konteks: D-040 menahan keduanya sebagai laporan. Bukti dua run
+  (`49263539004`, `49278538865`): **ktlint 2.0.0 =0 temuan** pada31 file
+  Kotlin /5.374 baris — gate-nya pasti hijau dan melindungi regresi gaya
+  sejak hari ini. detekt =10 temuan nyata (7 LongMethod,2
+  CyclomaticComplex,1 LargeClass) yang menuntut pemecahan komponen —
+  keputusan desain UI, bukan kerjaan sunyi.
+- Keputusan:
+  1. Langkah `ktlint (gate gaya Kotlin, D-042)` **tanpa**
+     `continue-on-error` — parser `style_annotations.py` keluar1 bila
+     ada temuan → anotasi `::warning` sekaligus menggagalkan run.
+  2. Langkah `detekt (laporan, tahap 1)` tetap `continue-on-error`.
+  3. Gate detekt menyusul setelah pemecahan `LongMethod` disepakati.
+- [HASIL-CI] menyusul pada run PR.
