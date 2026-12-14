@@ -1,0 +1,67 @@
+name: Fuzz parser
+
+# Fuzz singkat parser (§5.3/§13.2): tiga target, offline penuh — TANPA
+# RAMA, TANPA secrets, TANPA environment. Terpisah dari nightly.yml
+# sementara nightly.yml sedang dibuat PR #75; digabung setelah merge
+# (D-037). Artefak crash diunduh bila libFuzzer menemukan input pemicu.
+
+on:
+  schedule:
+    - cron: "43 17 * * *" # 00:43 WIB — di luar jam kampus
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz:
+    name: fuzz / tiga target parser (45 detik tiap target)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Cache binari cargo-fuzz
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-fuzz
+          key: ${{ runner.os }}-cargo-fuzz-0.13.2
+
+      - name: Toolchain nightly + cargo-fuzz
+        # cargo-fuzz mensyaratkan nightly (README cargo-fuzz, D-037).
+        run: |
+          rustup toolchain install nightly --profile minimal
+          command -v cargo-fuzz > /dev/null || cargo install cargo-fuzz --version 0.13.2 --locked
+
+      - name: Fuzz (offline, tanpa RAMA)
+        env:
+          # rustup: env ini mengalahkan rust-toolchain.toml (stable).
+          RUSTUP_TOOLCHAIN: nightly
+        run: |
+          set -euo pipefail
+          mkdir -p fuzz/corpus/parse_html fuzz/corpus/rss_batas fuzz/corpus/kategori_dokumen
+          cargo fuzz run parse_html -- -max_total_time=45 -timeout=10
+          cargo fuzz run rss_batas -- -max_total_time=45 -timeout=10
+          cargo fuzz run kategori_dokumen -- -max_total_time=45 -timeout=10
+
+      - name: Simpan artefak crash (bila ada)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts
+          retention-days: 3
+          if-no-files-found: ignore
