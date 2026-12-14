@@ -327,10 +327,14 @@ fn get_bytes_range_mengirim_header_dan_streaming() {
         let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
         let mut kumpul: Vec<u8> = Vec::new();
         let (status, content_type) = client
-            .get_bytes_to(&format!("{base}/id/eprint/1.pdf"), 3, &mut |p: &[u8]| -> std::io::Result<()> {
-                kumpul.extend_from_slice(p);
-                Ok(())
-            })
+            .get_bytes_to(
+                &format!("{base}/id/eprint/1.pdf"),
+                3,
+                &mut |p: &[u8]| -> std::io::Result<()> {
+                    kumpul.extend_from_slice(p);
+                    Ok(())
+                },
+            )
             .await
             .unwrap();
         assert_eq!(status, 206);
@@ -352,15 +356,22 @@ fn get_bytes_to_tanpa_offset_tidak_mengirim_range() {
         let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
         let mut kumpul = Vec::new();
         let (status, _) = client
-            .get_bytes_to(&format!("{base}/f.pdf"), 0, &mut |p: &[u8]| -> std::io::Result<()> {
-                kumpul.extend_from_slice(p);
-                Ok(())
-            })
+            .get_bytes_to(
+                &format!("{base}/f.pdf"),
+                0,
+                &mut |p: &[u8]| -> std::io::Result<()> {
+                    kumpul.extend_from_slice(p);
+                    Ok(())
+                },
+            )
             .await
             .unwrap();
         assert_eq!(status, 200);
         assert_eq!(kumpul, b"isi");
         let request = rx.recv().await.unwrap().to_ascii_lowercase();
-        assert!(!request.contains("range:"), "tanpa offset jangan ada Range: {request}");
+        assert!(
+            !request.contains("range:"),
+            "tanpa offset jangan ada Range: {request}"
+        );
     });
 }

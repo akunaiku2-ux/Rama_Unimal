@@ -100,7 +100,10 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
             lain => {
                 // Buang `.part` yang masih kosong agar tak jadi sampah;
                 // potongan nyata dipertahankan untuk percobaan berikutnya.
-                if std::fs::metadata(&tmp).map(|m| m.len() == 0).unwrap_or(false) {
+                if std::fs::metadata(&tmp)
+                    .map(|m| m.len() == 0)
+                    .unwrap_or(false)
+                {
                     let _ = std::fs::remove_file(&tmp);
                 }
                 return Err(Error::HttpStatus(lain));
@@ -182,7 +185,8 @@ mod tests {
     }
 
     fn respons(status: &str, extra: &[(&str, &str)], body: &[u8]) -> String {
-        let mut out = format!("HTTP/1.1 {status}\r\nContent-Type: application/pdf\r\nConnection: close\r\n");
+        let mut out =
+            format!("HTTP/1.1 {status}\r\nContent-Type: application/pdf\r\nConnection: close\r\n");
         for (name, value) in extra {
             out.push_str(&format!("{name}: {value}\r\n"));
         }

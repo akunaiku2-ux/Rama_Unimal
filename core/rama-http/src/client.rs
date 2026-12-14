@@ -288,7 +288,10 @@ impl RamaClient {
 
     /// GET berbadan biner (mis. PDF/EPUB) — kebijakan sama dengan [`Self::send`].
     pub async fn get_bytes(&self, url: &str) -> Result<FetchedBytes> {
-        match self.send_response_header(&Method::GET, url, true, true, None).await? {
+        match self
+            .send_response_header(&Method::GET, url, true, true, None)
+            .await?
+        {
             SendOutcome::NotModified => Ok(FetchedBytes {
                 url: url.to_string(),
                 status: 304,
