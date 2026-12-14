@@ -38,6 +38,10 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
   ditambahkan pada PR [#72](https://github.com/akunaiku2-ux/Rama_Unimal/pull/72).
   Inspeksi auth membandingkan GET anonim vs ber-sesi untuk `Full-text.pdf`
   berlabel terbatas, maksimal tiga karya publik terbaru selain panduan.
+  [HASIL-CI] commit `943880d`, run [49236567787](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49236567787)
+  `success` (Rust, fixture/PII, Android debug, verifikasi APK, report); leak-scan
+  [49236567792](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49236567792)
+  `success`. Artefak debug `16726009977`; verifikasi `16728240210`.
   `smoke-public.yml`, `nightly.yml`, dan `codeql.yml` masih tertunda pada basis;
   celah fitur lain dicatat di LIMITATIONS.
 - [HASIL-CI] Perbaikan FFI sudah ber-APK: rilis **v1.0.4** (PR #66 →

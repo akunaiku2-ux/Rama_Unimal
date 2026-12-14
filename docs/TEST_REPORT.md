@@ -11,7 +11,9 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label: `[TERVERIFIKASI-KODE]`,
 | Rust + Android debug, PR #69 | [49230913335](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49230913335), SHA `a89c280` | [HASIL-CI] `success`: supply-chain, fmt/clippy/test, Android debug, verifikasi APK, laporan; release dilewati pada PR |
 | APK debug per ABI | Artefak `16725695183`, run 49230913335 | [HASIL-CI] arm64-v8a dan armeabi-v7a; 30.507.395 byte total; verifikasi ABI, konten terlarang, zipalign, signing lulus |
 | Baseline main | [49221890477](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49221890477), SHA `a498953` | [HASIL-CI] `success`; debug/verify-debug dilewati pada push main; artefak release tersedia |
-| Sanitasi F1 + fixture | Perubahan sesi ini, belum dicatat pada run di atas | [TERVERIFIKASI-KODE] uji ditambahkan; hasil CI untuk commit perubahan belum dicatat di sini |
+| Sanitasi F1 + fixture | [49236567787](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49236567787), SHA `943880d` | [HASIL-CI] `success`: fmt, Clippy, uji workspace, fixture/PII, Android debug, verifikasi APK, report; release dilewati |
+| Leak scan terpisah | [49236567792](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49236567792), SHA `943880d` | [HASIL-CI] `success`: selftest + pindai `docs/rea/rama` |
+| APK debug per ABI (F1) | Artefak `16726009977`, verifikasi `16728240210` | [HASIL-CI] arm64-v8a 19.116.063 byte, SHA `5fed0c58dddcf6a4b0d0e8f7b923134158a7366da9127eaea88092294608b84b`; armeabi-v7a 17.182.861 byte, SHA `a2cefd66ca17b12a4e4647fc26c888e64c9915957f2281e1a3f9be43c20ee9fe`; ABI, zipalign, signing lulus |
 | Inspeksi autentikasi historis | [48947693442](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/48947693442) | [HASIL-INSPEKSI] HTTP Basic/dashboard tersanitasi; `10-restricted.md` hanya menguji panduan publik, bukan Full-text terbatas |
 | Perangkat fisik | Tidak ada bukti sesi ini | [HIPOTESIS] runtime FFI, login end-to-end, PDF dan metrik perangkat belum diverifikasi |
 
