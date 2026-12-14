@@ -1,5 +1,11 @@
 name: Nightly Rust dan privasi
 
+# Jadwal harian TANPA menyentuh server RAMA (§5.3): uji workspace +
+# fixture + gerbang PII (asal #75), rantai pasokan (deny + audit advisory
+# baru), fuzz singkat parser (dipindah dari fuzz.yml — D-038), laporan
+# ukuran .so Android per ABI, dan catatan pembaruan dalam semver.
+# Semua Action pihak ketiga di-pin ke commit SHA (sama dengan ci.yml).
+
 on:
   pull_request:
     branches: [main]
@@ -7,6 +13,7 @@ on:
       - .github/workflows/nightly.yml
       - tools/rama-sanitize/**
       - scripts/leak-scan/**
+      - fuzz/**
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
@@ -41,3 +48,171 @@ jobs:
           cargo run --locked -p rama-sanitize -- fixture-check tools/rama-sanitize/fixtures/dashboard.html
           cargo run --locked -p rama-sanitize -- pii-gate docs/rea/rama
           python3 scripts/leak-scan/pii_scan.py --selftest
+
+  supply:
+    name: nightly / deny + audit (advisory baru)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Cache binari cargo-audit
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: ${{ runner.os }}-cargo-audit-0.23.0
+
+      - name: Toolchain dan lockfile
+        run: |
+          rustup toolchain install
+          if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
+            echo "::warning::Cargo.lock basi — diperbarui untuk pemeriksaan nightly"
+            cargo metadata --format-version 1 > /dev/null
+          fi
+
+      - name: cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+
+      - name: cargo-audit (dipasang dari crates.io, versi terkunci)
+        run: |
+          command -v cargo-audit > /dev/null || cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
+
+  fuzz:
+    name: nightly / fuzz singkat parser (45 detik tiap target)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Cache binari cargo-fuzz
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-fuzz
+          key: ${{ runner.os }}-cargo-fuzz-0.13.2
+
+      - name: Toolchain nightly + cargo-fuzz
+        # cargo-fuzz mensyaratkan nightly (README cargo-fuzz, D-037).
+        run: |
+          rustup toolchain install nightly --profile minimal
+          command -v cargo-fuzz > /dev/null || cargo install cargo-fuzz --version 0.13.2 --locked
+
+      - name: Fuzz (offline, tanpa RAMA)
+        env:
+          # rustup: env ini mengalahkan rust-toolchain.toml (stable).
+          RUSTUP_TOOLCHAIN: nightly
+        run: |
+          set -euo pipefail
+          mkdir -p fuzz/corpus/parse_html fuzz/corpus/rss_batas fuzz/corpus/kategori_dokumen
+          cargo fuzz run parse_html -- -max_total_time=45 -timeout=10
+          cargo fuzz run rss_batas -- -max_total_time=45 -timeout=10
+          cargo fuzz run kategori_dokumen -- -max_total_time=45 -timeout=10
+
+      - name: Simpan artefak crash (bila ada)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts
+          retention-days: 3
+          if-no-files-found: ignore
+
+  size:
+    name: nightly / ukuran .so Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (command-line tools)
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Pasang NDK yang di-pin
+        run: |
+          set -o pipefail
+          sdkmanager "ndk;28.2.13676358"
+          test -d "$ANDROID_NDK_HOME" || { echo "NDK tidak ada di $ANDROID_NDK_HOME"; exit 1; }
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Cache binari cargo-ndk
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: ${{ runner.os }}-cargo-ndk-4.1.2
+
+      - name: Bangun librama_ffi.so (release, kedua ABI)
+        env:
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
+        run: |
+          set -euo pipefail
+          rustup toolchain install
+          if ! cargo metadata --locked --format-version 1 > /dev/null 2>&1; then
+            cargo metadata --format-version 1 > /dev/null
+          fi
+          command -v cargo-ndk > /dev/null || cargo install cargo-ndk --version 4.1.2 --locked
+          cargo ndk --platform 26 -t arm64-v8a -t armeabi-v7a \
+            -o android/core-bridge/src/main/jniLibs \
+            build --release --locked -p rama-ffi
+
+      - name: Laporan ukuran ke halaman run (hanya angka, tanpa anggaran)
+        # Pelaporan-saja: anggaran APK resmi diukur per rilis (§11.5);
+        # tren .so di sini untuk deteksi lonjakan ukuran lebih awal (D-037.3).
+        run: |
+          {
+            echo "### Ukuran librama_ffi.so (release, per ABI)"
+            echo ""
+            echo "| Berkas | Byte |"
+            echo "| --- | ---: |"
+            for f in android/core-bridge/src/main/jniLibs/*/librama_ffi.so; do
+              [ -f "$f" ] || continue
+              echo "| $f | $(stat -c %s "$f") |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  outdated:
+    name: nightly / catatan pembaruan dalam semver
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: rustup toolchain install
+
+      - name: cargo update --dry-run (informasi; Dependabot tetap penanggung jawab bump)
+        run: |
+          {
+            echo "### Pembaruan dalam semver pada Cargo.lock (cargo update --dry-run)"
+            echo ""
+            echo '```text'
+            cargo update --dry-run --workspace 2>&1 || echo "(perintah gagal — lihat log langkah)"
+            echo '```'
+            echo ""
+            echo "Kenaikan mayor/mendorong versi ditangani Dependabot mingguan."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -29,6 +29,33 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label: `[TERVERIFIKASI-KODE]`,
   panduan, satu POST login per proses, anggaran bersama, dan origin pengalihan.
 - [TERVERIFIKASI-KODE] `rama-account`: fixture sintetis memeriksa parser
   dashboard dan tautan menu tanpa data pribadi.
+- [TERVERIFIKASI-KODE] `fuzz/`: tiga target fuzz parser (workspace
+  terpisah cargo-fuzz) dijalankan harian lewat `nightly.yml`; run pertama
+  [49243052875](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49243052875)
+  `success` tanpa crash (D-037).
+- [TERVERIFIKASI-KODE] `proptest`: lima sifat parser/helper (`squash`,
+  `clip`, `absolutize`, `extract_count`, `eprint_id_from_href`) pada #84;
+  lock `proptest 1.12.0` dihasilkan `lock-refresh` CI (D-037.4).
+- [TERVERIFIKASI-KODE] Gerbang `material-icons-extended` di `ci.yml`
+  (langkah awal `rust-check`, #86) — regresi dependensi gagal lebih dini.
+
+## Pemetaan kebutuhan uji (§13)
+
+| Butir | Status | Bukti / celah |
+| --- | --- | --- |
+| Fuzz parser (§13.2) | **Penuh** | `fuzz/` + job `nightly / fuzz`; run `49243052875` sukses |
+| proptest sifat parser (§13.2) | **Penuh** | #84 — 5 sifat × 256 kasus |
+| Gerbang `material-icons-extended` (§13.6) | **Penuh** | langkah `ci.yml` #86; cek statis 0 kecocokan |
+| Smoke publik (§12.6) | **Penuh** | `smoke-public.yml` #87 — selftest di PR, live3 GET hanya `main` (cron pertama menyusul) |
+| CodeQL (§12.5) | **Penuh** | `codeql.yml` #87 — Actions/Python/Rust; Kotlin manual-build dengan batas versi tercatat |
+| Leak scan (§4.6) | **Sebagian** | `leak-scan.yml`: selftest + pindai `docs/rea/rama`; pindai git-history & APK belum |
+| Parser OAI-PMH penuh | **Belum** | smoke memakai endpoint `Identify` tanpa parser XML penuh di Rust |
+| Eviction/LRU di `rama-store` | **Belum** | tidak ada uji pengusiran entri |
+| Resume `Range` unduh | **Belum** | `rama-download` belum menguji sambung-ulang parcial |
+| Auto-relogin `rama-auth` | **Belum** | sesi kedaluwarsa belum diuji ulang otomatis |
+| ktlint / detekt | **Belum** | tanpa pengecekan gaya Kotlin di CI |
+| Screenshot / Baseline Profile | **Belum** | tidak ada pengukuran performa UI otomatis |
+| Metrik perangkat | **Sebagian** | `DEVICE_TEST_PLAN.md` (#85); bukti mesin fisik tetap milik pemilik |
 
 ## Batas resmi
 
