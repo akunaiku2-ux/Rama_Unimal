@@ -320,7 +320,10 @@ fn get_bytes_range_mengirim_header_dan_streaming() {
     block_on(async {
         let (base, mut rx) = serve(vec![response(
             "206 Partial Content",
-            &[("Content-Range", "bytes 3-5/6")],
+            &[
+                ("Content-Type", "application/pdf"),
+                ("Content-Range", "bytes 3-5/6"),
+            ],
             "BBB",
         )])
         .await;
