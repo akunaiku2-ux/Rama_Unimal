@@ -69,14 +69,22 @@ jobs:
             "https://rama.unimal.ac.id/cgi/search/archive/simple?screen=Search&dataset=archive&q=uji" \
             -o /tmp/cari.html || true
           python3 - <<'PY' > /tmp/snip.txt
-          import re
           html = open("/tmp/cari.html", encoding="utf-8", errors="replace").read()
-          i = html.find('/id/eprint/')
+          print("len=", len(html))
+          for k in ("ep_search_result", "ep_search_title", "ep_search_authors",
+                    "ep_search_date", "ep_view_page", "citation_title"):
+              print(k, "=>", html.count(k))
+          i = html.find('ep_search_result')
           if i < 0:
-              print("TIDAK ADA tautan eprint; len=", len(html))
+              # fallback: konteks tautan eprint di paruh kedua halaman (bukan menu)
+              pos = [j for j in range(len(html)) if html.startswith("/id/eprint/", j)]
+              pos = [j for j in pos if j > len(html) // 2]
+              i = pos[0] if pos else -1
+          if i < 0:
+              print("TIDAK ADA penanda hasil")
           else:
-              lo = max(0, i - 800)
-              print(html[lo:i + 800])
+              lo = max(0, i - 300)
+              print(html[lo:i + 1400])
           PY
           payload=$(awk 'BEGIN{ORS=""} {gsub(/%/,"%25"); printf "%s%s", $0, "%0A"}' /tmp/snip.txt)
           printf '::notice title=struktur-hasil-cari::%s\n' "$payload"
