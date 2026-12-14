@@ -20,16 +20,23 @@
 
 ## Status
 
-Fase F0 (bootstrap + CI) dan F1 (inspeksi RAMA) **LULUS** — bukti di
-[docs/STATUS.md](docs/STATUS.md), hasil inspeksi di `docs/rea/rama/`.
-Fase F2: UI aplikasi lengkap (statis, data dummy) pada `android/app`.
+Fase F0–F9 **LULUS** — termasuk rilis resmi
+[v0.1.0 … v1.0.7](https://github.com/akunaiku2-ux/Rama_Unimal/releases)
+(APK terbit tiap perbaikan, update-in-place). Sejak **v0.1.2** seluruh
+layar memakai data nyata inti Rust (fixture hanya untuk uji JVM). Bukti
+rinci di [docs/STATUS.md](docs/STATUS.md), celah yang masih terbuka di
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md), hasil inspeksi di
+`docs/rea/rama/`.
 
 ## Struktur
 
 ```text
-core/        crate Rust (rama-types, rama-ffi; rama-http dst. menyusul F3)
+core/        workspace Rust: rama-types, rama-parse, rama-browse,
+             rama-search, rama-http, rama-download, rama-cite,
+             rama-store, rama-account, rama-auth, rama-ffi
+             (+ harness uji jalur FFI rama-ffi-path-test)
 android/     aplikasi Compose (app, core-bridge, core-designsystem)
-tools/       alat workspace (uniffi-bindgen; rama-inspect menyusul F1)
+tools/       rama-inspect, rama-sanitize, uniffi-bindgen
 scripts/     generator ikon, pemeriksaan palet, util CI
 docs/        STATUS, DECISION_LOG, ARCHITECTURE, LIMITATIONS, PERFORMANCE, …
 ```

@@ -1,8 +1,9 @@
 # Arsitektur
 
-Status dokumen ini mencerminkan **F3** (UI statis F2 + sembilan crate inti
-Rust lengkap; aturan jaringan diterapkan di `rama-http`). Struktur target per
-fase ikut dinyatakan; yang belum ada ditandai sebagai rencana.
+Status dokumen ini mencerminkan **F9** (antarmuka lengkap + dua belas crate
+Rust — termasuk harness uji `rama-ffi-path-test`; aturan jaringan diterapkan
+di `rama-http`). Struktur target per fase ikut dinyatakan; yang belum ada
+ditandai sebagai rencana.
 
 ## Prinsip
 
@@ -33,7 +34,8 @@ fase ikut dinyatakan; yang belum ada ditandai sebagai rencana.
 │ core/rama-types — DTO bersama, CORE_VERSION                  │
 │ core/rama-http — klien sopan (aturan jaringan) · rama-parse  │
 │ core/rama-browse · rama-search · rama-auth · rama-account    │
-│ core/rama-cite · rama-store · rama-download — F3 lengkap     │
+│ core/rama-cite · rama-store · rama-download — inti F3        │
+│ core/rama-ffi-path-test — harness uji jalur FFI (CI)        │
 └──────────────────────────────────────────────────────────────┘
 ```
 
