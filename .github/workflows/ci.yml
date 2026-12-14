@@ -57,7 +57,13 @@ jobs:
           fi
 
       - name: Format
-        run: cargo fmt --all --check
+        # PENYEMBUNYIAN SEMENTARA: diff disemat sebagai anotasi — HAPUS.
+        run: |
+          if ! cargo fmt --all --check > /tmp/fmt.diff 2>&1; then
+            payload=$(awk 'BEGIN{ORS=""} {gsub(/%/,"%25"); printf "%s%s", $0, "%0A"}' /tmp/fmt.diff | head -c 60000)
+            printf '::error title=cargo fmt diff::%s\n' "$payload"
+            exit1
+          fi
 
       - name: Clippy
         # --message-format short membuat galat muncul sebagai anotasi
