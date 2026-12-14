@@ -93,8 +93,11 @@ dibaca langsung lewat API GitHub tanpa mengunduh log.
 | --- | --- | --- |
 | `inspect-public.yml` | manual (`workflow_dispatch`) | Inspeksi RAMA bersifat baca-saja pada jalur yang diizinkan `robots.txt` |
 | `inspect-auth.yml` | manual, environment `rama-inspect` | Inspeksi terautentikasi baca-saja (perlu secret dan persetujuan pemilik) |
-| `probe-app.yml` | manual | Uji integrasi fungsi aplikasi terhadap server RAMA nyata |
+| `probe-app.yml` | manual | Uji integrasi fungsi aplikasi terhadap server RAMA nyata (termasuk paginasi `search_offset`) |
 | `release.yml` | tag `v*`; manual (uji tanpa terbit) | Build release, tanda tangan, checksum, GitHub Release; `concurrency` tanpa pembatalan |
+| `fuzz.yml` | cron harian `43 17 * * *` (00:43 WIB, luar jam kampus) + manual | Fuzz singkat parser Rust: tiga target, offline penuh (tanpa RAMA/secrets); artefak crash diunduh bila libFuzzer menemukan input pemicu |
+| `leak-scan.yml` | `pull_request` + `push` ke `main`, manual | Uji pola PII + pemindaian laporan inspeksi tersimpan terhadap kebocoran |
+| `lock-refresh.yml` | manual (`workflow_dispatch`) | Penyegaran dependensi uji: resolusi `cargo` resmi di CI → commit `Cargo.toml` + `Cargo.lock` ke branch input (D-037.4); `main` tak pernah ditulis workflow ini |
 
 Semua workflow memakai pola `group: ${{ github.workflow }}-${{ github.ref }}`
 (`cancel-in-progress: true` untuk CI; `false` untuk rilis dan inspeksi agar

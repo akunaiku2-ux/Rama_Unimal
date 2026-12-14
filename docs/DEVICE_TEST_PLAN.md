@@ -21,6 +21,8 @@ Dokumen ini **rencana**; hasil diisi setelah pengujian nyata dengan label
 | 5 | Sesi baca 30 menit (F5+) | Baterai, memori puncak |
 | 6 | Buka PDF (F5+) | Waktu render halaman pertama, zoom |
 | 7 | Rotasi, split-screen, layar kecil | Tidak ada kehilangan state |
+| 8 | Pencarian → tombol "muat lebih banyak" (halaman kedua) | Baris bertambah **tanpa duplikat**; putus jaringan saat muat → baris merah + "Coba lagi" (D-033), offset tak hilang |
+| 9 | Detail karya → "Unduh PDF" (per-bkas) → "Baca PDF" | Unduh sukses (folder aplikasi); galat jaringan → pesan galat, bukan crash; PDF terbuka di pembaca |
 
 ## Pelaporan
 
