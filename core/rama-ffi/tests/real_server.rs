@@ -109,3 +109,29 @@ fn detail_nyata_memuat_json() {
         assert!(!detail.files.is_empty(), "berkas item 1 tak terlihat");
     });
 }
+
+#[test]
+#[ignore = "butuh jaringan ke rama.unimal.ac.id — jalankan via probe-app"]
+fn unduh_dokumen_nyata_valid() {
+    block_on(async {
+        // Jalur unduh PENUH terhadap server nyata: detail → `file.url`
+        // pertama → `download_document` (allowlist host, GET sopan, tulis
+        // atomik) → bukti isi: byte > 0 dan kepala `%PDF` (jangan-jangan
+        // tautan berubah jadi halaman error pun ketahuan di sini).
+        let detail = rama_ffi::item_detail("1".to_string()).await.unwrap();
+        let berkas = detail.files.first().expect("item1 tanpa berkas");
+        let dest = std::env::temp_dir().join("probe-unduh.pdf");
+        let tujuan = dest.to_string_lossy().into_owned();
+        let hasil = rama_ffi::download_document(berkas.url.clone(), tujuan)
+            .await
+            .unwrap();
+        assert!(hasil.bytes > 0, "nol byte terunduh");
+        let isi = std::fs::read(&dest).unwrap_or_default();
+        assert!(
+            isi.starts_with(b"%PDF"),
+            "kepala bukan %PDF: {:?}",
+            &isi[..isi.len().min(8)]
+        );
+        let _ = std::fs::remove_file(&dest);
+    });
+}
