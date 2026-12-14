@@ -63,8 +63,7 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
     let tmp = PathBuf::from(tmp_name);
 
     let mut offset = std::fs::metadata(&tmp).map(|m| m.len()).unwrap_or(0);
-    let mut content_type = None;
-    loop {
+    let content_type = loop {
         let mut file = OpenOptions::new()
             .create(true)
             .write(true)
@@ -87,10 +86,7 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
                 offset = 0;
                 continue;
             }
-            200..=299 => {
-                content_type = ct;
-                break;
-            }
+            200..=299 => break ct,
             416 if offset > 0 => {
                 // Offset melebihi ukuran berkas — mulai ulang dari nol.
                 std::fs::remove_file(&tmp)?;
