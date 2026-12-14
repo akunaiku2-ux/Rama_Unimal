@@ -279,8 +279,9 @@ Rilis resmi (D-028) — pemicu tag `vX.Y.Z` → build + tanda tangan + terbit:
    keputusan tercatat di D-014 (batas kecepatan tetap berlaku).
 2. **Dependabot & secret scanning** — status di pengaturan repo tidak dapat
    dibaca dari agen (API 403); lihat `docs/REPO_SETUP.md`.
-3. **Token GitHub** habis berlaku 2026-12-12 08:45 UTC — bila sesi berikutnya
-   dapat 401, sambungkan ulang GitHub di Arena.
+3. **Token GitHub** dinyatakan habis 2026-12-12 08:45 UTC, namun operasi
+   git/gh **terbukti masih berfungsi 2026-12-14** (push/merge sesi ini) —
+   bila kelak dapat 401, sambungkan ulang GitHub di Arena.
 4. ~~**Runner → rama.unimal.ac.id**~~ — **SELESAI (2026-12-12)**: teruji
    berulang dari CI (run 48927289452 s/d 48935103833, sukses).
 5. ~~**Inspeksi autentikasi (F1)**~~ — **SELESAI (2026-12-12)**: owner
@@ -293,6 +294,8 @@ Rilis resmi (D-028) — pemicu tag `vX.Y.Z` → build + tanda tangan + terbit:
 
 - Seluruh metrik perangkat: `[BELUM DIVERIFIKASI DI PERANGKAT]`
   (lihat [PERFORMANCE.md](PERFORMANCE.md)).
-- Aturan R8 `consumer-rules.pro` dan build release: `[HIPOTESIS]` sampai F8.
+- Aturan R8 `consumer-rules.pro` dan build release: **terverifikasi sejak
+  F8** — pemindaian ketat + pemeriksaan keep-rule berjalan di `apk_verify`
+  pada setiap rilis (v0.1.1 s/d v1.0.7).
 - Materi release notes material3 1.5.0 tidak dibaca; API dipakai diverifikasi
   lewat referensi `developer.android.com` saat dipakai.
