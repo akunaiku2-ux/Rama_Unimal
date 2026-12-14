@@ -1179,8 +1179,8 @@ The number of items (2001) for this view has exceeded system limits (2000).
                 tokio::time::sleep(std::time::Duration::from_millis(5)).await;
             };
             let mut fut = std::pin::pin!(inner);
-            let w = Waker::noop();
-            let mut cx = Context::from_waker(&w);
+            // Waker::noop() sudah mengembalikan &'static Waker.
+            let mut cx = Context::from_waker(Waker::noop());
             let _ = fut.as_mut().poll(&mut cx);
         });
         let hasil = tanpa.join();
@@ -1204,8 +1204,7 @@ The number of items (2001) for this view has exceeded system limits (2000).
                 42
             };
             let mut fut = std::pin::pin!(::uniffi::deps::async_compat::Compat::new(inner));
-            let w = Waker::noop();
-            let mut cx = Context::from_waker(&w);
+            let mut cx = Context::from_waker(Waker::noop());
             let mut putaran = 0u32;
             loop {
                 match fut.as_mut().poll(&mut cx) {
