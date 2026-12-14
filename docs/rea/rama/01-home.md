@@ -28,8 +28,8 @@
 - + Advanced search → `https://rama.unimal.ac.id/cgi/search/advanced`
 - Login → `https://rama.unimal.ac.id/cgi/users/home`
 - Create Account → `/cgi/register`
-- Perpustakaan Universitas Malikussaleh → `//library.unimal.ac.id/`
-- Agung Prasetyo Wibowo → `//agungprasetyo.net/`
+- <teks:len=disanitasi> → `[host eksternal disembunyikan]`
+- <teks:len=disanitasi> → `[host eksternal disembunyikan]`
 
 ## Feed (rel=alternate)
 

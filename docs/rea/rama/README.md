@@ -18,9 +18,12 @@ Aturan untuk setiap berkas di sini:
 4. Metode: lewat workflow manual `inspect-public.yml` / `inspect-auth.yml`,
    bukan dari mesin agen (lingkungan agen tidak dapat mencapai server).
 
-Fase F0 selesai (tag `gate-f0`). **Laporan inspeksi F1 lengkap** di
-direktori ini — publik dari run CI **48935103833** (2026-12-12, 42/60
-permintaan) dan autentikasi dari run **48947693442** (7/60 permintaan);
-semua lolos gerbang PII di CI dan verifikasi ulang lokal. Temuan kunci:
-server memakai **HTTP Basic** untuk `/cgi/users/*` (08-login.md), tanpa
-formulir login HTML — lihat D-015.
+Fase F0 selesai (tag `gate-f0`). **Laporan historis F1** di direktori ini
+berasal dari run CI **48935103833** (2026-12-12, 42/60 permintaan) dan
+run autentikasi **48947693442** (7/60 permintaan); keduanya lolos gerbang
+PII pada masanya. [HASIL-INSPEKSI] Server memakai **HTTP Basic** untuk
+`/cgi/users/*` (08-login.md), tanpa formulir login HTML — lihat D-015.
+[TERVERIFIKASI-KODE] Gerbang F1 sesi ini masih terbuka untuk bukti
+`Full-text.pdf` terbatas: 10-restricted.md historis hanya memeriksa panduan
+publik, bukan karya terbaru. Nama/host eksternal disanitasi ulang pada
+laporan historis 01/09; nilai pribadi tidak dipulihkan.

@@ -13,6 +13,13 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
   [49221890477](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49221890477),
   SHA `a4989531183a1dcb5e218f4b1f65e01074ea7e3c`, `success`;
   artefak `apk-release`, `apk-verify-release`, `r8-mapping`.
+- [HASIL-CI] PR [#69](https://github.com/akunaiku2-ux/Rama_Unimal/pull/69),
+  commit `a89c280`, run [49230913335](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49230913335):
+  `success` (supply-chain, Rust fmt/clippy/test, Android debug, verifikasi APK,
+  laporan); release build/verifikasi dilewati pada PR. Artefak debug
+  `16725695183` (30.507.395 byte) memuat `arm64-v8a` dan `armeabi-v7a`.
+  SHA arm64 `74f6d72a3a71594cec402fd6bcbb8290468d50f069c15acad4618e098d54dba3`;
+  v7a `83093702b0c606596583d7c7bd8ac4950a3685b8c87b7a20cc25f5a08573dba6`.
 - [TERVERIFIKASI-KODE] PR #66 dari sesi lain masih terbuka di branch berbeda;
   tidak diubah. [HASIL-CI] Run `49229806990` pada PR itu gagal pada Clippy
   (`manual implementation of a no-op waker`). Perbaikan independen sesi ini
@@ -22,18 +29,24 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
   mendapat 404 pada HEAD. F1 **tidak dinyatakan lengkap** untuk gerbang sesi
   ini; inspeksi autentikasi memerlukan lingkungan yang sudah ditinjau dan
   persetujuan pemilik, bukan kredensial dalam percakapan.
-- [TERVERIFIKASI-KODE] Tertunda: `leak-scan.yml`, `smoke-public.yml`,
-  `nightly.yml`, `codeql.yml`, `tools/rama-sanitize`, dan `docs/TEST_REPORT.md`
-  belum tersedia pada basis; celah fitur lain dicatat di LIMITATIONS.
-- [HIPOTESIS] Hasil perbaikan FFI di perangkat belum tersedia; CI dan rilis
-  sesi ini belum dijalankan saat catatan ini ditulis.
+- [TERVERIFIKASI-KODE] Sanitasi F1: crate `rama-sanitize` bersama fixture
+  sintetis, gerbang PII Rust/Python, dan uji parser dashboard ditambahkan;
+  inspeksi auth membandingkan GET anonim vs ber-sesi untuk `Full-text.pdf`
+  berlabel terbatas, maksimal tiga karya publik terbaru selain panduan.
+  Hasil CI untuk perubahan sanitasi belum dicatat di bagian ini.
+- [TERVERIFIKASI-KODE] Tertunda pada basis: `smoke-public.yml`, `nightly.yml`,
+  `codeql.yml`; celah fitur lain di LIMITATIONS. `leak-scan.yml` dan
+  `docs/TEST_REPORT.md` ditambahkan pada sesi ini.
+- [HIPOTESIS] Hasil perbaikan FFI di perangkat belum tersedia; tidak ada
+  dispatch inspeksi ber-kredensial tanpa otorisasi pemilik. Rilis baru sesi
+  ini belum diterbitkan.
 
 ## Ringkasan
 
 | Fase | Status | Keterangan |
 | --- | --- | --- |
 | F0 — bootstrap repo + CI | **LULUS** | Bukti di bawah |
-| F1 — inspeksi RAMA (read-only) | **selesai** | Laporan publik run **48935103833** (42/60) + autentikasi run **48947693442** (7/60) → `docs/rea/rama/` (00–10 + ringkasan), lolos gerbang PII di CI & lokal |
+| F1 — inspeksi RAMA (read-only) | **historis selesai; gerbang sesi ini terbuka** | Laporan publik run **48935103833** (42/60) + autentikasi run **48947693442** (7/60) → `docs/rea/rama/` (00–10 + ringkasan), lolos gerbang PII pada masanya; `10-restricted.md` hanya panduan publik, bukan bukti `Full-text.pdf` terbatas |
 | F2 — UI aplikasi (statis/mock) | **LULUS** | Cakupan pemilih (D-016): 4 tab + detail + pencarian + pengaturan; fixture dummy; tanpa dependensi baru. [HASIL-CI] run **49006424030** (head `7a26d24`): 5/5 job hijau — compile, 18 uji unit JVM, lint, assembleDebug, verifikasi APK |
 | F3 — inti Rust (9 crate) | **LULUS** | `rama-http` (aturan jaringan, D-017), `rama-parse`, `rama-browse`, `rama-search`, `rama-auth` (D-015), `rama-account`, `rama-cite` (D-019), `rama-store` (D-018), `rama-download` (D-020). [HASIL-CI] PR #22/#23/#24/#25 → main `973eefc`; run hijau: **49011566247**, **49013065930**, **49015087689**, **49017132060** (5/5 job, uji workspace lulus) |
 | F4 — performa (baseline) | **LULUS** | Bagian F4 fase gabung F4+F5 (D-021, D-022): baseline [HASIL-CI] run pascamerge F3 **49019066079** — APK debug 13,39/13,24 MB per ABI (+0,18 MB vs F0), wall CI 3m31s; anggaran debug ≤14,5 MB/ABI; `DEVICE_TEST_PLAN.md` siap untuk metrik perangkat |

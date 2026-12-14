@@ -703,12 +703,13 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
   tetap polos. Opsi alternatif (runtime global manual di Rust) tidak dipilih:
   mengalihkan lifetime/runtime sendiri dan dapat menyembunyikan masalah opt-in
   per fungsi; opsi lain (semua fungsi synchronous) melanggar kontrak Kotlin.
-- **Bukti & batas:** dua uji host ditambahkan (pemeriksaan sembilan atribut dan
+- **Bukti & batas:** uji host ditambahkan (pemeriksaan sembilan atribut dan
   polling timer dari thread tanpa reactor). Ini bukan bukti perangkat; APK dan
-  hasil CI sesi ini akan dicatat di STATUS. Isu pelacakan: #68.
-## D-035 — uniffi: export async wajib `async_runtime = "tokio"` (akar bug perangkat v1.0.3)
+  hasil CI sesi ini dicatat di STATUS. Isu pelacakan: #68.
 
-- Gejala (bukti tangkapan layar pengguna): Beranda, Jelajah (tahun/list),
+### Pelengkap dari PR #66 (laporan perangkat dan perubahan UI)
+
+- [DARI-DOKUMENTASI] Gejala (bukti tangkapan layar pengguna yang dicatat PR #66): Beranda, Jelajah (tahun/list),
   pencarian, detail, dan login di perangkat arm64 gagal dengan "there is no
   reactor running, must be called from the context of a Tokio 1.x runtime";
   unduh PDF tetap jalan (fungsi sync blokir). Rilis v1.0.1–v1.0.3 tak
@@ -737,3 +738,26 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
      (pemakai WiFi-saja): cukup "Respons server tak dikenal. Coba lagi."
      (id + en).
 - Rilis menyusul: update-in-place **v1.0.4** (kunci sama, owner-only).
+
+## D-036 — Sanitasi F1 dan pembuktian Full-text terbatas (sesi 2026-12-14)
+
+- **Tanggal:** 2026-12-14 (UTC).
+- **Konteks:** [TERVERIFIKASI-KODE] laporan historis `10-restricted.md` hanya
+  menguji panduan publik (eprint 1) dan tidak membuktikan `Full-text.pdf`
+  terbatas. Laporan dashboard juga memuat nama/host eksternal.
+- **Keputusan:** `rama-sanitize` menjadi alat bersama; label UI memakai
+  allowlist, nama field memakai allowlist, URL/query dan cookie value tidak
+  disalin, dan fixture dashboard sintetis dipakai untuk uji parser. Laporan
+  historis disanitasi ulang tanpa menghapus bukti run/commit. Inspeksi baru
+  membandingkan GET anonim vs ber-sesi, `Range: bytes=0-4095`, PDF magic
+  dan penanda login HTML; hanya tiga karya publik terbaru selain panduan.
+  Pengalihan ditangani manual pada origin sama; kredensial Basic tidak
+  dikirim lintas origin; POST login dibatasi satu kali per proses dan tidak
+  mengikuti pengalihan; anggaran serta jeda 1,1 detik dibagi antar-klien.
+  Parser `rama-account` juga menyaring label navigasi dan query yang tidak
+  dikenal agar judul dinamis tidak muncul sebagai menu.
+- **Batas:** [TERVERIFIKASI-KODE] workflow auth tetap manual, main-only,
+  environment `rama-inspect` terlindungi; tidak ada dispatch tanpa otorisasi
+  pemilik. D-014 adalah izin historis F1 untuk endpoint CGI baca-saja, bukan
+  izin crawl. [HIPOTESIS] perilaku Full-text terbatas belum terbukti sampai
+  ada hasil workflow yang disetujui pemilik.
