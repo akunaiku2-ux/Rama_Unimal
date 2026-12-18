@@ -18,7 +18,7 @@ pub enum Error {
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// Hasil pemeriksaan terhadap URL terlindungi.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum AuthOutcome {
     /// 2xx — kredensial diterima (atau halaman memang terbuka).
     Accepted,
@@ -28,6 +28,18 @@ pub enum AuthOutcome {
     Redirected(String),
     /// Status lain (mis. 500).
     Other(u16),
+}
+
+impl std::fmt::Debug for AuthOutcome {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Accepted => f.write_str("Accepted"),
+            Self::ChallengeBasic => f.write_str("ChallengeBasic"),
+            // Location dapat memuat token atau parameter sesi.
+            Self::Redirected(_) => f.write_str("Redirected(<URL disamarkan>)"),
+            Self::Other(status) => f.debug_tuple("Other").field(status).finish(),
+        }
+    }
 }
 
 /// Apakah `WWW-Authenticate` menyebut tantangan Basic (pencocokan besar-kecil-abaikan)?
@@ -142,6 +154,18 @@ mod tests {
             }
         });
         format!("http://{addr}")
+    }
+
+
+    #[test]
+    fn debug_pengalihan_tidak_mencetak_url_rahasia() {
+        let outcome = AuthOutcome::Redirected(
+            "https://rama.unimal.ac.id/cgi/users/home?token=RAHASIA".to_string(),
+        );
+        let debug = format!("{outcome:?}");
+        assert!(!debug.contains("RAHASIA"));
+        assert!(!debug.contains("token="));
+        assert!(debug.contains("URL disamarkan"));
     }
 
     #[test]
