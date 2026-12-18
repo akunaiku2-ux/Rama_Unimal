@@ -18,6 +18,8 @@ object RamaCore {
      * anggaran per sesi). Tujuan [destPath] ditulis ulang dengan aman
      * (tmp + rename); kegagalan FFI melempar exception turunan uniffi.
      */
-    suspend fun downloadDocument(url: String, destPath: String): DownloadedDoc =
-        ffiDownloadDocument(url, destPath)
+    suspend fun downloadDocument(
+        url: String,
+        destPath: String,
+    ): DownloadedDoc = ffiDownloadDocument(url, destPath)
 }

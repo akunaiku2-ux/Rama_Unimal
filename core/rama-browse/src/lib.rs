@@ -253,6 +253,9 @@ pub fn parse_year_children(doc: &Html, page_url: &str) -> Result<Vec<BrowseEntry
 /// Penulis/tahun tidak diekstrak dari halaman daftar (struktur barisnya
 /// bervariasi antar-view); data lengkap tersedia lewat `item_detail` (JSON).
 pub fn parse_eprint_list(doc: &Html, limit: usize) -> Result<Vec<ItemSummary>> {
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
     let pattern = "a[href*=\"/id/eprint/\"]";
     let link_sel = sel(pattern)?;
 
@@ -319,6 +322,9 @@ fn tanpa_tag(raw: &str) -> String {
 
 /// Parse RSS2 exportview menjadi daftar karya (judul + tautan + tahun).
 pub fn parse_rss_list(xml: &str, limit: usize) -> Vec<ItemSummary> {
+    if limit == 0 {
+        return Vec::new();
+    }
     let mut out: Vec<ItemSummary> = Vec::new();
     let mut sisa = xml;
     while let Some(i) = sisa.find("<item>") {
@@ -420,6 +426,9 @@ pub struct StatRow {
 /// Parse tabel `irstats2_table` dari `cgi/stats/get` (unduhan atau penulis)
 /// [HASIL-INSPEKSI run 49117246153/49118396369].
 pub fn parse_stats_table(html: &str, base: &str, limit: usize) -> Vec<StatRow> {
+    if limit == 0 {
+        return Vec::new();
+    }
     let doc = Html::parse_document(html);
     let Ok(row_sel) = sel("table.irstats2_table tr") else {
         return Vec::new();
@@ -434,7 +443,7 @@ pub fn parse_stats_table(html: &str, base: &str, limit: usize) -> Vec<StatRow> {
         return Vec::new();
     };
     let mut out: Vec<StatRow> = Vec::new();
-    for row in doc.select(&row_sel).take(limit * 2) {
+    for row in doc.select(&row_sel).take(limit.saturating_mul(2)) {
         let Some(obj) = row.select(&obj_sel).next() else {
             continue;
         };
@@ -482,6 +491,9 @@ pub struct DocumentLink {
 /// Kumpulkan tautan `.pdf` dari halaman item; absolut terhadap `base`,
 /// dedupe URL (tautan kosong-berlabel digabung dengan ber-label).
 pub fn parse_document_links(doc: &Html, base: &str, limit: usize) -> Result<Vec<DocumentLink>> {
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
     // Selector `a[href]` + penyaringan `.pdf` huruf-kecil-di-kode:
     // atribut CSS bersifat case-sedangkan `laporan.PDF` nyata ada.
     let link_sel = sel("a[href]")?;
@@ -867,6 +879,28 @@ S1 thesis, Universitas Malikussaleh.
 
         let dibatasi = parse_document_links(&doc, base, 2).unwrap();
         assert_eq!(dibatasi.len(), 2);
+    }
+
+    #[test]
+    fn semua_parser_daftar_menghormati_batas_nol() {
+        let doc = Html::parse_document(
+            "<html><body><a href='/id/eprint/1'>Judul</a><a href='/download.pdf'>PDF</a></body></html>",
+        );
+        assert!(parse_eprint_list(&doc, 0).unwrap().is_empty());
+        assert!(parse_document_links(&doc, "https://rama.unimal.ac.id", 0)
+            .unwrap()
+            .is_empty());
+        assert!(parse_rss_list(
+            "<rss><channel><item><link>/id/eprint/1</link><title>Judul</title></item></channel></rss>",
+            0,
+        )
+        .is_empty());
+        assert!(parse_stats_table(
+            "<table class='irstats2_table'><tr><td class='irstats2_table_cell_object'>A</td><td class='irstats2_table_cell_count'>1</td></tr></table>",
+            "https://rama.unimal.ac.id",
+            0,
+        )
+        .is_empty());
     }
 
     // Sifat pada input sembarang (§13.2): helper numerik/id tidak panik

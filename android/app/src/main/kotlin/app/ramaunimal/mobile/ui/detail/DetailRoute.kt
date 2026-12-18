@@ -35,23 +35,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.ramaunimal.core.bridge.RamaCore as Core
 import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.core.designsystem.theme.tabularNumbers
 import app.ramaunimal.mobile.R
-import app.ramaunimal.mobile.core.bridge.RamaCore as Native
 import app.ramaunimal.mobile.ui.components.ErrorBox
 import app.ramaunimal.mobile.ui.components.LoadState
 import app.ramaunimal.mobile.ui.components.LoadingBox
 import app.ramaunimal.mobile.ui.components.SectionHeader
 import app.ramaunimal.mobile.ui.components.muatDenganUlang
-import java.io.File
-import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.rama.FileRef
 import uniffi.rama.ItemDetail
+import java.io.File
+import java.security.MessageDigest
+import app.ramaunimal.core.bridge.RamaCore as Core
+import app.ramaunimal.mobile.core.bridge.RamaCore as Native
 
 /**
  * Layar detail karya — **data nyata** dari JSON export RAMA (judul,
@@ -73,11 +73,14 @@ fun DetailRoute(
 
     LaunchedEffect(itemId, muatUlang) {
         detail = LoadState.Loading
-        detail = try {
-            LoadState.Ok(muatDenganUlang { Core.itemDetail(itemId) })
-        } catch (e: Exception) {
-            LoadState.Err(e.message.orEmpty())
-        }
+        detail =
+            try {
+                LoadState.Ok(muatDenganUlang { Core.itemDetail(itemId) })
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LoadState.Err(e.message.orEmpty())
+            }
     }
 
     Scaffold(
@@ -97,22 +100,30 @@ fun DetailRoute(
             )
         },
     ) { innerPadding ->
-        val contentModifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
+        val contentModifier =
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         when (val s = detail) {
-            is LoadState.Loading -> LoadingBox(modifier = contentModifier)
-            is LoadState.Err -> ErrorBox(
-                message = s.message.ifBlank { stringResource(R.string.load_error) },
-                onRetry = { muatUlang++ },
-                modifier = contentModifier,
-            )
+            is LoadState.Loading -> {
+                LoadingBox(modifier = contentModifier)
+            }
 
-            is LoadState.Ok -> DetailContent(
-                detail = s.data,
-                onOpenReader = onOpenReader,
-                modifier = contentModifier,
-            )
+            is LoadState.Err -> {
+                ErrorBox(
+                    message = s.message.ifBlank { stringResource(R.string.load_error) },
+                    onRetry = { muatUlang++ },
+                    modifier = contentModifier,
+                )
+            }
+
+            is LoadState.Ok -> {
+                DetailContent(
+                    detail = s.data,
+                    onOpenReader = onOpenReader,
+                    modifier = contentModifier,
+                )
+            }
         }
     }
 }
@@ -129,23 +140,29 @@ private fun DetailContent(
     var galatUnduh by remember { mutableStateOf(false) }
     var tersimpan by remember { mutableStateOf<String?>(null) }
 
-    fun unduh(file: FileRef, buka: Boolean) {
+    fun unduh(
+        file: FileRef,
+        buka: Boolean,
+    ) {
         if (mengunduh != null) return
         galatUnduh = false
         tersimpan = null
         mengunduh = file.url
         scope.launch {
             try {
-                val namaBersih = file.filename
-                    .replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    .trim('_')
-                    .take(120)
-                    .ifEmpty { "berkas.pdf" }
-                val urlHash = MessageDigest.getInstance("SHA-256")
-                    .digest(file.url.toByteArray(Charsets.UTF_8))
-                    .joinToString("") { byte ->
-                        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-                    }
+                val namaBersih =
+                    file.filename
+                        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        .trim('_')
+                        .take(120)
+                        .ifEmpty { "berkas.pdf" }
+                val urlHash =
+                    MessageDigest
+                        .getInstance("SHA-256")
+                        .digest(file.url.toByteArray(Charsets.UTF_8))
+                        .joinToString("") { byte ->
+                            (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+                        }
                 // Nama yang sama dari URL berbeda tidak boleh saling menimpa.
                 val dest = File(context.filesDir, "baca/${urlHash}_$namaBersih")
                 withContext(Dispatchers.IO) {
@@ -157,8 +174,12 @@ private fun DetailContent(
                 } else {
                     tersimpan = namaBersih
                 }
-            } catch (_: Throwable) {
-                // Tangkap Error juga (UnsatisfiedLinkError dsb.) — D-029.
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: LinkageError) {
+                mengunduh = null
+                galatUnduh = true
+            } catch (_: Exception) {
                 mengunduh = null
                 galatUnduh = true
             }
@@ -167,8 +188,9 @@ private fun DetailContent(
 
     // Tombol baca hanya untuk PDF — berkas lain (docx dsb.) tetap bisa
     // diunduh lewat baris berkas, tanpa membuka pembaca yang pasti gagal.
-    val berkasPdf = detail.files.firstOrNull { it.main && it.isPdf }
-        ?: detail.files.firstOrNull { it.isPdf }
+    val berkasPdf =
+        detail.files.firstOrNull { it.main && it.isPdf }
+            ?: detail.files.firstOrNull { it.isPdf }
 
     LazyColumn(
         modifier = modifier,
@@ -180,9 +202,10 @@ private fun DetailContent(
                 text = detail.title,
                 style = MaterialTheme.typography.headlineSmall,
             )
-            val penulis = detail.authors.joinToString(", ") {
-                listOf(it.family, it.given).filter { n -> n.isNotBlank() }.joinToString(", ")
-            }
+            val penulis =
+                detail.authors.joinToString(", ") {
+                    listOf(it.family, it.given).filter { n -> n.isNotBlank() }.joinToString(", ")
+                }
             if (penulis.isNotBlank()) {
                 Text(
                     text = penulis,
@@ -276,11 +299,12 @@ private fun DetailContent(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = if (mengunduh != null) {
-                                stringResource(R.string.reader_downloading)
-                            } else {
-                                stringResource(R.string.detail_read_button)
-                            },
+                            text =
+                                if (mengunduh != null) {
+                                    stringResource(R.string.reader_downloading)
+                                } else {
+                                    stringResource(R.string.detail_read_button)
+                                },
                         )
                     }
                 }
@@ -302,8 +326,9 @@ private fun DetailContent(
 }
 
 private val FileRef.isPdf: Boolean
-    get() = mime.contains("pdf", ignoreCase = true) ||
-        filename.endsWith(".pdf", ignoreCase = true)
+    get() =
+        mime.contains("pdf", ignoreCase = true) ||
+            filename.endsWith(".pdf", ignoreCase = true)
 
 @Composable
 private fun FileRow(
@@ -338,11 +363,12 @@ private fun FileRow(
         }
         androidx.compose.material3.TextButton(onClick = onDownload, enabled = !busy) {
             Text(
-                text = if (busy) {
-                    stringResource(R.string.reader_downloading)
-                } else {
-                    stringResource(R.string.detail_download_button)
-                },
+                text =
+                    if (busy) {
+                        stringResource(R.string.reader_downloading)
+                    } else {
+                        stringResource(R.string.detail_download_button)
+                    },
                 style = MaterialTheme.typography.labelLarge,
             )
         }
@@ -350,7 +376,11 @@ private fun FileRow(
 }
 
 @Composable
-private fun MetaRow(icon: ImageVector, label: String, value: String) {
+private fun MetaRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

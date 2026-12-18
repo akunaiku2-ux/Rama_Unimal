@@ -2,6 +2,7 @@
 //! pencarian, OAI-PMH, ekspor, halaman item + berkas, dan halaman login
 //! (tampilan anonim). Setiap laporan melewati sanitisasi sebelum ditulis.
 
+use rama_sanitize::safe_url;
 use regex::Regex;
 use scraper::Html;
 
@@ -83,7 +84,7 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
     report.push_str("\n## Tautan navigasi utama\n\n");
     for link in links(&doc, "a[href]", 60)? {
         if link.href.starts_with('/') || link.href.contains(&ctx.base) {
-            report.push_str(&format!("- {} → `{}`\n", link.text, link.href));
+            report.push_str(&format!("- {} → `{}`\n", link.text, safe_url(&link.href)));
         }
     }
 
@@ -93,7 +94,7 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         report.push_str("- tidak ada\n");
     }
     for alt in &alternates {
-        report.push_str(&format!("- `{}`\n", alt.href));
+        report.push_str(&format!("- `{}`\n", safe_url(&alt.href)));
     }
 
     report.push_str("\n## Kandidat endpoint AJAX (ditemukan di HTML/skrip)\n\n");
@@ -124,15 +125,19 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                     )
                 };
                 report.push_str(&format!(
-                    "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Tipe: {}\n- {}\n",
+                    "\n### `{}`\n\n- Status: {} · URL akhir: `{}` · Tipe: {}\n- {}\n",
+                    safe_url(candidate),
                     response.status,
-                    response.url,
+                    safe_url(&response.url),
                     response.content_type.as_deref().unwrap_or("-"),
                     shape
                 ));
             }
             Err(err) => {
-                report.push_str(&format!("\n### `{candidate}`\n\n- Gagal: {err}\n"));
+                report.push_str(&format!(
+                    "\n### `{}`\n\n- Gagal: {err}\n",
+                    safe_url(candidate)
+                ));
             }
         }
     }
@@ -170,7 +175,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                 report.push_str(&format!(
                     "\n## `{path}`\n\n- Status: {} · URL akhir: `{}`\n- Judul dokumen: {}\n- Judul bagian pertama: {}\n- Tautan item `/id/eprint/`: {items}\n- Tautan sub-kategori terdeteksi: {categories}\n- Diagnostik badan: panjang {} · mengandung \"Please select\": {} · mengandung pola \"{pat}/20\": {}\n",
                     response.status,
-                    response.url,
+                    safe_url(&response.url),
                     page_title(&doc),
                     headings(&doc, 1)?.first().cloned().unwrap_or_default(),
                     response.body.len(),
@@ -233,7 +238,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
         let cap_context = context_around(&response.body, "2000", 90);
         report.push_str(&format!(
             "\n### {}\n\n- Status: {} · Judul dokumen: {}\n- Panjang badan: {}\n- Jumlah tautan item: {items}\n- Mengandung `search_offset`: {has_offset}\n- Konteks pola \"2000\": {}\n",
-            response.url,
+            safe_url(&response.url),
             response.status,
             page_title(&doc),
             response.body.len(),
@@ -271,14 +276,18 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     )
                 };
                 report.push_str(&format!(
-                    "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Panjang: {}\n- {}\n",
+                    "\n### `{}`\n\n- Status: {} · URL akhir: `{}` · Panjang: {}\n- {}\n",
+                    safe_url(candidate),
                     response.status,
-                    response.url,
+                    safe_url(&response.url),
                     response.body.len(),
                     shape
                 ));
             }
-            Err(err) => report.push_str(&format!("\n### `{candidate}`\n\n- Gagal: {err}\n")),
+            Err(err) => report.push_str(&format!(
+                "\n### `{}`\n\n- Gagal: {err}\n",
+                safe_url(candidate)
+            )),
         }
     }
 
@@ -293,7 +302,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
         let cap_context = context_around(&response.body, "2000", 90);
         report.push_str(&format!(
             "\n### {}\n\n- Status: {} · Judul dokumen: {}\n- Jumlah tautan item: {items}\n- Mengandung `search_offset`: {has_offset}\n- Konteks pola \"2000\": {}\n",
-            response.url,
+            safe_url(&response.url),
             response.status,
             page_title(&doc),
             cap_context
@@ -321,19 +330,13 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     for form in forms(&doc)? {
         report.push_str(&format!(
             "- Form: action=`{}` method={}\n",
-            form.action, form.method
+            safe_url(&form.action),
+            form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
-                "  - `<{} name=\"{}\" type=\"{}\">`{}\n",
-                field.tag,
-                field.name,
-                field.kind,
-                field
-                    .value
-                    .as_ref()
-                    .map(|v| format!(" value=`{v}`"))
-                    .unwrap_or_default()
+                "  - `<{} name=\"{}\" type=\"{}\">`\n",
+                field.tag, field.name, field.kind
             ));
         }
         if form.method == "get" {
@@ -362,7 +365,7 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
                     let offset = results.body.contains("search_offset");
                     report.push_str(&format!(
                         "\n- Permintaan uji GET (`{}`): status {} · tautan item: {found} · `search_offset`: {offset}\n",
-                        results.url, results.status
+                        safe_url(&results.url), results.status
                     ));
                 }
             }
@@ -380,19 +383,13 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     for form in forms(&adv_doc)? {
         report.push_str(&format!(
             "- Form: action=`{}` method={}\n",
-            form.action, form.method
+            safe_url(&form.action),
+            form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
-                "  - `<{} name=\"{}\" type=\"{}\">`{}\n",
-                field.tag,
-                field.name,
-                field.kind,
-                field
-                    .value
-                    .as_ref()
-                    .map(|v| format!(" value=`{v}`"))
-                    .unwrap_or_default()
+                "  - `<{} name=\"{}\" type=\"{}\">`\n",
+                field.tag, field.name, field.kind
             ));
         }
     }
@@ -498,7 +495,7 @@ fn inspect_item_and_exports(
     let mut report = crate::report_header(ctx, "06 — Halaman item, berkas, dan label akses");
     report.push_str(&format!(
         "\n- URL: {}\n- Status: {}\n- Meta DC: {}\n",
-        item.url,
+        safe_url(&item.url),
         item.status,
         meta_contents(&doc, "DC.title", 3).join(" | ")
     ));
@@ -525,7 +522,7 @@ fn inspect_item_and_exports(
             Ok(p) => {
                 let mut line = format!("status {}", p.status);
                 if let Some(location) = &p.location {
-                    line.push_str(&format!(" → Location: `{location}`"));
+                    line.push_str(&format!(" → Location: `{}`", safe_url(location)));
                 }
                 if p.status == 404 {
                     // EPrints kadang menolak HEAD atau nama berkas; coba GET
@@ -549,7 +546,7 @@ fn inspect_item_and_exports(
             "{}. Teks tautan: \"{}\"\n   - `{}`\n   - probe HEAD (tanpa ikut pengalihan): {probe_line}\n",
             index + 1,
             link.text,
-            link.href
+            safe_url(&link.href)
         ));
     }
 
@@ -562,13 +559,16 @@ fn inspect_item_and_exports(
         ctx,
         "05 — Ekspor data (JSON, BibTeX, EP3, EndNote, Atom, RSS)",
     );
-    export_report.push_str(&format!("\nTautan ekspor pada {}:\n\n", item.url));
+    export_report.push_str(&format!(
+        "\nTautan ekspor pada {}:\n\n",
+        safe_url(&item.url)
+    ));
     if export_links.is_empty() {
         export_report.push_str("- tidak ditemukan tautan `export` pada halaman item\n");
     }
     for link in &export_links {
         let full = absolutize(&ctx.base, &link.href);
-        export_report.push_str(&format!("\n### `{}`\n\n", link.href));
+        export_report.push_str(&format!("\n### `{}`\n\n", safe_url(&link.href)));
         match get_ok(client, &full) {
             Ok(response) => {
                 export_report.push_str(&format!(
@@ -611,7 +611,7 @@ fn inspect_item_and_exports(
             continue;
         }
         let full = absolutize(&ctx.base, &alt.href);
-        export_report.push_str(&format!("\n### Feed `{}`\n\n", alt.href));
+        export_report.push_str(&format!("\n### Feed `{}`\n\n", safe_url(&alt.href)));
         match get_ok(client, &full) {
             Ok(response) => {
                 export_report.push_str(&format!(
@@ -646,7 +646,7 @@ fn inspect_item_and_exports(
             ));
             for format in ["json", "bibtex", "xml", "endnote"] {
                 let url = format!("{}/cgi/export/{id}/{format}/{id}.{format}", ctx.base);
-                export_report.push_str(&format!("\n### `{url}`\n\n"));
+                export_report.push_str(&format!("\n### `{}`\n\n", safe_url(&url)));
                 match get_ok(client, &url) {
                     Ok(response) => {
                         export_report.push_str(&format!(
@@ -709,8 +709,10 @@ fn inspect_login_page(
         "07 — Formulir login (tampilan anonim, tanpa kredensial)",
     );
     report.push_str(&format!(
-        "\n- URL permintaan: `{login_url}`\n- URL akhir (setelah pengalihan): `{}`\n- Status: {}\n",
-        page.url, page.status
+        "\n- URL permintaan: `{}`\n- URL akhir (setelah pengalihan): `{}`\n- Status: {}\n",
+        safe_url(&login_url),
+        safe_url(&page.url),
+        page.status
     ));
     report.push_str("\n## Formulir\n\n");
     let mut found = false;
@@ -718,19 +720,13 @@ fn inspect_login_page(
         found = true;
         report.push_str(&format!(
             "- action=`{}` method={}\n",
-            form.action, form.method
+            safe_url(&form.action),
+            form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
-                "  - `<{} name=\"{}\" type=\"{}\">`{}\n",
-                field.tag,
-                field.name,
-                field.kind,
-                field
-                    .value
-                    .as_ref()
-                    .map(|v| format!(" value=`{v}`"))
-                    .unwrap_or_default()
+                "  - `<{} name=\"{}\" type=\"{}\">`\n",
+                field.tag, field.name, field.kind
             ));
         }
     }

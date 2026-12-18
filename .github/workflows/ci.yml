@@ -124,6 +124,7 @@ jobs:
           cargo run --locked -p rama-sanitize -- fixture-check tools/rama-sanitize/fixtures/dashboard.html
           cargo run --locked -p rama-sanitize -- pii-gate docs/rea/rama
           python3 scripts/leak-scan/pii_scan.py --selftest
+          python3 scripts/ci/version_code.py --selftest
 
       - name: Dependency tree (bukti versi yang ter-resolve)
         run: cargo tree --workspace --locked -e normal,build --depth 1 > dependency-tree.txt
@@ -262,27 +263,65 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: ktlint + detekt (laporan gaya Kotlin, tahap 1 — D-040)
-        # Bukan gate: continue-on-error; temuan menjadi anotasi ::warning
-        # agar terbaca lewat API. SHA-256 aset dikunci setelah run pertama
-        # (release-assets terblokir dari klien; versi terkunci di URL).
+        # Advisory: temuan gaya tetap menjadi anotasi; kegagalan runtime alat
+        # tidak boleh disamarkan. Hanya sumber Kotlin milik repo yang dianalisis,
+        # bukan binding UniFFI yang dihasilkan di direktori build/.
         continue-on-error: true
         run: |
           set -euo pipefail
-          curl -sSL -o /tmp/ktlint https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint_linux-x86-64
-          curl -sSL -o /tmp/detekt.jar https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar
-          # ::warning (bukan ::notice) agar masuk ke API check-runs annotations.
-          echo "::warning title=sha256-aset-gaya::ktlint $(sha256sum /tmp/ktlint | cut -d' ' -f1)"
-          echo "::warning title=sha256-aset-gaya::detekt $(sha256sum /tmp/detekt.jar | cut -d' ' -f1)"
-          chmod +x /tmp/ktlint
-          echo "::group::ktlint"
-          find android -name '*.kt' -print0 | xargs -0 /tmp/ktlint 2>&1 \
-            | python3 .github/scripts/style_annotations.py || true
-          echo "::endgroup::"
-          echo "::group::detekt"
-          java -jar /tmp/detekt.jar --input android/ 2>&1 \
-            | python3 .github/scripts/style_annotations.py || true
-          echo "::endgroup::"
+          curl -fsSL -o /tmp/ktlint.jar https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint
+          curl -fsSL -o /tmp/detekt.jar https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar
+          # SHA-256 dipatok dari metadata aset rilis GitHub (ktlint) dan
+          # digest unduhan CI sebelumnya (detekt); perubahan aset harus ditinjau.
+          echo "863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5  /tmp/ktlint.jar" | sha256sum --check
+          echo "2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1  /tmp/detekt.jar" | sha256sum --check
 
+          mapfile -d '' kotlin_files < <(find android/app/src android/core-bridge/src -type f -name '*.kt' -print0)
+          if [ "${#kotlin_files[@]}" -eq 0 ]; then
+            echo "::error title=ktlint::tidak ada sumber Kotlin yang ditemukan"
+            exit 2
+          fi
+
+          # Format otomatis untuk menyiapkan patch yang dapat ditinjau; hasil
+          # sumber diunggah sebagai artefak terpisah dan tidak langsung di-commit.
+          java -jar /tmp/ktlint.jar --format "${kotlin_files[@]}" > /tmp/ktlint-format.log 2>&1 || true
+
+          set +e
+          java -jar /tmp/ktlint.jar "${kotlin_files[@]}" > /tmp/ktlint.log 2>&1
+          ktlint_status=$?
+          python3 .github/scripts/style_annotations.py < /tmp/ktlint.log
+          ktlint_report_status=$?
+          java -jar /tmp/detekt.jar --input android/app/src/main/kotlin,android/core-bridge/src/main/kotlin \
+            --config android/detekt.yml --build-upon-default-config > /tmp/detekt.log 2>&1
+          detekt_status=$?
+          python3 .github/scripts/style_annotations.py < /tmp/detekt.log
+          detekt_report_status=$?
+          set -e
+
+          cat /tmp/ktlint.log
+          cat /tmp/detekt.log
+          # Exit 1 dari ktlint/detekt dapat berarti temuan gaya (advisory).
+          # Exception/runtime errors dan kegagalan reporter tetap ditandai jelas.
+          if grep -Eq 'Exception in thread|NoClassDefFoundError|ClassNotFoundException|Could not initialize class' /tmp/ktlint.log /tmp/detekt.log; then
+            echo "::error title=style-tool-runtime::ktlint/detekt gagal saat inisialisasi atau runtime"
+            exit 2
+          fi
+          if [ "$ktlint_status" -gt 1 ]; then
+            echo "::error title=ktlint-runtime::ktlint=$ktlint_status"
+            exit 2
+          fi
+          if [ "$detekt_status" -gt 1 ]; then
+            if [ "$detekt_status" -eq 2 ] && grep -Eq 'Analysis failed with [0-9]+ weighted issues' /tmp/detekt.log; then
+              echo "::warning title=detekt-findings::temuan maintainability dilaporkan sebagai advisory"
+            else
+              echo "::error title=detekt-runtime::detekt=$detekt_status"
+              exit 2
+            fi
+          fi
+          if [ "$ktlint_report_status" -gt 1 ] || [ "$detekt_report_status" -gt 1 ]; then
+            echo "::error title=style-reporter::style_annotations.py gagal"
+            exit 2
+          fi
       - name: Assemble + lint + unit test
         working-directory: android
         run: |
@@ -315,6 +354,17 @@ jobs:
           name: apk-debug
           path: out/*.apk
           retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload sumber Kotlin hasil format otomatis untuk ditinjau
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ktlint-formatted-sources
+          path: |
+            android/app/src/main/kotlin/**/*.kt
+            android/core-bridge/src/main/kotlin/**/*.kt
+          retention-days: 3
           if-no-files-found: error
 
       - name: Upload laporan lint dan uji unit
@@ -572,6 +622,39 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: outbox/artifacts
+
+      - name: Terapkan format Kotlin ke branch audit (sekali)
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.number == 103 &&
+          github.event.pull_request.head.ref == 'audit/comprehensive-hardening' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          contains(github.event.pull_request.labels.*.name, 'area:ci') &&
+          needs.android-debug.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          formatted="outbox/artifacts/ktlint-formatted-sources"
+          test -d "$formatted/app/src/main/kotlin"
+          test -d "$formatted/core-bridge/src/main/kotlin"
+
+          git fetch origin refs/heads/audit/comprehensive-hardening
+          rm -rf /tmp/rama-audit-head
+          git worktree add /tmp/rama-audit-head FETCH_HEAD
+          cp -a "$formatted/app/." /tmp/rama-audit-head/android/app/
+          cp -a "$formatted/core-bridge/." /tmp/rama-audit-head/android/core-bridge/
+
+          git -C /tmp/rama-audit-head config user.name "github-actions[bot]"
+          git -C /tmp/rama-audit-head config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C /tmp/rama-audit-head add android/app/src/main/kotlin android/core-bridge/src/main/kotlin
+          if git -C /tmp/rama-audit-head diff --cached --quiet; then
+            echo "Tidak ada perubahan format Kotlin."
+            exit 0
+          fi
+          git -C /tmp/rama-audit-head commit -m "style(android): apply ktlint formatting"
+          git -C /tmp/rama-audit-head remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C /tmp/rama-audit-head push origin HEAD:refs/heads/audit/comprehensive-hardening
 
       - name: Susun laporan
         if: always()

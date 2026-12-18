@@ -1,10 +1,10 @@
 package app.ramaunimal.mobile.ui.settings
 
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -67,11 +67,12 @@ fun SettingsRoute(
         },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -130,21 +131,27 @@ fun SettingsRoute(
     }
 }
 
-private fun ThemeStyle.labelRes(): Int = when (this) {
-    ThemeStyle.System -> R.string.settings_theme_system
-    ThemeStyle.Light -> R.string.settings_theme_light
-    ThemeStyle.Dark -> R.string.settings_theme_dark
-    ThemeStyle.Dusk -> R.string.settings_theme_dusk
-    ThemeStyle.Oled -> R.string.settings_theme_oled
-}
+private fun ThemeStyle.labelRes(): Int =
+    when (this) {
+        ThemeStyle.System -> R.string.settings_theme_system
+        ThemeStyle.Light -> R.string.settings_theme_light
+        ThemeStyle.Dark -> R.string.settings_theme_dark
+        ThemeStyle.Dusk -> R.string.settings_theme_dusk
+        ThemeStyle.Oled -> R.string.settings_theme_oled
+    }
 
 @Composable
-private fun ThemeOption(label: String, selected: Boolean, onSelect: () -> Unit) {
+private fun ThemeOption(
+    label: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onSelect)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onSelect)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = onSelect)
@@ -157,11 +164,16 @@ private fun ThemeOption(label: String, selected: Boolean, onSelect: () -> Unit) 
 }
 
 @Composable
-private fun ToggleOption(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun ToggleOption(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

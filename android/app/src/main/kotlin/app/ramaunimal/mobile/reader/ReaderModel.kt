@@ -9,9 +9,17 @@ package app.ramaunimal.mobile.reader
  */
 sealed interface ReaderState {
     data object Idle : ReaderState
+
     data object Loading : ReaderState
-    data class Ready(val pageCount: Int, val pageIndex: Int) : ReaderState
-    data class Failed(val reason: String) : ReaderState
+
+    data class Ready(
+        val pageCount: Int,
+        val pageIndex: Int,
+    ) : ReaderState
+
+    data class Failed(
+        val reason: String,
+    ) : ReaderState
 }
 
 class ReaderModel {

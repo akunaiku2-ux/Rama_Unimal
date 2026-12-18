@@ -1,3 +1,5 @@
+> **Catatan status (2026-12-18):** dokumen ini adalah audit historis fase F7 pada 2026-12-13. Untuk status dan temuan repositori terkini, gunakan [REPO_AUDIT.md](REPO_AUDIT.md). Pernyataan F-01/F-05 di bawah harus dibaca sebagai kondisi historis pada saat audit F7; F-01 kemudian dikoreksi pada PR #102.
+
 # Audit keamanan — F7
 
 - **Tanggal:** 2026-12-13

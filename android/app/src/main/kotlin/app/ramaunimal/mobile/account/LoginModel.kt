@@ -4,7 +4,10 @@ package app.ramaunimal.mobile.account
  * Satu tautan navigasi dashboard (label + href) — struktur baca-saja,
  * tanpa nilai data pribadi.
  */
-data class DashboardItem(val label: String, val href: String)
+data class DashboardItem(
+    val label: String,
+    val href: String,
+)
 
 /**
  * State mesin login akun — murni Kotlin (tanpa Android), diuji unit JVM.
@@ -16,9 +19,16 @@ data class DashboardItem(val label: String, val href: String)
  */
 sealed interface LoginState {
     data object Idle : LoginState
+
     data object Loading : LoginState
-    data class Success(val items: List<DashboardItem>) : LoginState
-    data class Failed(val reason: String) : LoginState
+
+    data class Success(
+        val items: List<DashboardItem>,
+    ) : LoginState
+
+    data class Failed(
+        val reason: String,
+    ) : LoginState
 }
 
 class LoginModel {

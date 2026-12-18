@@ -78,13 +78,16 @@ fun SearchRoute(
         }
         state = LoadState.Loading
         delay(600)
-        state = try {
-            val halaman = muatDenganUlang { RamaCore.searchItems(query.trim(), 0u) }
-            berikutnya = halaman.nextOffset
-            LoadState.Ok(halaman)
-        } catch (e: Exception) {
-            LoadState.Err(e.message.orEmpty())
-        }
+        state =
+            try {
+                val halaman = muatDenganUlang { RamaCore.searchItems(query.trim(), 0u) }
+                berikutnya = halaman.nextOffset
+                LoadState.Ok(halaman)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LoadState.Err(e.message.orEmpty())
+            }
     }
 
     fun muatLanjut() {
@@ -100,6 +103,8 @@ fun SearchRoute(
                     halamanTambahan = halamanTambahan + halaman.items
                     berikutnya = halaman.nextOffset
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 // Gagal muat-lanjut TAMPIL di layar (bukan hilang diam),
                 // offset dipertahankan agar bisa dicoba ulang (D-033).
@@ -128,10 +133,11 @@ fun SearchRoute(
         },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .imePadding(),
         ) {
             OutlinedTextField(
                 value = query,
@@ -151,31 +157,39 @@ fun SearchRoute(
                         }
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
             val s = state
             when {
-                query.isBlank() -> EmptyState(
-                    icon = Sym.Search,
-                    title = stringResource(R.string.search_empty_title),
-                    description = stringResource(R.string.search_empty_text),
-                    modifier = Modifier.padding(top = 24.dp),
-                )
+                query.isBlank() -> {
+                    EmptyState(
+                        icon = Sym.Search,
+                        title = stringResource(R.string.search_empty_title),
+                        description = stringResource(R.string.search_empty_text),
+                        modifier = Modifier.padding(top = 24.dp),
+                    )
+                }
 
-                s is LoadState.Loading -> LoadingBox(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = 24.dp),
-                )
+                s is LoadState.Loading -> {
+                    LoadingBox(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(top = 24.dp),
+                    )
+                }
 
-                s is LoadState.Err -> ErrorBox(
-                    message = s.message.ifBlank { stringResource(R.string.load_error) },
-                    onRetry = { muatUlang++ },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                s is LoadState.Err -> {
+                    ErrorBox(
+                        message = s.message.ifBlank { stringResource(R.string.load_error) },
+                        onRetry = { muatUlang++ },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
 
                 s is LoadState.Ok -> {
                     val halaman = s.data
@@ -208,18 +222,20 @@ fun SearchRoute(
                             if (errLanjut != null) {
                                 item(key = "more-error") {
                                     Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         Text(
-                                            text = stringResource(
-                                                R.string.search_more_failed,
-                                                errLanjut.ifBlank {
-                                                    stringResource(R.string.load_error)
-                                                },
-                                            ),
+                                            text =
+                                                stringResource(
+                                                    R.string.search_more_failed,
+                                                    errLanjut.ifBlank {
+                                                        stringResource(R.string.load_error)
+                                                    },
+                                                ),
                                             color = MaterialTheme.colorScheme.error,
                                             style = MaterialTheme.typography.bodyMedium,
                                         )
@@ -231,9 +247,10 @@ fun SearchRoute(
                             } else if (berikutnya != null) {
                                 item(key = "more") {
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
                                         horizontalArrangement = Arrangement.Center,
                                     ) {
                                         Button(

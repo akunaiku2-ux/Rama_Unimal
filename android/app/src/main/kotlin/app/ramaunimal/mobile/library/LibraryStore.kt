@@ -11,13 +11,13 @@ import java.io.File
  * dari disk — unduhan lama bisa diambil ulang dari detail karya.
  */
 object LibraryStore {
-
     /** Folder bersama untuk semua unduhan pembaca. */
     fun folder(filesDir: File): File = File(filesDir, "baca")
 
     /** Daftar PDF terisi di [folder], terbaru lebih dulu; kosong bila folder tiada. */
     fun daftarPdf(folder: File): List<File> =
-        folder.listFiles()
+        folder
+            .listFiles()
             ?.filter { it.isFile && it.length() > 0L && it.name.endsWith(".pdf", ignoreCase = true) }
             ?.sortedByDescending { it.lastModified() }
             ?: emptyList()
