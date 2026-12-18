@@ -247,15 +247,21 @@ mod tests {
             let (base, mut rx) = serve_urut(vec![respons("200 OK", &[], isi)]).await;
             let tmp = tempfile::tempdir().unwrap();
             let dest = tmp.path().join("serentak.pdf");
-            let client = fast_client();
+            let client = Arc::new(fast_client());
             let url = format!("{base}/x.pdf");
 
-            let (pertama, kedua) = tokio::join!(
-                download(&client, &url, &dest),
-                download(&client, &url, &dest)
-            );
-            let pertama = pertama.unwrap();
-            let kedua = kedua.unwrap();
+            let client_pertama = Arc::clone(&client);
+            let url_pertama = url.clone();
+            let dest_pertama = dest.clone();
+            let pertama = tokio::spawn(async move {
+                download(&client_pertama, &url_pertama, &dest_pertama).await
+            });
+
+            let client_kedua = Arc::clone(&client);
+            let kedua = tokio::spawn(async move { download(&client_kedua, &url, &dest).await });
+
+            let pertama = pertama.await.unwrap().unwrap();
+            let kedua = kedua.await.unwrap().unwrap();
 
             assert_eq!(pertama.bytes, isi.len() as u64);
             assert_eq!(kedua.bytes, isi.len() as u64);
