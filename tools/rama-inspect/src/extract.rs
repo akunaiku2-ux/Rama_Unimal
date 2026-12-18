@@ -286,8 +286,8 @@ mod tests {
         let doc =
             Html::parse_document("<html><body><h1>Judul</h1><a href='/x'>Tautan</a></body></html>");
         assert_eq!(clip("teks", 0), "");
-        assert!(links(&doc, "a", 0).unwrap().is_empty());
-        assert!(headings(&doc, 0).unwrap().is_empty());
+        assert!(links(&doc, "a", 0).is_ok_and(|items| items.is_empty()));
+        assert!(headings(&doc, 0).is_ok_and(|items| items.is_empty()));
         assert!(cgi_urls_in_page(r#""/cgi/search/simple""#, 0).is_empty());
     }
 
