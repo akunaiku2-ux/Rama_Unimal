@@ -619,7 +619,6 @@ mod tests {
         RamaClient::new(policy, ClientConfig::new("TestUA/0.0"))
     }
 
-
     #[test]
     fn debug_respons_tidak_mencetak_url_atau_header_yang_mungkin_rahasia() {
         let fetched = Fetched {
@@ -627,7 +626,7 @@ mod tests {
             status: 302,
             content_type: Some("text/html".to_string()),
             location: Some("/login?session=RAHASIA".to_string()),
-            www_authenticate: Some("Basic realm=\\"RAHASIA\\"".to_string()),
+            www_authenticate: Some("Basic realm=RAHASIA".to_string()),
             body: "ISI-RAHASIA".to_string(),
             not_modified: false,
         };
@@ -664,7 +663,8 @@ mod tests {
             .collect();
         let admitted = workers
             .into_iter()
-            .filter(|worker| worker.join().unwrap())
+            .map(|worker| worker.join().unwrap())
+            .filter(|accepted| *accepted)
             .count();
         assert_eq!(admitted, 10);
         assert_eq!(client.used(), 10);
