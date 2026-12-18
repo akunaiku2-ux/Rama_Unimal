@@ -235,9 +235,30 @@ impl RamaClient {
         }
     }
 
-    /// Jumlah permintaan yang sudah dibebankan (termasuk yang ditolak anggaran).
+    /// Jumlah permintaan yang berhasil dicadangkan dalam anggaran.
     pub fn used(&self) -> usize {
         self.used.load(Ordering::SeqCst)
+    }
+
+    /// Cadangkan satu slot anggaran secara atomik agar burst konkurensi
+    /// tidak dapat melewati batas sebelum memperoleh semaphore.
+    fn charge_budget(&self) -> Result<()> {
+        let budget = self.config.budget;
+        let mut current = self.used.load(Ordering::SeqCst);
+        loop {
+            if current >= budget {
+                return Err(Error::BudgetExceeded(budget));
+            }
+            match self.used.compare_exchange_weak(
+                current,
+                current + 1,
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            ) {
+                Ok(_) => return Ok(()),
+                Err(actual) => current = actual,
+            }
+        }
     }
 
     /// GET mengikuti pengalihan, dengan cache bersyarat bila validator ada.
@@ -420,15 +441,9 @@ impl RamaClient {
         if !self.allows(method, &path) {
             return Err(Error::MethodNotAllowed(method.to_string()));
         }
-        // Anggaran: menolak bila sudah penuh sebelum menambah hitungan.
-        // (Load + fetch_add — sengaja tanpa `fetch_update`/`try_update`
-        // agar tetap kompatibel dengan MSRV; selisih maksimal akibat
-        // balapan adalah jumlah permintaan bersamaan yang sudah diizinkan.)
-        let current = self.used.load(Ordering::SeqCst);
-        if current >= self.config.budget {
-            return Err(Error::BudgetExceeded(self.config.budget));
-        }
-        self.used.fetch_add(1, Ordering::SeqCst);
+        // Reservasi CAS sebelum antre di semaphore: pemanggil serentak
+        // tidak dapat melampaui anggaran akibat pola load-then-increment.
+        self.charge_budget()?;
 
         let _permit = self.gate.acquire().await.map_err(|_| Error::GateClosed)?;
         self.wait_turn().await;
@@ -598,6 +613,7 @@ mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+    use std::sync::Arc;
 
     fn client(policy: MethodPolicy) -> Result<RamaClient> {
         RamaClient::new(policy, ClientConfig::new("TestUA/0.0"))
@@ -633,6 +649,29 @@ mod tests {
         assert!(!debug_bytes.contains("RAHASIA"));
         assert!(!debug_bytes.contains("token="));
         assert!(debug_bytes.contains("body_len"));
+    }
+
+    #[test]
+    fn anggaran_tidak_dapat_dilewati_oleh_pemanggil_serentak() {
+        let mut config = ClientConfig::new("TestUA/0.0");
+        config.budget = 10;
+        let client = Arc::new(RamaClient::new(MethodPolicy::ReadOnly, config).unwrap());
+        let workers: Vec<_> = (0..64)
+            .map(|_| {
+                let client = Arc::clone(&client);
+                std::thread::spawn(move || client.charge_budget().is_ok())
+            })
+            .collect();
+        let admitted = workers
+            .into_iter()
+            .filter(|worker| worker.join().unwrap())
+            .count();
+        assert_eq!(admitted, 10);
+        assert_eq!(client.used(), 10);
+        assert!(matches!(
+            client.charge_budget(),
+            Err(Error::BudgetExceeded(10))
+        ));
     }
 
     #[test]
