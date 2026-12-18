@@ -258,7 +258,11 @@ mod tests {
             });
 
             let client_kedua = Arc::clone(&client);
-            let kedua = tokio::spawn(async move { download(&client_kedua, &url, &dest).await });
+            let url_kedua = url.clone();
+            let dest_kedua = dest.clone();
+            let kedua = tokio::spawn(async move {
+                download(&client_kedua, &url_kedua, &dest_kedua).await
+            });
 
             let pertama = pertama.await.unwrap().unwrap();
             let kedua = kedua.await.unwrap().unwrap();
