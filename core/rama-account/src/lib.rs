@@ -171,9 +171,8 @@ mod tests {
 
     #[test]
     fn batas_nol_tidak_menghasilkan_tautan() {
-        let doc = Html::parse_document(
-            "<html><body><a href='/cgi/logout'>Keluar</a></body></html>",
-        );
+        let doc =
+            Html::parse_document("<html><body><a href='/cgi/logout'>Keluar</a></body></html>");
         assert!(parse_dashboard_links(&doc, 0).unwrap().is_empty());
     }
 

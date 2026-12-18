@@ -82,10 +82,7 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
             Err(error @ rama_http::Error::InvalidRangeResponse(_)) => {
                 // Respons 206 yang tidak konsisten tidak boleh meninggalkan
                 // byte yang belum tervalidasi di depan offset lama.
-                OpenOptions::new()
-                    .write(true)
-                    .open(&tmp)?
-                    .set_len(offset)?;
+                OpenOptions::new().write(true).open(&tmp)?.set_len(offset)?;
                 return Err(Error::Http(error));
             }
             Err(error) => return Err(Error::Http(error)),

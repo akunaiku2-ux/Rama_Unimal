@@ -175,10 +175,7 @@ fn respons_206_tanpa_range_diminta_ditolak() {
             })
             .await
             .unwrap_err();
-        assert!(matches!(
-            error,
-            rama_http::Error::InvalidRangeResponse(_)
-        ));
+        assert!(matches!(error, rama_http::Error::InvalidRangeResponse(_)));
         assert!(body.is_empty());
     });
 }

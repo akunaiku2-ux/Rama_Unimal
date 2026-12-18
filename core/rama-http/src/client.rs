@@ -367,7 +367,10 @@ impl RamaClient {
                         .as_deref()
                         .and_then(|value| content_range_length(value, offset))
                         .ok_or_else(|| Error::InvalidRangeResponse(url.to_string()))?;
-                    if resp.content_length().is_some_and(|length| length != expected) {
+                    if resp
+                        .content_length()
+                        .is_some_and(|length| length != expected)
+                    {
                         return Err(Error::InvalidRangeResponse(url.to_string()));
                     }
                     Some(expected)

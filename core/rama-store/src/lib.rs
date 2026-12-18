@@ -117,17 +117,10 @@ fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
     // Nama sementara unik mencegah dua penulisan item yang sama saling
     // menimpa file .tmp sebelum salah satunya selesai.
     let suffix = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
-    let tmp = path.with_extension(format!(
-        "json.{}.{}.tmp",
-        std::process::id(),
-        suffix
-    ));
+    let tmp = path.with_extension(format!("json.{}.{}.tmp", std::process::id(), suffix));
     let mut dibuat = false;
     let hasil = (|| -> std::io::Result<()> {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)?;
+        let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
         dibuat = true;
         file.write_all(data)?;
         file.sync_all()?;

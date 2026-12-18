@@ -271,9 +271,8 @@ mod tests {
 
     #[test]
     fn batas_nol_menghasilkan_keluaran_kosong() {
-        let doc = Html::parse_document(
-            "<html><body><h1>Judul</h1><a href='/x'>Tautan</a></body></html>",
-        );
+        let doc =
+            Html::parse_document("<html><body><h1>Judul</h1><a href='/x'>Tautan</a></body></html>");
         assert_eq!(clip("teks", 0), "");
         assert!(links(&doc, "a", 0).unwrap().is_empty());
         assert!(headings(&doc, 0).unwrap().is_empty());
