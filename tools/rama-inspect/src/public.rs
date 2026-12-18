@@ -134,7 +134,10 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                 ));
             }
             Err(err) => {
-                report.push_str(&format!("\n### `{}`\n\n- Gagal: {err}\n", safe_url(candidate)));
+                report.push_str(&format!(
+                    "\n### `{}`\n\n- Gagal: {err}\n",
+                    safe_url(candidate)
+                ));
             }
         }
     }
@@ -281,7 +284,10 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     shape
                 ));
             }
-            Err(err) => report.push_str(&format!("\n### `{}`\n\n- Gagal: {err}\n", safe_url(candidate))),
+            Err(err) => report.push_str(&format!(
+                "\n### `{}`\n\n- Gagal: {err}\n",
+                safe_url(candidate)
+            )),
         }
     }
 
