@@ -32,20 +32,34 @@ class PdfPageSource(file: File) : PageSource {
 
     private val descriptor: ParcelFileDescriptor =
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-    private val renderer: PdfRenderer = PdfRenderer(descriptor)
+    private val renderer: PdfRenderer = try {
+        PdfRenderer(descriptor)
+    } catch (failure: Throwable) {
+        // Jangan biarkan descriptor bocor bila file rusak atau renderer gagal
+        // diinisialisasi. Galat asli tetap diteruskan ke pemanggil.
+        try {
+            descriptor.close()
+        } catch (closeFailure: Throwable) {
+            failure.addSuppressed(closeFailure)
+        }
+        throw failure
+    }
+
+    private var closed = false
 
     @get:Synchronized
     override val pageCount: Int
-        get() = renderer.pageCount
+        get() = if (closed) 0 else renderer.pageCount
 
     @Synchronized
     override fun render(pageIndex: Int, widthPx: Int): Bitmap? {
-        if (pageIndex !in 0 until pageCount || widthPx <= 0) return null
+        if (closed || pageIndex !in 0 until renderer.pageCount || widthPx <= 0) return null
         val page = try {
             renderer.openPage(pageIndex)
         } catch (_: RuntimeException) {
             return null
         }
+        var bitmap: Bitmap? = null
         try {
             val pageWidth = page.width
             val pageHeight = page.height
@@ -72,13 +86,15 @@ class PdfPageSource(file: File) : PageSource {
                 return null
             }
 
-            val bitmap = Bitmap.createBitmap(renderWidth, renderHeight, Bitmap.Config.ARGB_8888)
-            Canvas(bitmap).drawColor(Color.WHITE)
-            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-            return bitmap
+            val hasil = Bitmap.createBitmap(renderWidth, renderHeight, Bitmap.Config.ARGB_8888)
+            bitmap = hasil
+            Canvas(hasil).drawColor(Color.WHITE)
+            page.render(hasil, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            return hasil
         } catch (_: RuntimeException) {
-            // Kesalahan platform/render ditampilkan sebagai kegagalan halaman;
-            // Error serius tidak ditelan secara umum seperti OutOfMemoryError.
+            // Lepaskan bitmap bila render gagal; Error serius seperti OOM
+            // tidak ditelan dan tetap diteruskan ke pemanggil.
+            bitmap?.recycle()
             return null
         } finally {
             page.close()
@@ -87,7 +103,13 @@ class PdfPageSource(file: File) : PageSource {
 
     @Synchronized
     override fun close() {
-        renderer.close()
-        descriptor.close()
+        if (closed) return
+        closed = true
+        try {
+            renderer.close()
+        } finally {
+            // Descriptor tetap ditutup walaupun renderer.close() gagal.
+            descriptor.close()
+        }
     }
 }

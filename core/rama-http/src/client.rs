@@ -57,11 +57,13 @@ pub struct Fetched {
 impl std::fmt::Debug for Fetched {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Fetched")
-            .field("url", &self.url)
+            // URL, Location, dan challenge dapat memuat token/query dari server;
+            // jangan pernah mencetak nilainya melalui Debug.
+            .field("url_present", &!self.url.is_empty())
             .field("status", &self.status)
             .field("content_type", &self.content_type)
-            .field("location", &self.location)
-            .field("www_authenticate", &self.www_authenticate)
+            .field("location_present", &self.location.is_some())
+            .field("www_authenticate_present", &self.www_authenticate.is_some())
             .field("body_len", &self.body.len())
             .field("not_modified", &self.not_modified)
             .finish_non_exhaustive()
@@ -106,7 +108,8 @@ impl FetchedBytes {
 impl std::fmt::Debug for FetchedBytes {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("FetchedBytes")
-            .field("url", &self.url)
+            // URL biner juga dapat membawa token atau parameter sesi.
+            .field("url_present", &!self.url.is_empty())
             .field("status", &self.status)
             .field("content_type", &self.content_type)
             .field("body_len", &self.body.len())
@@ -598,6 +601,38 @@ mod tests {
 
     fn client(policy: MethodPolicy) -> Result<RamaClient> {
         RamaClient::new(policy, ClientConfig::new("TestUA/0.0"))
+    }
+
+
+    #[test]
+    fn debug_respons_tidak_mencetak_url_atau_header_yang_mungkin_rahasia() {
+        let fetched = Fetched {
+            url: "https://rama.unimal.ac.id/file.pdf?token=RAHASIA".to_string(),
+            status: 302,
+            content_type: Some("text/html".to_string()),
+            location: Some("/login?session=RAHASIA".to_string()),
+            www_authenticate: Some("Basic realm=\\"RAHASIA\\"".to_string()),
+            body: "ISI-RAHASIA".to_string(),
+            not_modified: false,
+        };
+        let debug = format!("{fetched:?}");
+        assert!(!debug.contains("RAHASIA"));
+        assert!(!debug.contains("token="));
+        assert!(!debug.contains("ISI-RAHASIA"));
+        assert!(debug.contains("body_len"));
+        assert!(debug.contains("url_present"));
+
+        let bytes = FetchedBytes {
+            url: "https://rama.unimal.ac.id/file.pdf?token=RAHASIA".to_string(),
+            status: 200,
+            content_type: Some("application/pdf".to_string()),
+            body: b"ISI-RAHASIA".to_vec(),
+            not_modified: false,
+        };
+        let debug_bytes = format!("{bytes:?}");
+        assert!(!debug_bytes.contains("RAHASIA"));
+        assert!(!debug_bytes.contains("token="));
+        assert!(debug_bytes.contains("body_len"));
     }
 
     #[test]
