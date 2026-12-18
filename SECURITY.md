@@ -35,4 +35,4 @@ dilaporkan ke pengelola RAMA, bukan ke repositori ini.
 | Tanpa telemetri dan iklan | Grafik dependensi hanya berisi AndroidX, Kotlin, JNA, dan UniFFI |
 | Penyimpanan kredensial/kuki | Tidak disimpan secara persisten; kredensial hanya hidup selama panggilan login dan tidak ditulis ke penyimpanan aplikasi |
 
-Hasil audit tersedia di [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). Lihat [docs/LIMITATIONS.md](docs/LIMITATIONS.md) untuk keterbatasan yang masih terbuka.
+Hasil audit repositori terbaru tersedia di [docs/REPO_AUDIT.md](docs/REPO_AUDIT.md); audit F7 historis ada di [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). Lihat [docs/LIMITATIONS.md](docs/LIMITATIONS.md) untuk keterbatasan yang masih terbuka.

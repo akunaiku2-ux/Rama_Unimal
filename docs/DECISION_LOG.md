@@ -926,3 +926,13 @@ dipertegas oleh `android/gradle/verification-metadata.xml` yang dihasilkan CI
 - Pemakaian lokal: `cargo fmt --all --check` kini jalan di sandbox via
   resep toolchain npm D-004 (`AGENT_CAPABILITIES`); `cargo check/test`
   tetap lewat CI (crates.io di luar allowlist jaringan).
+
+
+## D-034 — Audit repositori lanjutan dan hardening jalur kritis
+
+- **Tanggal:** 2026-12-18
+- **Konteks:** Audit F7 historis tidak mencakup beberapa kondisi lifecycle coroutine, integritas resume HTTP Range, serialisasi akses PDF, dan validasi versi/tag rilis yang ditemukan saat peninjauan lintas lapisan.
+- **Keputusan:** perbaikan dibuat pada branch terpisah yang berbasis PR #102; tidak mengubah main dan tidak melakukan merge otomatis. Temuan A-01 sampai A-09 beserta risiko yang belum ditutup dicatat dalam [REPO_AUDIT.md](REPO_AUDIT.md).
+- **Alasan:** perubahan yang dapat memengaruhi perilaku jaringan, penyimpanan, dan lifecycle harus dapat ditinjau dan diuji secara independen.
+- **Bukti baseline:** [CI PR #102](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/50218886321), [CodeQL](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/50218886392), [PII/leak scan](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/50218886357) semuanya success pada commit basis. Hasil tersebut **bukan** hasil CI branch audit.
+- **Batasan:** uji CI branch audit, uji perangkat, fuzzing, pentest eksternal, dan login live belum dilakukan pada saat keputusan ini dicatat.
