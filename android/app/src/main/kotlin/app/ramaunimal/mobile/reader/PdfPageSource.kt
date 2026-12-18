@@ -34,9 +34,11 @@ class PdfPageSource(file: File) : PageSource {
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     private val renderer: PdfRenderer = PdfRenderer(descriptor)
 
+    @get:Synchronized
     override val pageCount: Int
         get() = renderer.pageCount
 
+    @Synchronized
     override fun render(pageIndex: Int, widthPx: Int): Bitmap? {
         if (pageIndex !in 0 until pageCount || widthPx <= 0) return null
         val page = try {
@@ -83,6 +85,7 @@ class PdfPageSource(file: File) : PageSource {
         }
     }
 
+    @Synchronized
     override fun close() {
         renderer.close()
         descriptor.close()

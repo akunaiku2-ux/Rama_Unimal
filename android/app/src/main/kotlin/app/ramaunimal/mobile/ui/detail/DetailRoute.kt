@@ -75,6 +75,8 @@ fun DetailRoute(
         detail = LoadState.Loading
         detail = try {
             LoadState.Ok(muatDenganUlang { Core.itemDetail(itemId) })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadState.Err(e.message.orEmpty())
         }
@@ -157,8 +159,12 @@ private fun DetailContent(
                 } else {
                     tersimpan = namaBersih
                 }
-            } catch (_: Throwable) {
-                // Tangkap Error juga (UnsatisfiedLinkError dsb.) — D-029.
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: LinkageError) {
+                mengunduh = null
+                galatUnduh = true
+            } catch (_: Exception) {
                 mengunduh = null
                 galatUnduh = true
             }

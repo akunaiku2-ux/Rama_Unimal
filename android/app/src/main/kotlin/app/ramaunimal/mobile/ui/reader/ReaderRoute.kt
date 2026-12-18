@@ -136,9 +136,11 @@ fun ReaderRoute(
                 sumber?.close()
                 sumber = src
                 model.opened(jumlah)
-            } catch (_: Throwable) {
-                // Tangkap Error juga (UnsatisfiedLinkError dsb.) — jangan
-                // force close; tetap jatuh ke status gagal (D-029).
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: LinkageError) {
+                model.fail("download")
+            } catch (_: Exception) {
                 model.fail("download")
             } finally {
                 mengunduh = false
@@ -158,9 +160,11 @@ fun ReaderRoute(
                 sumber?.close()
                 sumber = src
                 model.opened(jumlah)
-            } catch (_: Throwable) {
-                // Tangkap Error juga (UnsatisfiedLinkError dsb.) — jangan
-                // force close; tetap jatuh ke status gagal (D-029).
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: LinkageError) {
+                model.fail("download")
+            } catch (_: Exception) {
                 model.fail("download")
             } finally {
                 mengunduh = false

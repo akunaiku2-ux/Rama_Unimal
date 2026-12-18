@@ -195,6 +195,8 @@ private fun EntryLevel(
         state = LoadState.Loading
         state = try {
             LoadState.Ok(muatDenganUlang { RamaCore.browseIndex(category.ffiKey()) })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadState.Err(e.message.orEmpty())
         }
@@ -275,6 +277,8 @@ private fun SubLevel(
         state = LoadState.Loading
         state = try {
             LoadState.Ok(muatDenganUlang { RamaCore.browseDivisionYears(entryUrl) })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadState.Err(e.message.orEmpty())
         }
@@ -356,6 +360,8 @@ private fun ItemLevel(
         state = LoadState.Loading
         state = try {
             LoadState.Ok(muatDenganUlang { RamaCore.browseList(pageUrl, 200u) })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadState.Err(e.message.orEmpty())
         }

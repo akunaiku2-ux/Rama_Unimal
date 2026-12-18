@@ -123,9 +123,13 @@ fun AccountRoute(
                                 } else {
                                     model.fail(hasil.reason)
                                 }
-                            } catch (_: Throwable) {
-                                // Tangkap Error juga (UnsatisfiedLinkError
-                                // dsb.) — jangan force close (D-029).
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (_: LinkageError) {
+                                // Tangkap kegagalan pemuatan native library tanpa
+                                // menelan pembatalan coroutine atau Error fatal.
+                                model.fail("internal")
+                            } catch (_: Exception) {
                                 model.fail("internal")
                             }
                         }

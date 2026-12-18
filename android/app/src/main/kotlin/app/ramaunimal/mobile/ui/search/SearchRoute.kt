@@ -82,6 +82,8 @@ fun SearchRoute(
             val halaman = muatDenganUlang { RamaCore.searchItems(query.trim(), 0u) }
             berikutnya = halaman.nextOffset
             LoadState.Ok(halaman)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadState.Err(e.message.orEmpty())
         }
@@ -100,6 +102,8 @@ fun SearchRoute(
                     halamanTambahan = halamanTambahan + halaman.items
                     berikutnya = halaman.nextOffset
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 // Gagal muat-lanjut TAMPIL di layar (bukan hilang diam),
                 // offset dipertahankan agar bisa dicoba ulang (D-033).

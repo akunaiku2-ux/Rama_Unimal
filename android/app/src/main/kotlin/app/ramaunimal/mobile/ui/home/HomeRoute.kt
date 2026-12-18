@@ -68,6 +68,8 @@ fun HomeRoute(
         feed = LoadState.Loading
         feed = try {
             LoadState.Ok(muatDenganUlang { RamaCore.browseHome() })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadState.Err(e.message.orEmpty())
         }
