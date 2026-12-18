@@ -225,7 +225,11 @@ fn backoff_429_menghormati_retry_after_lalu_berhasil() {
         let kedua = rx.recv().await.unwrap();
         assert!(pertama.starts_with("GET /limited"));
         assert!(kedua.starts_with("GET /limited"));
-        assert_eq!(client.used(), 2, "retry dihitung sebagai percobaan jaringan");
+        assert_eq!(
+            client.used(),
+            2,
+            "retry dihitung sebagai percobaan jaringan"
+        );
     });
 }
 
