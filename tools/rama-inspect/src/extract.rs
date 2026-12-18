@@ -34,10 +34,19 @@ pub fn squash(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct LinkInfo {
     pub text: String,
     pub href: String,
+}
+
+impl std::fmt::Debug for LinkInfo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LinkInfo")
+            .field("text_present", &!self.text.is_empty())
+            .field("href_present", &!self.href.is_empty())
+            .finish_non_exhaustive()
+    }
 }
 
 pub fn links(doc: &Html, selector: &str, limit: usize) -> Result<Vec<LinkInfo>> {
@@ -62,7 +71,7 @@ pub fn links(doc: &Html, selector: &str, limit: usize) -> Result<Vec<LinkInfo>> 
     Ok(out)
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct FieldInfo {
     pub tag: String,
     pub name: String,
@@ -71,11 +80,32 @@ pub struct FieldInfo {
     pub value: Option<String>,
 }
 
-#[derive(Debug, Clone)]
+impl std::fmt::Debug for FieldInfo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FieldInfo")
+            .field("tag", &self.tag)
+            .field("name", &self.name)
+            .field("kind", &self.kind)
+            .field("value_present", &self.value.is_some())
+            .finish_non_exhaustive()
+    }
+}
+
+#[derive(Clone)]
 pub struct FormInfo {
     pub action: String,
     pub method: String,
     pub fields: Vec<FieldInfo>,
+}
+
+impl std::fmt::Debug for FormInfo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FormInfo")
+            .field("action_present", &!self.action.is_empty())
+            .field("method", &self.method)
+            .field("fields", &self.fields)
+            .finish_non_exhaustive()
+    }
 }
 
 pub fn forms(doc: &Html) -> Result<Vec<FormInfo>> {
@@ -254,6 +284,33 @@ pub fn meta_contents(doc: &Html, name: &str, limit: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+
+    #[test]
+    fn debug_form_dan_tautan_tidak_mencetak_query_atau_nilai_hidden() {
+        let html = r#"<form action="/cgi/login?token=RAHASIA" method="get">
+            <input type="hidden" name="authenticity_token" value="RAHASIA">
+        </form>
+        <a href="/download?token=RAHASIA">teks-rahasia</a>"#;
+        let doc = Html::parse_document(html);
+        let parsed_forms = forms(&doc).unwrap();
+        let parsed_links = links(&doc, "a[href]", 5).unwrap();
+
+        // Nilai tetap tersedia bagi replay GET, tetapi Debug hanya struktur.
+        assert_eq!(
+            parsed_forms[0].fields[0].value.as_deref(),
+            Some("RAHASIA")
+        );
+        assert!(parsed_forms[0].action.contains("token=RAHASIA"));
+        assert!(parsed_links[0].href.contains("token=RAHASIA"));
+
+        let debug = format!("{parsed_forms:?} {parsed_links:?}");
+        assert!(!debug.contains("RAHASIA"));
+        assert!(!debug.contains("token="));
+        assert!(!debug.contains("teks-rahasia"));
+        assert!(debug.contains("authenticity_token"));
+        assert!(debug.contains("value_present"));
+    }
 
     #[test]
     fn absolutize_menangani_jenis_href() {
