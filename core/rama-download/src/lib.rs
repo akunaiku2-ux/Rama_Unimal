@@ -6,9 +6,13 @@
 //! diterima bertahan saat koneksi putus dan dilanjutkan dengan
 //! `Range: bytes={N}-` pada percobaan berikutnya (§13 sambung-ulang).
 
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+
+use tokio::sync::Mutex as AsyncMutex;
 
 use rama_http::RamaClient;
 use thiserror::Error;
@@ -35,6 +39,34 @@ pub struct Downloaded {
     pub content_type: Option<String>,
 }
 
+
+/// Mutex per tujuan mencegah dua unduhan dalam proses yang sama menulis
+/// file sementara yang sama. Weak + pembersihan membatasi pertumbuhan registry.
+static DESTINATION_LOCKS: OnceLock<Mutex<HashMap<PathBuf, Weak<AsyncMutex<()>>>>> =
+    OnceLock::new();
+
+fn lock_for_destination(dest: &Path) -> Arc<AsyncMutex<()>> {
+    let parent = dest
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let parent = parent
+        .canonicalize()
+        .unwrap_or_else(|_| parent.to_path_buf());
+    let key = parent.join(dest.file_name().unwrap_or_default());
+    let registry = DESTINATION_LOCKS.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut locks = registry
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    locks.retain(|_, lock| lock.strong_count() > 0);
+    if let Some(lock) = locks.get(&key).and_then(Weak::upgrade) {
+        return lock;
+    }
+    let lock = Arc::new(AsyncMutex::new(()));
+    locks.insert(key, Arc::downgrade(&lock));
+    lock
+}
+
 /// Unduh `url` ke `dest` (induk direktori dibuat bila perlu).
 ///
 /// - `dest` sudah ada → langsung sukses, tanpa permintaan jaringan.
@@ -44,6 +76,14 @@ pub struct Downloaded {
 /// - Hanya status 2xx diterima; status lain tidak menyentuh `dest`
 ///   (`.part` berisi potongan tetap dipertahankan untuk sambung-ulang).
 pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Downloaded> {
+    if let Some(parent) = dest.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    let destination_lock = lock_for_destination(dest);
+    let _guard = destination_lock.lock().await;
+
     if let Ok(meta) = std::fs::metadata(dest) {
         if meta.is_file() {
             return Ok(Downloaded {
@@ -51,11 +91,6 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
                 bytes: meta.len(),
                 content_type: None,
             });
-        }
-    }
-    if let Some(parent) = dest.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
         }
     }
     let mut tmp_name = dest.as_os_str().to_os_string();
@@ -205,6 +240,32 @@ mod tests {
         let mut name = dest.as_os_str().to_os_string();
         name.push(".part");
         PathBuf::from(name)
+    }
+
+
+    #[test]
+    fn unduhan_serentak_ke_tujuan_sama_hanya_mengirim_satu_permintaan() {
+        block_on(async {
+            let isi = b"%PDF-1.4 isi tunggal";
+            let (base, mut rx) = serve_urut(vec![respons("200 OK", &[], isi)]).await;
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("serentak.pdf");
+            let client = fast_client();
+            let url = format!("{base}/x.pdf");
+
+            let (pertama, kedua) = tokio::join!(
+                download(&client, &url, &dest),
+                download(&client, &url, &dest)
+            );
+            let pertama = pertama.unwrap();
+            let kedua = kedua.unwrap();
+
+            assert_eq!(pertama.bytes, isi.len() as u64);
+            assert_eq!(kedua.bytes, isi.len() as u64);
+            assert_eq!(std::fs::read(&dest).unwrap(), isi);
+            let _ = rx.recv().await.unwrap();
+            assert!(rx.try_recv().is_err(), "hanya satu GET boleh memakai file sementara");
+        });
     }
 
     #[test]
