@@ -158,6 +158,31 @@ fn probe_tidak_mengikuti_pengalihan_tetapi_get_mengikuti() {
 }
 
 #[test]
+fn post_login_tidak_mengikuti_redirect_307_ke_path_lain() {
+    block_on(async {
+        let (base, mut rx) = serve(vec![response(
+            "307 Temporary Redirect",
+            &[("Location", "/cgi/users/home")],
+            "",
+        )])
+        .await;
+        let client = RamaClient::new(MethodPolicy::LoginOnly, fast_config()).unwrap();
+        let fetched = client
+            .send(
+                Method::POST,
+                &format!("{base}/cgi/users/login"),
+                true,
+                false,
+            )
+            .await
+            .unwrap();
+        assert_eq!(fetched.status, 307);
+        let request = rx.recv().await.unwrap();
+        assert!(request.starts_with("POST /cgi/users/login HTTP/1.1"));
+    });
+}
+
+#[test]
 fn backoff_429_menghormati_retry_after_lalu_berhasil() {
     block_on(async {
         let (base, mut rx) = serve(vec![

@@ -77,7 +77,19 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
         let hasil = client.get_bytes_to(url, offset, &mut tulis).await;
         drop(tulis);
         drop(file);
-        let (status, ct) = hasil?;
+        let (status, ct) = match hasil {
+            Ok(response) => response,
+            Err(error @ rama_http::Error::InvalidRangeResponse(_)) => {
+                // Respons 206 yang tidak konsisten tidak boleh meninggalkan
+                // byte yang belum tervalidasi di depan offset lama.
+                OpenOptions::new()
+                    .write(true)
+                    .open(&tmp)?
+                    .set_len(offset)?;
+                return Err(Error::Http(error));
+            }
+            Err(error) => return Err(Error::Http(error)),
+        };
         match status {
             200 if offset > 0 => {
                 // Server mengabaikan `Range`: `.part` kini [lama][penuh] —
@@ -275,6 +287,32 @@ mod tests {
             .await;
             let tmp = tempfile::tempdir().unwrap();
             let dest = tmp.path().join("range-salah.pdf");
+            let part = part_path(&dest);
+            std::fs::write(&part, b"AAA").unwrap();
+
+            let err = download(&fast_client(), &format!("{base}/x.pdf"), &dest)
+                .await
+                .unwrap_err();
+            assert!(matches!(
+                err,
+                Error::Http(rama_http::Error::InvalidRangeResponse(_))
+            ));
+            assert_eq!(std::fs::read(&part).unwrap(), b"AAA");
+            assert!(!dest.exists());
+        });
+    }
+
+    #[test]
+    fn rentang_tidak_lengkap_ditolak_dan_part_dipulihkan() {
+        block_on(async {
+            let (base, _rx) = serve_urut(vec![respons(
+                "206 Partial Content",
+                &[("Content-Range", "bytes 3-4/6")],
+                b"BB",
+            )])
+            .await;
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("range-tidak-lengkap.pdf");
             let part = part_path(&dest);
             std::fs::write(&part, b"AAA").unwrap();
 

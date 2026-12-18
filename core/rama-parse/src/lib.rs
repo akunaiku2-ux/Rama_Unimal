@@ -83,8 +83,6 @@ pub struct FieldInfo {
     pub tag: String,
     pub name: String,
     pub kind: String,
-    /// Hanya untuk input tersembunyi (nilai konfigurasi, bukan data pribadi).
-    pub value: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,17 +108,9 @@ pub fn forms(doc: &Html) -> Result<Vec<FormInfo>> {
             }
             let tag = field.value().name().to_string();
             let kind = field.value().attr("type").unwrap_or(&tag).to_string();
-            let value = if tag == "input" && kind == "hidden" {
-                field.value().attr("value").map(str::to_string)
-            } else {
-                None
-            };
-            fields.push(FieldInfo {
-                tag,
-                name,
-                kind,
-                value,
-            });
+            // Nilai field tidak disimpan, termasuk input hidden:
+            // nilainya dapat berupa token CSRF atau penanda sesi.
+            fields.push(FieldInfo { tag, name, kind });
         }
         out.push(FormInfo {
             action,
@@ -222,9 +212,8 @@ mod tests {
         assert_eq!(names, vec!["dataset", "q"]);
         let hidden = &form.fields[0];
         assert_eq!(hidden.kind, "hidden");
-        assert_eq!(hidden.value.as_deref(), Some("eprint"));
-        // Input teks biasa tidak menyimpan nilai.
-        assert_eq!(form.fields[1].value, None);
+        assert_eq!(form.fields[0].name, "dataset");
+        assert_eq!(form.fields[1].name, "q");
     }
 
     #[test]

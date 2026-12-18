@@ -358,21 +358,34 @@ impl RamaClient {
             SendOutcome::Response(mut resp) => {
                 let code = resp.status().as_u16();
                 let content_type = header_str(&resp, CONTENT_TYPE);
-                if code == 206 {
+                let expected_range_bytes = if code == 206 {
                     let content_range = header_str(&resp, CONTENT_RANGE);
-                    if offset == 0
-                        || !content_range
-                            .as_deref()
-                            .is_some_and(|value| content_range_starts_at(value, offset))
-                    {
+                    let expected = content_range
+                        .as_deref()
+                        .and_then(|value| content_range_length(value, offset))
+                        .ok_or_else(|| Error::InvalidRangeResponse(url.to_string()))?;
+                    if resp.content_length().is_some_and(|length| length != expected) {
                         return Err(Error::InvalidRangeResponse(url.to_string()));
                     }
-                }
-                // Hanya respons penuh awal (200) atau potongan yang tepat
-                // (206 + Content-Range tervalidasi) boleh ditulis ke .part.
-                if (code == 200 && offset == 0) || (code == 206 && offset > 0) {
+                    Some(expected)
+                } else {
+                    None
+                };
+                // Hanya respons penuh awal (200) atau rentang yang mencakup
+                // seluruh sisa objek (206 + panjang badan tepat) boleh ditulis.
+                if (code == 200 && offset == 0) || expected_range_bytes.is_some() {
+                    let mut received = 0u64;
                     while let Some(potongan) = resp.chunk().await? {
+                        received = received
+                            .checked_add(potongan.len() as u64)
+                            .ok_or_else(|| Error::InvalidRangeResponse(url.to_string()))?;
+                        if expected_range_bytes.is_some_and(|expected| received > expected) {
+                            return Err(Error::InvalidRangeResponse(url.to_string()));
+                        }
                         tulis(&potongan)?;
+                    }
+                    if expected_range_bytes.is_some_and(|expected| received != expected) {
+                        return Err(Error::InvalidRangeResponse(url.to_string()));
                     }
                 }
                 Ok((code, content_type))
@@ -411,7 +424,13 @@ impl RamaClient {
         let _permit = self.gate.acquire().await.map_err(|_| Error::GateClosed)?;
         self.wait_turn().await;
 
-        let client = if follow { &self.follow } else { &self.probe };
+        // POST login tidak boleh mengikuti redirect: 307/308 dapat
+        // mengulang badan POST ke path lain pada origin yang sama.
+        let client = if follow && (*method == Method::GET || *method == Method::HEAD) {
+            &self.follow
+        } else {
+            &self.probe
+        };
         let mut attempt = 0u32;
         // Galat transport (putus, reset, timeout, TLS) =3 kali percobaan
         // dengan backoff — jaringan berfluktuasi tak langsung menjadi
@@ -525,28 +544,27 @@ pub fn backoff_duration(attempt: u32, retry_after: Option<u64>, jitter: u64) -> 
     Duration::from_secs(with_jitter.min(60))
 }
 
-fn content_range_starts_at(value: &str, expected_start: u64) -> bool {
-    let Some(value) = value.strip_prefix("bytes ") else {
-        return false;
-    };
-    let Some((range, total)) = value.split_once('/') else {
-        return false;
-    };
-    let Some((start, end)) = range.split_once('-') else {
-        return false;
-    };
-    let (Ok(start), Ok(end)) = (start.parse::<u64>(), end.parse::<u64>()) else {
-        return false;
-    };
-    start == expected_start
-        && end >= start
-        && (total == "*" || total.parse::<u64>().is_ok_and(|length| length > end))
+fn content_range_length(value: &str, expected_start: u64) -> Option<u64> {
+    let value = value.strip_prefix("bytes ")?;
+    let (range, total) = value.split_once('/')?;
+    let (start, end) = range.split_once('-')?;
+    let start = start.parse::<u64>().ok()?;
+    let end = end.parse::<u64>().ok()?;
+    let total = total.parse::<u64>().ok()?;
+    if start != expected_start || end < start || end.checked_add(1) != Some(total) {
+        return None;
+    }
+    end.checked_sub(start)?.checked_add(1)
 }
 
 fn same_origin(previous: &reqwest::Url, next: &reqwest::Url) -> bool {
     previous.scheme() == next.scheme()
         && previous.host_str() == next.host_str()
         && previous.port_or_known_default() == next.port_or_known_default()
+        && previous.username().is_empty()
+        && previous.password().is_none()
+        && next.username().is_empty()
+        && next.password().is_none()
 }
 
 fn header_str(resp: &reqwest::Response, name: reqwest::header::HeaderName) -> Option<String> {
@@ -624,20 +642,23 @@ mod tests {
         let host_lain = reqwest::Url::parse("https://evil.example/cgi/detail").unwrap();
         let downgrade = reqwest::Url::parse("http://rama.unimal.ac.id/cgi/detail").unwrap();
         let port_lain = reqwest::Url::parse("https://rama.unimal.ac.id:8443/cgi/detail").unwrap();
+        let userinfo = reqwest::Url::parse("https://user@rama.unimal.ac.id/cgi/detail").unwrap();
         assert!(same_origin(&asal, &path_sama));
         assert!(!same_origin(&asal, &host_lain));
         assert!(!same_origin(&asal, &downgrade));
         assert!(!same_origin(&asal, &port_lain));
+        assert!(!same_origin(&asal, &userinfo));
     }
 
     #[test]
     fn content_range_harus_dimulai_dari_offset_yang_diminta() {
-        assert!(content_range_starts_at("bytes 3-5/6", 3));
-        assert!(content_range_starts_at("bytes 3-5/*", 3));
-        assert!(!content_range_starts_at("bytes 2-5/6", 3));
-        assert!(!content_range_starts_at("bytes 3-2/6", 3));
-        assert!(!content_range_starts_at("items 3-5/6", 3));
-        assert!(!content_range_starts_at("bytes 3-5/5", 3));
+        assert_eq!(content_range_length("bytes 3-5/6", 3), Some(3));
+        assert_eq!(content_range_length("bytes 3-5/*", 3), None);
+        assert_eq!(content_range_length("bytes 3-4/6", 3), None);
+        assert_eq!(content_range_length("bytes 2-5/6", 3), None);
+        assert_eq!(content_range_length("bytes 3-2/6", 3), None);
+        assert_eq!(content_range_length("items 3-5/6", 3), None);
+        assert_eq!(content_range_length("bytes 3-5/5", 3), None);
     }
 
     #[test]

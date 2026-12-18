@@ -61,8 +61,6 @@ pub struct FieldInfo {
     pub tag: String,
     pub name: String,
     pub kind: String,
-    /// Hanya untuk input tersembunyi (nilai konfigurasi, bukan data pribadi).
-    pub value: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -87,17 +85,9 @@ pub fn forms(doc: &Html) -> Result<Vec<FormInfo>> {
             }
             let tag = field.value().name().to_string();
             let kind = field.value().attr("type").unwrap_or(&tag).to_string();
-            let value = if tag == "input" && kind == "hidden" {
-                field.value().attr("value").map(str::to_string)
-            } else {
-                None
-            };
-            fields.push(FieldInfo {
-                tag,
-                name,
-                kind,
-                value,
-            });
+            // Jangan simpan nilai field, termasuk input hidden yang
+            // mungkin berisi token CSRF atau penanda sesi.
+            fields.push(FieldInfo { tag, name, kind });
         }
         out.push(FormInfo {
             action,
