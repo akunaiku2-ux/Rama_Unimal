@@ -115,7 +115,7 @@ fn url_diizinkan(url: &str) -> bool {
         return false;
     };
     let authority = remainder
-        .split(|character| matches!(character, '/' | '?' | '#'))
+        .split(['/', '?', '#'])
         .next()
         .unwrap_or_default();
 
