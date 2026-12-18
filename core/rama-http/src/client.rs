@@ -428,7 +428,7 @@ impl RamaClient {
         self.wait_turn().await;
 
         // POST login tidak boleh mengikuti redirect: 307/308 dapat
-        // mengulang badan POST ke path lain pada origin yang sama.
+        // mengulang permintaan POST dan header otorisasi ke path lain pada origin yang sama.
         let client = if follow && (*method == Method::GET || *method == Method::HEAD) {
             &self.follow
         } else {
