@@ -2,9 +2,9 @@
 //! pencarian, OAI-PMH, ekspor, halaman item + berkas, dan halaman login
 //! (tampilan anonim). Setiap laporan melewati sanitisasi sebelum ditulis.
 
+use rama_sanitize::safe_url;
 use regex::Regex;
 use scraper::Html;
-use rama_sanitize::safe_url;
 
 use crate::client::{InspectClient, MethodPolicy};
 use crate::error::Result;
@@ -558,10 +558,7 @@ fn inspect_item_and_exports(
     }
     for link in &export_links {
         let full = absolutize(&ctx.base, &link.href);
-        export_report.push_str(&format!(
-            "\n### `{}`\n\n",
-            safe_url(&link.href)
-        ));
+        export_report.push_str(&format!("\n### `{}`\n\n", safe_url(&link.href)));
         match get_ok(client, &full) {
             Ok(response) => {
                 export_report.push_str(&format!(
