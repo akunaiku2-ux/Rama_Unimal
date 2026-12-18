@@ -18,6 +18,9 @@ pub fn re(pattern: &str) -> Result<Regex> {
 
 /// Memotong teks pada batas karakter aman (multi-byte).
 pub fn clip(text: &str, max: usize) -> String {
+    if max == 0 {
+        return String::new();
+    }
     let squashed = squash(text);
     if squashed.chars().count() <= max {
         return squashed;
@@ -39,6 +42,9 @@ pub struct LinkInfo {
 
 pub fn links(doc: &Html, selector: &str, limit: usize) -> Result<Vec<LinkInfo>> {
     let selector = sel(selector)?;
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
     let mut out = Vec::new();
     for element in doc.select(&selector) {
         let href = element.value().attr("href").unwrap_or_default().to_string();
@@ -101,6 +107,9 @@ pub fn forms(doc: &Html) -> Result<Vec<FormInfo>> {
 /// Judul bagian h1–h3 (dipakai untuk peta halaman; teks struktural).
 pub fn headings(doc: &Html, limit: usize) -> Result<Vec<String>> {
     let selector = sel("h1, h2, h3")?;
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
     let mut out = Vec::new();
     for element in doc.select(&selector) {
         let text = clip(&element.text().collect::<String>(), 120);
@@ -116,6 +125,9 @@ pub fn headings(doc: &Html, limit: usize) -> Result<Vec<String>> {
 
 /// URL internal yang muncul di dalam skrip/blok data — kandidat endpoint AJAX.
 pub fn cgi_urls_in_page(body: &str, limit: usize) -> Vec<String> {
+    if limit == 0 {
+        return Vec::new();
+    }
     let Ok(re) = Regex::new(r#"["'](/cgi/[^"'<> \t]+)"#) else {
         return Vec::new();
     };
@@ -255,6 +267,17 @@ mod tests {
         assert_eq!(clip("abc", 10), "abc");
         assert_eq!(clip("abcdef", 4), "abc…");
         assert_eq!(clip("áéí", 10), "áéí");
+    }
+
+    #[test]
+    fn batas_nol_menghasilkan_keluaran_kosong() {
+        let doc = Html::parse_document(
+            "<html><body><h1>Judul</h1><a href='/x'>Tautan</a></body></html>",
+        );
+        assert_eq!(clip("teks", 0), "");
+        assert!(links(&doc, "a", 0).unwrap().is_empty());
+        assert!(headings(&doc, 0).unwrap().is_empty());
+        assert!(cgi_urls_in_page(r#""/cgi/search/simple""#, 0).is_empty());
     }
 
     #[test]

@@ -4,8 +4,12 @@
 //! native & audit); JSON cukup untuk skala penyimpanan per pengguna. Penulisan
 //! atomik (tmp lalu rename) agar berkas tidak setengah jadi saat crash.
 
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
 use rama_types::ItemSummary;
 use thiserror::Error;
@@ -110,9 +114,28 @@ fn validate_id(id: &str) -> Result<()> {
 
 /// Tulis via berkas tmp lalu rename (atomik pada sistem berkas yang sama).
 fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, data)?;
-    fs::rename(&tmp, path)?;
+    // Nama sementara unik mencegah dua penulisan item yang sama saling
+    // menimpa file .tmp sebelum salah satunya selesai.
+    let suffix = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
+    let tmp = path.with_extension(format!(
+        "json.{}.{}.tmp",
+        std::process::id(),
+        suffix
+    ));
+    let hasil = (|| -> std::io::Result<()> {
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
+        file.write_all(data)?;
+        file.sync_all()?;
+        fs::rename(&tmp, path)?;
+        Ok(())
+    })();
+    if let Err(error) = hasil {
+        let _ = fs::remove_file(&tmp);
+        return Err(Error::Io(error));
+    }
     Ok(())
 }
 
@@ -155,6 +178,30 @@ mod tests {
         assert!(store.remove_item("110").unwrap());
         assert!(!store.remove_item("110").unwrap(), "kedua kali = tidak ada");
         assert_eq!(store.list_items().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn penulisan_serentak_ke_id_yang_sama_tetap_json_valid() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = Store::new(tmp.path());
+        let mut workers = Vec::new();
+        for index in 0..8 {
+            let store = store.clone();
+            workers.push(std::thread::spawn(move || {
+                store.save_item(&karya("110", &format!("Judul {index}")))
+            }));
+        }
+        for worker in workers {
+            worker.join().unwrap().unwrap();
+        }
+        let item = store.load_item("110").unwrap().unwrap();
+        assert!(item.title.starts_with("Judul "));
+        let files: Vec<_> = fs::read_dir(store.items_dir())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(files.len(), 1, "file sementara harus dibersihkan");
+        assert_eq!(files[0].to_string_lossy(), "110.json");
     }
 
     #[test]
