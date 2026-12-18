@@ -33,6 +33,9 @@ pub enum Error {
 
     #[error("gerbang konkurensi tertutup")]
     GateClosed,
+
+    #[error("respons rentang byte tidak sesuai untuk {0}")]
+    InvalidRangeResponse(String),
 }
 
 /// Klasifikasi galat reqwest: DNS / TLS / timeout / lainnya — penyebab

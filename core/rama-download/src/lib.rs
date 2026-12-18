@@ -86,7 +86,8 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
                 offset = 0;
                 continue;
             }
-            200..=299 => break ct,
+            200 if offset == 0 => break ct,
+            206 if offset > 0 => break ct,
             416 if offset > 0 => {
                 // Offset melebihi ukuran berkas — mulai ulang dari nol.
                 std::fs::remove_file(&tmp)?;
@@ -260,6 +261,32 @@ mod tests {
                 request.contains("range: bytes=3-"),
                 "header Range wajib menyambung dari offset .part: {request}"
             );
+        });
+    }
+
+    #[test]
+    fn content_range_yang_tidak_sesuai_ditolak_tanpa_mengubah_part() {
+        block_on(async {
+            let (base, _rx) = serve_urut(vec![respons(
+                "206 Partial Content",
+                &[("Content-Range", "bytes 2-5/6")],
+                b"BBBB",
+            )])
+            .await;
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("range-salah.pdf");
+            let part = part_path(&dest);
+            std::fs::write(&part, b"AAA").unwrap();
+
+            let err = download(&fast_client(), &format!("{base}/x.pdf"), &dest)
+                .await
+                .unwrap_err();
+            assert!(matches!(
+                err,
+                Error::Http(rama_http::Error::InvalidRangeResponse(_))
+            ));
+            assert_eq!(std::fs::read(&part).unwrap(), b"AAA");
+            assert!(!dest.exists());
         });
     }
 
