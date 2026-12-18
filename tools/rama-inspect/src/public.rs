@@ -94,7 +94,7 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
         report.push_str("- tidak ada\n");
     }
     for alt in &alternates {
-        report.push_str(&format!("- `{}`\n", alt.href));
+        report.push_str(&format!("- `{}`\n", safe_url(&alt.href)));
     }
 
     report.push_str("\n## Kandidat endpoint AJAX (ditemukan di HTML/skrip)\n\n");
@@ -125,7 +125,8 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                     )
                 };
                 report.push_str(&format!(
-                    "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Tipe: {}\n- {}\n",
+                    "\n### `{}`\n\n- Status: {} · URL akhir: `{}` · Tipe: {}\n- {}\n",
+                    safe_url(candidate),
                     response.status,
                     safe_url(&response.url),
                     response.content_type.as_deref().unwrap_or("-"),
@@ -133,7 +134,7 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                 ));
             }
             Err(err) => {
-                report.push_str(&format!("\n### `{candidate}`\n\n- Gagal: {err}\n"));
+                report.push_str(&format!("\n### `{}`\n\n- Gagal: {err}\n", safe_url(candidate)));
             }
         }
     }
@@ -272,14 +273,15 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     )
                 };
                 report.push_str(&format!(
-                    "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Panjang: {}\n- {}\n",
+                    "\n### `{}`\n\n- Status: {} · URL akhir: `{}` · Panjang: {}\n- {}\n",
+                    safe_url(candidate),
                     response.status,
                     safe_url(&response.url),
                     response.body.len(),
                     shape
                 ));
             }
-            Err(err) => report.push_str(&format!("\n### `{candidate}`\n\n- Gagal: {err}\n")),
+            Err(err) => report.push_str(&format!("\n### `{}`\n\n- Gagal: {err}\n", safe_url(candidate))),
         }
     }
 
@@ -322,7 +324,7 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     for form in forms(&doc)? {
         report.push_str(&format!(
             "- Form: action=`{}` method={}\n",
-            form.action, form.method
+            safe_url(&form.action), form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
@@ -374,7 +376,7 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     for form in forms(&adv_doc)? {
         report.push_str(&format!(
             "- Form: action=`{}` method={}\n",
-            form.action, form.method
+            safe_url(&form.action), form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
@@ -512,7 +514,7 @@ fn inspect_item_and_exports(
             Ok(p) => {
                 let mut line = format!("status {}", p.status);
                 if let Some(location) = &p.location {
-                    line.push_str(&format!(" → Location: `{location}`"));
+                    line.push_str(&format!(" → Location: `{}`", safe_url(location)));
                 }
                 if p.status == 404 {
                     // EPrints kadang menolak HEAD atau nama berkas; coba GET
@@ -601,7 +603,7 @@ fn inspect_item_and_exports(
             continue;
         }
         let full = absolutize(&ctx.base, &alt.href);
-        export_report.push_str(&format!("\n### Feed `{}`\n\n", alt.href));
+        export_report.push_str(&format!("\n### Feed `{}`\n\n", safe_url(&alt.href)));
         match get_ok(client, &full) {
             Ok(response) => {
                 export_report.push_str(&format!(
@@ -710,7 +712,7 @@ fn inspect_login_page(
         found = true;
         report.push_str(&format!(
             "- action=`{}` method={}\n",
-            form.action, form.method
+            safe_url(&form.action), form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
