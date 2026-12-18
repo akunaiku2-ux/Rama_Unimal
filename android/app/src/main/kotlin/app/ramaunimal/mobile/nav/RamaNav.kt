@@ -19,8 +19,10 @@ object ScreenKey {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val DETAIL_PREFIX = "detail:"
+
     /** Layar baca PDF (F5) — tanpa berkas (unduh contoh di layar). */
     const val READER = "reader"
+
     /** Prefiks layar baca dengan berkas hasil unduh (`reader:<path>`). */
     const val READER_PREFIX = "reader:"
 
@@ -31,7 +33,9 @@ object ScreenKey {
 }
 
 /** Tab tingkat atas sesuai urutan NavigationBar. */
-enum class Tab(val key: String) {
+enum class Tab(
+    val key: String,
+) {
     Home(ScreenKey.HOME),
     Browse(ScreenKey.BROWSE),
     Library(ScreenKey.LIBRARY),
@@ -57,20 +61,22 @@ object NavModel {
     }
 
     /** Tab yang aktif — selalu elemen pertama tumpukan. */
-    fun tabOf(stack: List<String>): Tab =
-        Tab.entries.firstOrNull { it.key == stack.firstOrNull() } ?: Tab.Home
+    fun tabOf(stack: List<String>): Tab = Tab.entries.firstOrNull { it.key == stack.firstOrNull() } ?: Tab.Home
 
     /** Pindah tab: tumpukan diatur ulang ke akar tab tersebut. */
-    fun selectTab(stack: List<String>, tab: Tab): List<String> =
-        if (stack.size == 1 && stack.first() == tab.key) stack else listOf(tab.key)
+    fun selectTab(
+        stack: List<String>,
+        tab: Tab,
+    ): List<String> = if (stack.size == 1 && stack.first() == tab.key) stack else listOf(tab.key)
 
     /** Dorong layar baru; kunci yang sudah berada di puncak diabaikan. */
-    fun push(stack: List<String>, key: String): List<String> =
-        if (stack.lastOrNull() == key) stack else stack + key
+    fun push(
+        stack: List<String>,
+        key: String,
+    ): List<String> = if (stack.lastOrNull() == key) stack else stack + key
 
     /** Kembali satu langkah; akar tab tidak dapat dibuang. */
-    fun pop(stack: List<String>): List<String> =
-        if (stack.size > 1) stack.dropLast(1) else stack
+    fun pop(stack: List<String>): List<String> = if (stack.size > 1) stack.dropLast(1) else stack
 
     fun canPop(stack: List<String>): Boolean = stack.size > 1
 }

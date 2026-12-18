@@ -39,10 +39,10 @@ import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.mobile.R
 import app.ramaunimal.mobile.library.LibraryStore
 import app.ramaunimal.mobile.ui.components.EmptyState
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Tab Tersimpan — daftar PDF yang sudah diunduh ke folder baca aplikasi
@@ -62,9 +62,10 @@ fun LibraryRoute(
     var akanHapus by remember { mutableStateOf<File?>(null) }
 
     LaunchedEffect(muatUlang) {
-        berkas = withContext(Dispatchers.IO) {
-            LibraryStore.daftarPdf(LibraryStore.folder(context.filesDir))
-        }
+        berkas =
+            withContext(Dispatchers.IO) {
+                LibraryStore.daftarPdf(LibraryStore.folder(context.filesDir))
+            }
     }
 
     Scaffold(
@@ -72,9 +73,10 @@ fun LibraryRoute(
         modifier = modifier.fillMaxSize(),
         topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_library)) }) },
     ) { innerPadding ->
-        val contentModifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
+        val contentModifier =
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         if (berkas.isEmpty()) {
             EmptyState(
                 icon = Sym.Bookmark,
@@ -89,10 +91,11 @@ fun LibraryRoute(
             ) {
                 items(berkas, key = { it.absolutePath }) { file ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenReader(file.absolutePath) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenReader(file.absolutePath) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -109,15 +112,16 @@ fun LibraryRoute(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = stringResource(
-                                    R.string.library_meta,
-                                    file.length() / 1024L,
-                                    DateUtils.formatDateTime(
-                                        context,
-                                        file.lastModified(),
-                                        DateUtils.FORMAT_SHOW_DATE,
+                                text =
+                                    stringResource(
+                                        R.string.library_meta,
+                                        file.length() / 1024L,
+                                        DateUtils.formatDateTime(
+                                            context,
+                                            file.lastModified(),
+                                            DateUtils.FORMAT_SHOW_DATE,
+                                        ),
                                     ),
-                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

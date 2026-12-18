@@ -66,13 +66,14 @@ fun HomeRoute(
 
     LaunchedEffect(muatUlang) {
         feed = LoadState.Loading
-        feed = try {
-            LoadState.Ok(muatDenganUlang { RamaCore.browseHome() })
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            LoadState.Err(e.message.orEmpty())
-        }
+        feed =
+            try {
+                LoadState.Ok(muatDenganUlang { RamaCore.browseHome() })
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LoadState.Err(e.message.orEmpty())
+            }
     }
 
     Scaffold(
@@ -99,27 +100,36 @@ fun HomeRoute(
         },
     ) { innerPadding ->
         when (val s = feed) {
-            is LoadState.Loading -> LoadingBox(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            )
+            is LoadState.Loading -> {
+                LoadingBox(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                )
+            }
 
-            is LoadState.Err -> ErrorBox(
-                message = s.message.ifBlank { stringResource(R.string.load_error) },
-                onRetry = { muatUlang++ },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            )
+            is LoadState.Err -> {
+                ErrorBox(
+                    message = s.message.ifBlank { stringResource(R.string.load_error) },
+                    onRetry = { muatUlang++ },
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                )
+            }
 
-            is LoadState.Ok -> HomeContent(
-                feed = s.data,
-                onOpenDetail = onOpenDetail,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            )
+            is LoadState.Ok -> {
+                HomeContent(
+                    feed = s.data,
+                    onOpenDetail = onOpenDetail,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                )
+            }
         }
     }
 }
@@ -184,8 +194,7 @@ private fun HomeContent(
 
 /** Nomor eprint dari URL karya (`…/id/eprint/<n>/…` → `<n>`), sejajar
  *  `eprint_id_from_href` pada inti Rust. */
-private fun idDariUrl(url: String): String =
-    url.substringAfter("/id/eprint/", "").trim('/').substringBefore('/')
+private fun idDariUrl(url: String): String = url.substringAfter("/id/eprint/", "").trim('/').substringBefore('/')
 
 /** Baris peringkat untuk bagian Terpopuler. */
 @Composable
@@ -197,10 +206,11 @@ private fun RankedRow(
     onClick: (() -> Unit)?,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

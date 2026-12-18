@@ -26,8 +26,14 @@ import kotlinx.coroutines.delay
  */
 sealed interface LoadState<out T> {
     data object Loading : LoadState<Nothing>
-    data class Ok<T>(val data: T) : LoadState<T>
-    data class Err(val message: String) : LoadState<Nothing>
+
+    data class Ok<T>(
+        val data: T,
+    ) : LoadState<T>
+
+    data class Err(
+        val message: String,
+    ) : LoadState<Nothing>
 }
 
 /**
@@ -35,7 +41,10 @@ sealed interface LoadState<out T> {
  * antar percobaan. Gangguan sesaat Wi-Fi tak langsung menjadi layar galat;
  * setelah semua percobaan habis, galat terakhir diteruskan ke atas (D-032).
  */
-suspend fun <T> muatDenganUlang(percobaan: Int = 3, block: suspend () -> T): T {
+suspend fun <T> muatDenganUlang(
+    percobaan: Int = 3,
+    block: suspend () -> T,
+): T {
     var jeda = 750L
     var percobaanKe = 1
     while (true) {
@@ -75,9 +84,10 @@ fun ErrorBox(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

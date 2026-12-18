@@ -25,7 +25,6 @@ import uniffi.rama.searchItems as ffiSearchItems
  * UniFFI bila gagal — pemanggil wajib menangkap (tanpa force close, D-029).
  */
 object RamaCore {
-
     /** Versi semantik inti Rust, misalnya "0.1.0". */
     fun coreVersion(): String = ffiCoreVersion()
 
@@ -36,8 +35,10 @@ object RamaCore {
      * [LoginOutcome.reason] — `"auth" | "network" | "budget" | "internal"`
      * — bukan exception.
      */
-    suspend fun loginDashboard(username: String, password: String): LoginOutcome =
-        ffiLoginDashboard(username, password)
+    suspend fun loginDashboard(
+        username: String,
+        password: String,
+    ): LoginOutcome = ffiLoginDashboard(username, password)
 
     /** Beranda nyata: karya terbaru + top unduhan + top penulis. */
     suspend fun browseHome(): HomeFeed = ffiBrowseHome()
@@ -46,26 +47,28 @@ object RamaCore {
      * Entri indeks kategori jelajah. [category] ∈
      * `"year" | "subjects" | "divisions" | "creators"`.
      */
-    suspend fun browseIndex(category: String): List<CategoryEntry> =
-        ffiBrowseIndex(category)
+    suspend fun browseIndex(category: String): List<CategoryEntry> = ffiBrowseIndex(category)
 
     /** Tahun-tahun pada halaman hub divisi (`/view/divisions/<slug>/`). */
-    suspend fun browseDivisionYears(pageUrl: String): List<CategoryEntry> =
-        ffiBrowseDivisionYears(pageUrl)
+    suspend fun browseDivisionYears(pageUrl: String): List<CategoryEntry> = ffiBrowseDivisionYears(pageUrl)
 
     /**
      * Daftar karya pada halaman view — otomatis jatuh ke RSS exportview
      * bila halaman melebihi batas server. [limit] maksimum 500.
      */
-    suspend fun browseList(pageUrl: String, limit: UInt): List<BrowseItem> =
-        ffiBrowseList(pageUrl, limit)
+    suspend fun browseList(
+        pageUrl: String,
+        limit: UInt,
+    ): List<BrowseItem> = ffiBrowseList(pageUrl, limit)
 
     /** Semua karya suatu tahun (RSS exportview, jumlah penuh). */
     suspend fun browseYear(year: String): List<BrowseItem> = ffiBrowseYear(year)
 
     /** Pencarian katalog; [offset] = 0u untuk halaman pertama (20/hal). */
-    suspend fun searchItems(query: String, offset: UInt): SearchPageF =
-        ffiSearchItems(query, offset)
+    suspend fun searchItems(
+        query: String,
+        offset: UInt,
+    ): SearchPageF = ffiSearchItems(query, offset)
 
     /** Detail karya dari JSON export resmi (judul/penulis/berkas unduh). */
     suspend fun itemDetail(id: String): ItemDetail = ffiItemDetail(id)

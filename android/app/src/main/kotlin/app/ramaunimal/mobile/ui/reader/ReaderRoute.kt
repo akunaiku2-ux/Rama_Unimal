@@ -46,14 +46,14 @@ import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.core.designsystem.theme.tabularNumbers
 import app.ramaunimal.mobile.R
 import app.ramaunimal.mobile.core.bridge.RamaCore
-import app.ramaunimal.mobile.reader.PdfPageSource
 import app.ramaunimal.mobile.reader.PageSource
+import app.ramaunimal.mobile.reader.PdfPageSource
 import app.ramaunimal.mobile.reader.ReaderModel
 import app.ramaunimal.mobile.reader.ReaderState
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * URL PDF contoh — tautan nyata dari hasil inspeksi F1 (laporan 06-item,
@@ -128,11 +128,12 @@ fun ReaderRoute(
             model.loading()
             try {
                 val dest = File(context.filesDir, "baca/contoh-panduan.pdf")
-                val (src, jumlah) = withContext(Dispatchers.IO) {
-                    RamaCore.downloadDocument(CONTOH_PDF_URL, dest.absolutePath)
-                    val baru = PdfPageSource(dest)
-                    baru to baru.pageCount
-                }
+                val (src, jumlah) =
+                    withContext(Dispatchers.IO) {
+                        RamaCore.downloadDocument(CONTOH_PDF_URL, dest.absolutePath)
+                        val baru = PdfPageSource(dest)
+                        baru to baru.pageCount
+                    }
                 sumber?.close()
                 sumber = src
                 model.opened(jumlah)
@@ -153,10 +154,11 @@ fun ReaderRoute(
             mengunduh = true
             model.loading()
             try {
-                val (src, jumlah) = withContext(Dispatchers.IO) {
-                    val baru = PdfPageSource(file)
-                    baru to baru.pageCount
-                }
+                val (src, jumlah) =
+                    withContext(Dispatchers.IO) {
+                        val baru = PdfPageSource(file)
+                        baru to baru.pageCount
+                    }
                 sumber?.close()
                 sumber = src
                 model.opened(jumlah)
@@ -205,11 +207,12 @@ fun ReaderRoute(
                     val s = state
                     if (s is ReaderState.Ready) {
                         Text(
-                            text = stringResource(
-                                R.string.reader_page_of,
-                                s.pageIndex + 1,
-                                s.pageCount,
-                            ),
+                            text =
+                                stringResource(
+                                    R.string.reader_page_of,
+                                    s.pageIndex + 1,
+                                    s.pageCount,
+                                ),
                             style = MaterialTheme.typography.titleMedium.tabularNumbers(),
                         )
                     } else {
@@ -227,102 +230,113 @@ fun ReaderRoute(
             )
         },
     ) { innerPadding ->
-        val isi = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
+        val isi =
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         when (val s = state) {
-            is ReaderState.Idle -> KolomTengah(modifier = isi) {
-                Text(
-                    text = stringResource(R.string.reader_idle_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = { mulaiUnduh() },
-                    enabled = !mengunduh,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.reader_download_sample))
+            is ReaderState.Idle -> {
+                KolomTengah(modifier = isi) {
+                    Text(
+                        text = stringResource(R.string.reader_idle_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = { mulaiUnduh() },
+                        enabled = !mengunduh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.reader_download_sample))
+                    }
                 }
             }
 
-            is ReaderState.Loading -> KolomTengah(modifier = isi) {
-                CircularProgressIndicator(modifier = Modifier.size(36.dp))
-                Text(
-                    text = stringResource(R.string.reader_downloading),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            is ReaderState.Loading -> {
+                KolomTengah(modifier = isi) {
+                    CircularProgressIndicator(modifier = Modifier.size(36.dp))
+                    Text(
+                        text = stringResource(R.string.reader_downloading),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
 
-            is ReaderState.Failed -> KolomTengah(modifier = isi) {
-                Text(
-                    text = stringResource(
-                        when (s.reason) {
-                            "empty" -> R.string.reader_error_empty
-                            "render" -> R.string.reader_error_render
-                            "missing" -> R.string.reader_not_found
-                            else -> R.string.reader_error_download
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(onClick = { cobaLagi() }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.reader_retry))
+            is ReaderState.Failed -> {
+                KolomTengah(modifier = isi) {
+                    Text(
+                        text =
+                            stringResource(
+                                when (s.reason) {
+                                    "empty" -> R.string.reader_error_empty
+                                    "render" -> R.string.reader_error_render
+                                    "missing" -> R.string.reader_not_found
+                                    else -> R.string.reader_error_download
+                                },
+                            ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button(onClick = { cobaLagi() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.reader_retry))
+                    }
                 }
             }
 
             is ReaderState.Ready -> {
                 val gambar = bitmap
                 Box(
-                    modifier = isi
-                        .onSizeChanged { lebarPx = it.width }
-                        .pointerInput(s.pageCount) {
-                            detectTransformGestures { _, pan, zoomDelta, _ ->
-                                val zBaru = (zoom * zoomDelta).coerceIn(1f, 4f)
-                                zoom = zBaru
-                                // Geser-pijah aktif hanya saat zoom > 1;
-                                // batas = setengah kelebihan gambar terhadap
-                                // layar (asal tengah) sehingga tepi tak pernah
-                                // meninggalkan viewport. Saat zoom kembali 1,
-                                // batas 0 otomatis men-reset geser (no.20).
-                                val batasX = size.width * (zBaru - 1f) / 2f
-                                val batasY = size.height * (zBaru - 1f) / 2f
-                                geser = Offset(
-                                    (geser.x + pan.x).coerceIn(-batasX, batasX),
-                                    (geser.y + pan.y).coerceIn(-batasY, batasY),
-                                )
-                            }
-                        }
-                        .pointerInput(s.pageIndex) {
-                            detectTapGestures { offset ->
-                                when {
-                                    offset.x < size.width / 3f -> model.previousPage()
-                                    offset.x > size.width * 2f / 3f -> model.nextPage()
+                    modifier =
+                        isi
+                            .onSizeChanged { lebarPx = it.width }
+                            .pointerInput(s.pageCount) {
+                                detectTransformGestures { _, pan, zoomDelta, _ ->
+                                    val zBaru = (zoom * zoomDelta).coerceIn(1f, 4f)
+                                    zoom = zBaru
+                                    // Geser-pijah aktif hanya saat zoom > 1;
+                                    // batas = setengah kelebihan gambar terhadap
+                                    // layar (asal tengah) sehingga tepi tak pernah
+                                    // meninggalkan viewport. Saat zoom kembali 1,
+                                    // batas 0 otomatis men-reset geser (no.20).
+                                    val batasX = size.width * (zBaru - 1f) / 2f
+                                    val batasY = size.height * (zBaru - 1f) / 2f
+                                    geser =
+                                        Offset(
+                                            (geser.x + pan.x).coerceIn(-batasX, batasX),
+                                            (geser.y + pan.y).coerceIn(-batasY, batasY),
+                                        )
                                 }
-                            }
-                        },
+                            }.pointerInput(s.pageIndex) {
+                                detectTapGestures { offset ->
+                                    when {
+                                        offset.x < size.width / 3f -> model.previousPage()
+                                        offset.x > size.width * 2f / 3f -> model.nextPage()
+                                    }
+                                }
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (gambar != null) {
                         Image(
                             bitmap = gambar.asImageBitmap(),
                             contentDescription = null,
-                            modifier = Modifier.graphicsLayer(
-                                scaleX = zoom,
-                                scaleY = zoom,
-                                translationX = geser.x,
-                                translationY = geser.y,
-                            ),
+                            modifier =
+                                Modifier.graphicsLayer(
+                                    scaleX = zoom,
+                                    scaleY = zoom,
+                                    translationX = geser.x,
+                                    translationY = geser.y,
+                                ),
                             contentScale = ContentScale.Fit,
                         )
                     } else {
                         CircularProgressIndicator(modifier = Modifier.size(36.dp))
                     }
                     Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(12.dp)
-                            .fillMaxWidth(),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(12.dp)
+                                .fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         IconButton(
