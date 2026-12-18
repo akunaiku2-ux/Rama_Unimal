@@ -60,6 +60,7 @@ impl From<rama_http::Error> for FfiError {
             rama_http::Error::MethodNotAllowed(_) => FfiError::Network,
             rama_http::Error::BudgetExceeded(_) => FfiError::Budget,
             rama_http::Error::HttpStatus { .. } => FfiError::HttpStatus,
+            rama_http::Error::InvalidRangeResponse(_) => FfiError::DataRusak,
         }
     }
 }
@@ -110,11 +111,26 @@ fn klien() -> Result<&'static RamaClient, FfiError> {
 /// Allowlist host unduhan: hanya RAMA (HTTPS). Pada uji unit diizinkan
 /// juga server lokal in-process (`cfg!(test)`).
 fn url_diizinkan(url: &str) -> bool {
-    if cfg!(test) {
-        return url.starts_with("https://rama.unimal.ac.id/")
-            || url.starts_with("http://127.0.0.1");
+    let Some((scheme, remainder)) = url.split_once("://") else {
+        return false;
+    };
+    let authority = remainder
+        .split(|character| matches!(character, '/' | '?' | '#'))
+        .next()
+        .unwrap_or_default();
+
+    if scheme == "https" && authority == "rama.unimal.ac.id" {
+        return true;
     }
-    url.starts_with("https://rama.unimal.ac.id/")
+
+    // Server lokal hanya diizinkan saat unit test; jangan memakai prefix
+    // longgar yang juga menerima 127.0.0.1.attacker.example.
+    cfg!(test)
+        && scheme == "http"
+        && (authority == "127.0.0.1"
+            || authority.strip_prefix("127.0.0.1:").is_some_and(|port| {
+                !port.is_empty() && port.bytes().all(|byte| byte.is_ascii_digit())
+            }))
 }
 
 /// Naikkan `http://rama.unimal.ac.id/…` → HTTPS (tautan lama di halaman
@@ -732,6 +748,19 @@ mod tests {
     use std::time::{Duration, Instant};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
+
+    #[test]
+    fn allowlist_url_mencocokkan_authority_secara_tepat() {
+        assert!(url_diizinkan("https://rama.unimal.ac.id/"));
+        assert!(url_diizinkan("https://rama.unimal.ac.id/cgi/users/home"));
+        assert!(!url_diizinkan("https://rama.unimal.ac.id.attacker.example/"));
+        assert!(!url_diizinkan("https://rama.unimal.ac.id@attacker.example/"));
+        assert!(!url_diizinkan("http://rama.unimal.ac.id/"));
+        assert!(!url_diizinkan("https://rama.unimal.ac.id:8443/"));
+        assert!(url_diizinkan("http://127.0.0.1:12345/test"));
+        assert!(!url_diizinkan("http://127.0.0.1.attacker.example/test"));
+        assert!(!url_diizinkan("http://127.0.0.1@attacker.example/test"));
+    }
 
     #[test]
     fn semua_ekspor_async_menyatakan_runtime_tokio() {

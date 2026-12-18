@@ -17,8 +17,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use reqwest::header::{
-    CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION, RANGE,
-    RETRY_AFTER, WWW_AUTHENTICATE,
+    CONTENT_RANGE, CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED,
+    LOCATION, RANGE, RETRY_AFTER, WWW_AUTHENTICATE,
 };
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method};
@@ -171,6 +171,7 @@ pub struct RamaClient {
 
 impl RamaClient {
     pub fn new(policy: MethodPolicy, config: ClientConfig) -> Result<Self> {
+        let max_redirects = config.max_redirects as usize;
         let follow = Client::builder()
             .user_agent(&config.user_agent)
             .timeout(config.timeout)
@@ -178,7 +179,18 @@ impl RamaClient {
             // HTTP/1.1 saja — kompatibilitas maksimum dengan penyaring
             // jaringan kampus/lama (D-033); beban muatan aplikasi kecil.
             .http1_only()
-            .redirect(Policy::limited(config.max_redirects as usize))
+            // Redirect hanya boleh tetap pada origin yang sama. Ini mencegah
+            // URL RAMA yang lolos allowlist mengalihkan kredensial/permintaan
+            // ke host lain atau menurunkan HTTPS ke HTTP.
+            .redirect(Policy::custom(move |attempt| {
+                if attempt.previous().len() > max_redirects {
+                    return attempt.error("batas redirect terlampaui");
+                }
+                match attempt.previous().last() {
+                    Some(previous) if same_origin(previous, attempt.url()) => attempt.follow(),
+                    _ => attempt.error("redirect lintas origin ditolak"),
+                }
+            }))
             .build()?;
         let probe = Client::builder()
             .user_agent(&config.user_agent)
@@ -346,7 +358,19 @@ impl RamaClient {
             SendOutcome::Response(mut resp) => {
                 let code = resp.status().as_u16();
                 let content_type = header_str(&resp, CONTENT_TYPE);
-                if (200..300).contains(&code) {
+                if code == 206 {
+                    let content_range = header_str(&resp, CONTENT_RANGE);
+                    if offset == 0
+                        || !content_range
+                            .as_deref()
+                            .is_some_and(|value| content_range_starts_at(value, offset))
+                    {
+                        return Err(Error::InvalidRangeResponse(url.to_string()));
+                    }
+                }
+                // Hanya respons penuh awal (200) atau potongan yang tepat
+                // (206 + Content-Range tervalidasi) boleh ditulis ke .part.
+                if (code == 200 && offset == 0) || (code == 206 && offset > 0) {
                     while let Some(potongan) = resp.chunk().await? {
                         tulis(&potongan)?;
                     }
@@ -501,6 +525,30 @@ pub fn backoff_duration(attempt: u32, retry_after: Option<u64>, jitter: u64) -> 
     Duration::from_secs(with_jitter.min(60))
 }
 
+fn content_range_starts_at(value: &str, expected_start: u64) -> bool {
+    let Some(value) = value.strip_prefix("bytes ") else {
+        return false;
+    };
+    let Some((range, total)) = value.split_once('/') else {
+        return false;
+    };
+    let Some((start, end)) = range.split_once('-') else {
+        return false;
+    };
+    let (Ok(start), Ok(end)) = (start.parse::<u64>(), end.parse::<u64>()) else {
+        return false;
+    };
+    start == expected_start
+        && end >= start
+        && (total == "*" || total.parse::<u64>().is_ok_and(|length| length > end))
+}
+
+fn same_origin(previous: &reqwest::Url, next: &reqwest::Url) -> bool {
+    previous.scheme() == next.scheme()
+        && previous.host_str() == next.host_str()
+        && previous.port_or_known_default() == next.port_or_known_default()
+}
+
 fn header_str(resp: &reqwest::Response, name: reqwest::header::HeaderName) -> Option<String> {
     resp.headers()
         .get(name)
@@ -567,6 +615,29 @@ mod tests {
         assert!(with_jitter >= Duration::from_secs(4));
         assert!(with_jitter <= Duration::from_secs(7));
         assert_eq!(backoff_duration(9, Some(999), 0), Duration::from_secs(60));
+    }
+
+    #[test]
+    fn redirect_hanya_diizinkan_pada_origin_yang_sama() {
+        let asal = reqwest::Url::parse("https://rama.unimal.ac.id/cgi/search").unwrap();
+        let path_sama = reqwest::Url::parse("https://rama.unimal.ac.id/cgi/detail").unwrap();
+        let host_lain = reqwest::Url::parse("https://evil.example/cgi/detail").unwrap();
+        let downgrade = reqwest::Url::parse("http://rama.unimal.ac.id/cgi/detail").unwrap();
+        let port_lain = reqwest::Url::parse("https://rama.unimal.ac.id:8443/cgi/detail").unwrap();
+        assert!(same_origin(&asal, &path_sama));
+        assert!(!same_origin(&asal, &host_lain));
+        assert!(!same_origin(&asal, &downgrade));
+        assert!(!same_origin(&asal, &port_lain));
+    }
+
+    #[test]
+    fn content_range_harus_dimulai_dari_offset_yang_diminta() {
+        assert!(content_range_starts_at("bytes 3-5/6", 3));
+        assert!(content_range_starts_at("bytes 3-5/*", 3));
+        assert!(!content_range_starts_at("bytes 2-5/6", 3));
+        assert!(!content_range_starts_at("bytes 3-2/6", 3));
+        assert!(!content_range_starts_at("items 3-5/6", 3));
+        assert!(!content_range_starts_at("bytes 3-5/5", 3));
     }
 
     #[test]

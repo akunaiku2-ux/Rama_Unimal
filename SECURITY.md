@@ -33,6 +33,6 @@ dilaporkan ke pengelola RAMA, bukan ke repositori ini.
 | Lalu lintas hanya HTTPS | `network_security_config.xml` (`cleartextTrafficPermitted="false"`) |
 | `allowBackup="false"` | `AndroidManifest.xml` |
 | Tanpa telemetri dan iklan | Grafik dependensi hanya berisi AndroidX, Kotlin, JNA, dan UniFFI |
-| Cookie sesi dan kredensial disimpan terenkripsi | Implementasi `SecureStore` dengan Android Keystore |
+| Penyimpanan kredensial/kuki | Tidak disimpan secara persisten; kredensial hanya hidup selama panggilan login dan tidak ditulis ke penyimpanan aplikasi |
 
-Hasil audit akan ada di [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) setelah fase F7; dokumen itu belum ada — lihat [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Hasil audit tersedia di [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). Lihat [docs/LIMITATIONS.md](docs/LIMITATIONS.md) untuk keterbatasan yang masih terbuka.

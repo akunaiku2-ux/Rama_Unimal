@@ -46,6 +46,7 @@ import app.ramaunimal.mobile.ui.components.LoadingBox
 import app.ramaunimal.mobile.ui.components.SectionHeader
 import app.ramaunimal.mobile.ui.components.muatDenganUlang
 import java.io.File
+import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -138,8 +139,15 @@ private fun DetailContent(
                 val namaBersih = file.filename
                     .replace(Regex("[^A-Za-z0-9._-]"), "_")
                     .trim('_')
+                    .take(120)
                     .ifEmpty { "berkas.pdf" }
-                val dest = File(context.filesDir, "baca/$namaBersih")
+                val urlHash = MessageDigest.getInstance("SHA-256")
+                    .digest(file.url.toByteArray(Charsets.UTF_8))
+                    .joinToString("") { byte ->
+                        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+                    }
+                // Nama yang sama dari URL berbeda tidak boleh saling menimpa.
+                val dest = File(context.filesDir, "baca/${urlHash}_$namaBersih")
                 withContext(Dispatchers.IO) {
                     Native.downloadDocument(file.url, dest.absolutePath)
                 }
