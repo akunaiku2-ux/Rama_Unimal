@@ -753,8 +753,12 @@ mod tests {
     fn allowlist_url_mencocokkan_authority_secara_tepat() {
         assert!(url_diizinkan("https://rama.unimal.ac.id/"));
         assert!(url_diizinkan("https://rama.unimal.ac.id/cgi/users/home"));
-        assert!(!url_diizinkan("https://rama.unimal.ac.id.attacker.example/"));
-        assert!(!url_diizinkan("https://rama.unimal.ac.id@attacker.example/"));
+        assert!(!url_diizinkan(
+            "https://rama.unimal.ac.id.attacker.example/"
+        ));
+        assert!(!url_diizinkan(
+            "https://rama.unimal.ac.id@attacker.example/"
+        ));
         assert!(!url_diizinkan("http://rama.unimal.ac.id/"));
         assert!(!url_diizinkan("https://rama.unimal.ac.id:8443/"));
         assert!(url_diizinkan("http://127.0.0.1:12345/test"));
