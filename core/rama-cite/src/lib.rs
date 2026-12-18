@@ -18,10 +18,22 @@ fn bibtex_escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for ch in text.chars() {
         match ch {
-            '\\\\' => out.push_str(r"\\textbackslash{}"),
-            '{' => out.push_str(r"\\{"),
-            '}' => out.push_str(r"\\}"),
-            '
+            '\\' => out.push_str(r"\textbackslash{}"),
+            '{' => out.push_str(r"\{"),
+            '}' => out.push_str(r"\}"),
+            '$' => out.push_str(r"\$"),
+            '&' => out.push_str(r"\&"),
+            '%' => out.push_str(r"\%"),
+            '#' => out.push_str(r"\#"),
+            '_' => out.push_str(r"\_"),
+            '~' => out.push_str(r"\textasciitilde{}"),
+            '^' => out.push_str(r"\textasciicircum{}"),
+            c if c.is_control() => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
 
 /// Kunci BibTeX: hanya karakter ASCII alfanumerik.
 fn bibtex_key(id: &str) -> String {
@@ -126,14 +138,14 @@ mod tests {
     #[test]
     fn bibtex_escape_semua_karakter_khusus_dan_perintah_tex() {
         let mut item = karya();
-        item.title = r"100%_test & $5 #1 ~ ^ \\input{rahasia}".to_string();
+        item.title = r"100%_test & $5 #1 ~ ^ \input{rahasia}".to_string();
         item.authors = vec![r"Penulis_\\".to_string()];
         let out = bibtex(&item);
         assert!(out.contains(
-            r"title = {100\\%\\_test \\& \\$5 \\#1 \\textasciitilde{} \\textasciicircum{} \\textbackslash{}input\\{rahasia\\}},"
+            r"title = {100\%\_test \& \$5 \#1 \textasciitilde{} \textasciicircum{} \textbackslash{}input\{rahasia\}},"
         ));
-        assert!(out.contains(r"author = {Penulis\\_\\textbackslash{}},"));
-        assert!(!out.contains(r"\\input"));
+        assert!(out.contains(r"author = {Penulis\_\textbackslash{}},"));
+        assert!(!out.contains(r"\input"));
     }
 
     #[test]
