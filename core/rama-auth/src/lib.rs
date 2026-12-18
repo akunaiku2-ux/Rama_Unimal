@@ -156,7 +156,6 @@ mod tests {
         format!("http://{addr}")
     }
 
-
     #[test]
     fn debug_pengalihan_tidak_mencetak_url_rahasia() {
         let outcome = AuthOutcome::Redirected(

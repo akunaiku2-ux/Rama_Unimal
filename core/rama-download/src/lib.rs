@@ -39,11 +39,9 @@ pub struct Downloaded {
     pub content_type: Option<String>,
 }
 
-
 /// Mutex per tujuan mencegah dua unduhan dalam proses yang sama menulis
 /// file sementara yang sama. Weak + pembersihan membatasi pertumbuhan registry.
-static DESTINATION_LOCKS: OnceLock<Mutex<HashMap<PathBuf, Weak<AsyncMutex<()>>>>> =
-    OnceLock::new();
+static DESTINATION_LOCKS: OnceLock<Mutex<HashMap<PathBuf, Weak<AsyncMutex<()>>>>> = OnceLock::new();
 
 fn lock_for_destination(dest: &Path) -> Arc<AsyncMutex<()>> {
     let parent = dest
@@ -242,7 +240,6 @@ mod tests {
         PathBuf::from(name)
     }
 
-
     #[test]
     fn unduhan_serentak_ke_tujuan_sama_hanya_mengirim_satu_permintaan() {
         block_on(async {
@@ -264,7 +261,10 @@ mod tests {
             assert_eq!(kedua.bytes, isi.len() as u64);
             assert_eq!(std::fs::read(&dest).unwrap(), isi);
             let _ = rx.recv().await.unwrap();
-            assert!(rx.try_recv().is_err(), "hanya satu GET boleh memakai file sementara");
+            assert!(
+                rx.try_recv().is_err(),
+                "hanya satu GET boleh memakai file sementara"
+            );
         });
     }
 

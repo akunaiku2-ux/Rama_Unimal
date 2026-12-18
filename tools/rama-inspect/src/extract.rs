@@ -285,7 +285,6 @@ pub fn meta_contents(doc: &Html, name: &str, limit: usize) -> Vec<String> {
 mod tests {
     use super::*;
 
-
     #[test]
     fn debug_form_dan_tautan_tidak_mencetak_query_atau_nilai_hidden() {
         let html = r#"<form action="/cgi/login?token=RAHASIA" method="get">
@@ -297,10 +296,7 @@ mod tests {
         let parsed_links = links(&doc, "a[href]", 5).unwrap();
 
         // Nilai tetap tersedia bagi replay GET, tetapi Debug hanya struktur.
-        assert_eq!(
-            parsed_forms[0].fields[0].value.as_deref(),
-            Some("RAHASIA")
-        );
+        assert_eq!(parsed_forms[0].fields[0].value.as_deref(), Some("RAHASIA"));
         assert!(parsed_forms[0].action.contains("token=RAHASIA"));
         assert!(parsed_links[0].href.contains("token=RAHASIA"));
 
