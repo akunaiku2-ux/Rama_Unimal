@@ -623,6 +623,39 @@ jobs:
         with:
           path: outbox/artifacts
 
+      - name: Terapkan format Kotlin ke branch audit (sekali)
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.number == 103 &&
+          github.event.pull_request.head.ref == 'audit/comprehensive-hardening' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          contains(github.event.pull_request.labels.*.name, 'area:ci') &&
+          needs.android-debug.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          formatted="outbox/artifacts/ktlint-formatted-sources"
+          test -d "$formatted/app/src/main/kotlin"
+          test -d "$formatted/core-bridge/src/main/kotlin"
+
+          git fetch origin refs/heads/audit/comprehensive-hardening
+          rm -rf /tmp/rama-audit-head
+          git worktree add /tmp/rama-audit-head FETCH_HEAD
+          cp -a "$formatted/app/." /tmp/rama-audit-head/android/app/
+          cp -a "$formatted/core-bridge/." /tmp/rama-audit-head/android/core-bridge/
+
+          git -C /tmp/rama-audit-head config user.name "github-actions[bot]"
+          git -C /tmp/rama-audit-head config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C /tmp/rama-audit-head add android/app/src/main/kotlin android/core-bridge/src/main/kotlin
+          if git -C /tmp/rama-audit-head diff --cached --quiet; then
+            echo "Tidak ada perubahan format Kotlin."
+            exit 0
+          fi
+          git -C /tmp/rama-audit-head commit -m "style(android): apply ktlint formatting"
+          git -C /tmp/rama-audit-head remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C /tmp/rama-audit-head push origin HEAD:refs/heads/audit/comprehensive-hardening
+
       - name: Susun laporan
         if: always()
         env:
