@@ -4,6 +4,7 @@
 
 use regex::Regex;
 use scraper::Html;
+use rama_sanitize::safe_url;
 
 use crate::client::{InspectClient, MethodPolicy};
 use crate::error::Result;
@@ -83,7 +84,7 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
     report.push_str("\n## Tautan navigasi utama\n\n");
     for link in links(&doc, "a[href]", 60)? {
         if link.href.starts_with('/') || link.href.contains(&ctx.base) {
-            report.push_str(&format!("- {} → `{}`\n", link.text, link.href));
+            report.push_str(&format!("- {} → `{}`\n", link.text, safe_url(&link.href)));
         }
     }
 
@@ -126,7 +127,7 @@ fn inspect_home(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                 report.push_str(&format!(
                     "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Tipe: {}\n- {}\n",
                     response.status,
-                    response.url,
+                    safe_url(&response.url),
                     response.content_type.as_deref().unwrap_or("-"),
                     shape
                 ));
@@ -170,7 +171,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                 report.push_str(&format!(
                     "\n## `{path}`\n\n- Status: {} · URL akhir: `{}`\n- Judul dokumen: {}\n- Judul bagian pertama: {}\n- Tautan item `/id/eprint/`: {items}\n- Tautan sub-kategori terdeteksi: {categories}\n- Diagnostik badan: panjang {} · mengandung \"Please select\": {} · mengandung pola \"{pat}/20\": {}\n",
                     response.status,
-                    response.url,
+                    safe_url(&response.url),
                     page_title(&doc),
                     headings(&doc, 1)?.first().cloned().unwrap_or_default(),
                     response.body.len(),
@@ -233,7 +234,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
         let cap_context = context_around(&response.body, "2000", 90);
         report.push_str(&format!(
             "\n### {}\n\n- Status: {} · Judul dokumen: {}\n- Panjang badan: {}\n- Jumlah tautan item: {items}\n- Mengandung `search_offset`: {has_offset}\n- Konteks pola \"2000\": {}\n",
-            response.url,
+            safe_url(&response.url),
             response.status,
             page_title(&doc),
             response.body.len(),
@@ -273,7 +274,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                 report.push_str(&format!(
                     "\n### `{candidate}`\n\n- Status: {} · URL akhir: `{}` · Panjang: {}\n- {}\n",
                     response.status,
-                    response.url,
+                    safe_url(&response.url),
                     response.body.len(),
                     shape
                 ));
@@ -355,7 +356,7 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
                     let offset = results.body.contains("search_offset");
                     report.push_str(&format!(
                         "\n- Permintaan uji GET (`{}`): status {} · tautan item: {found} · `search_offset`: {offset}\n",
-                        results.url, results.status
+                        safe_url(&results.url), results.status
                     ));
                 }
             }
@@ -484,7 +485,7 @@ fn inspect_item_and_exports(
     let mut report = crate::report_header(ctx, "06 — Halaman item, berkas, dan label akses");
     report.push_str(&format!(
         "\n- URL: {}\n- Status: {}\n- Meta DC: {}\n",
-        item.url,
+        safe_url(&item.url),
         item.status,
         meta_contents(&doc, "DC.title", 3).join(" | ")
     ));
@@ -535,7 +536,7 @@ fn inspect_item_and_exports(
             "{}. Teks tautan: \"{}\"\n   - `{}`\n   - probe HEAD (tanpa ikut pengalihan): {probe_line}\n",
             index + 1,
             link.text,
-            link.href
+            safe_url(&link.href)
         ));
     }
 
@@ -548,13 +549,19 @@ fn inspect_item_and_exports(
         ctx,
         "05 — Ekspor data (JSON, BibTeX, EP3, EndNote, Atom, RSS)",
     );
-    export_report.push_str(&format!("\nTautan ekspor pada {}:\n\n", item.url));
+    export_report.push_str(&format!(
+        "\nTautan ekspor pada {}:\n\n",
+        safe_url(&item.url)
+    ));
     if export_links.is_empty() {
         export_report.push_str("- tidak ditemukan tautan `export` pada halaman item\n");
     }
     for link in &export_links {
         let full = absolutize(&ctx.base, &link.href);
-        export_report.push_str(&format!("\n### `{}`\n\n", link.href));
+        export_report.push_str(&format!(
+            "\n### `{}`\n\n",
+            safe_url(&link.href)
+        ));
         match get_ok(client, &full) {
             Ok(response) => {
                 export_report.push_str(&format!(
@@ -632,7 +639,7 @@ fn inspect_item_and_exports(
             ));
             for format in ["json", "bibtex", "xml", "endnote"] {
                 let url = format!("{}/cgi/export/{id}/{format}/{id}.{format}", ctx.base);
-                export_report.push_str(&format!("\n### `{url}`\n\n"));
+                export_report.push_str(&format!("\n### `{}`\n\n", safe_url(&url)));
                 match get_ok(client, &url) {
                     Ok(response) => {
                         export_report.push_str(&format!(
@@ -695,8 +702,10 @@ fn inspect_login_page(
         "07 — Formulir login (tampilan anonim, tanpa kredensial)",
     );
     report.push_str(&format!(
-        "\n- URL permintaan: `{login_url}`\n- URL akhir (setelah pengalihan): `{}`\n- Status: {}\n",
-        page.url, page.status
+        "\n- URL permintaan: `{}`\n- URL akhir (setelah pengalihan): `{}`\n- Status: {}\n",
+        safe_url(&login_url),
+        safe_url(&page.url),
+        page.status
     ));
     report.push_str("\n## Formulir\n\n");
     let mut found = false;

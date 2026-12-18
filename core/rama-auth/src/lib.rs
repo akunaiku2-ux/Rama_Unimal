@@ -33,9 +33,9 @@ pub enum AuthOutcome {
 /// Apakah `WWW-Authenticate` menyebut tantangan Basic (pencocokan besar-kecil-abaikan)?
 pub fn is_basic_challenge(header: Option<&str>) -> bool {
     header.is_some_and(|h| {
-        h.trim()
-            .get(..5)
-            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("basic"))
+        h.split_ascii_whitespace()
+            .next()
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("basic"))
     })
 }
 
@@ -150,6 +150,7 @@ mod tests {
         assert!(is_basic_challenge(Some("basic")));
         assert!(is_basic_challenge(Some("  BASIC realm=x  ")));
         assert!(!is_basic_challenge(Some("Digest realm=x")));
+        assert!(!is_basic_challenge(Some("BasicAuth realm=x")));
         assert!(!is_basic_challenge(Some("")));
         assert!(!is_basic_challenge(None));
     }
