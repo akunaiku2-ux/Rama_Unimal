@@ -369,7 +369,10 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
                 Ok(found) if found.is_empty() => body.push_str("- tidak ada\n"),
                 Ok(found) => {
                     for l in found {
-                        body.push_str(&format!("- `{}`\n", safe_url(&absolutize(&ctx.base, &l.href))));
+                        body.push_str(&format!(
+                            "- `{}`\n",
+                            safe_url(&absolutize(&ctx.base, &l.href))
+                        ));
                     }
                 }
                 Err(_) => body.push_str("- gagal membaca\n"),

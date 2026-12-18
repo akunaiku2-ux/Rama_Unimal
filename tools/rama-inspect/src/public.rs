@@ -324,7 +324,8 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     for form in forms(&doc)? {
         report.push_str(&format!(
             "- Form: action=`{}` method={}\n",
-            safe_url(&form.action), form.method
+            safe_url(&form.action),
+            form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
@@ -376,7 +377,8 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
     for form in forms(&adv_doc)? {
         report.push_str(&format!(
             "- Form: action=`{}` method={}\n",
-            safe_url(&form.action), form.method
+            safe_url(&form.action),
+            form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
@@ -712,7 +714,8 @@ fn inspect_login_page(
         found = true;
         report.push_str(&format!(
             "- action=`{}` method={}\n",
-            safe_url(&form.action), form.method
+            safe_url(&form.action),
+            form.method
         ));
         for field in &form.fields {
             report.push_str(&format!(
