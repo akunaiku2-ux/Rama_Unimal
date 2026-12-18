@@ -286,16 +286,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn debug_form_dan_tautan_tidak_mencetak_query_atau_nilai_hidden() {
+    fn debug_form_dan_tautan_tidak_mencetak_query_atau_nilai_hidden() -> Result<()> {
         let html = r#"<form action="/cgi/login?token=RAHASIA" method="get">
             <input type="hidden" name="authenticity_token" value="RAHASIA">
         </form>
         <a href="/download?token=RAHASIA">teks-rahasia</a>"#;
         let doc = Html::parse_document(html);
-        let parsed_forms = forms(&doc)
-            .unwrap_or_else(|error| panic!("form parsing failed: {error}"));
-        let parsed_links = links(&doc, "a[href]", 5)
-            .unwrap_or_else(|error| panic!("link parsing failed: {error}"));
+        let parsed_forms = forms(&doc)?;
+        let parsed_links = links(&doc, "a[href]", 5)?;
 
         // Nilai tetap tersedia bagi replay GET, tetapi Debug hanya struktur.
         assert_eq!(parsed_forms[0].fields[0].value.as_deref(), Some("RAHASIA"));
@@ -308,6 +306,7 @@ mod tests {
         assert!(!debug.contains("teks-rahasia"));
         assert!(debug.contains("authenticity_token"));
         assert!(debug.contains("value_present"));
+        Ok(())
     }
 
     #[test]
