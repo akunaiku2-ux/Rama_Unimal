@@ -28,7 +28,7 @@ dilaporkan ke pengelola RAMA, bukan ke repositori ini.
 
 | Jaminan | Cara diperiksa |
 | --- | --- |
-| Akses RAMA hanya baca (`GET`/`HEAD`) ditambah satu `POST` login | Uji unit allowlist metode di `rama-http`; audit di `docs/SECURITY_AUDIT.md` |
+| Akses RAMA hanya baca (`GET`/`HEAD`) ditambah satu `POST` login | Uji unit allowlist metode di `rama-http`; audit terkini di `docs/REPO_AUDIT.md` |
 | Tanpa WebView | Pemindaian APK di `scripts/ci/apk_verify.py`; uji kepatuhan grafik dependensi |
 | Lalu lintas hanya HTTPS | `network_security_config.xml` (`cleartextTrafficPermitted="false"`) |
 | `allowBackup="false"` | `AndroidManifest.xml` |
