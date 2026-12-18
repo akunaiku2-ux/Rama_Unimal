@@ -294,7 +294,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
         let cap_context = context_around(&response.body, "2000", 90);
         report.push_str(&format!(
             "\n### {}\n\n- Status: {} · Judul dokumen: {}\n- Jumlah tautan item: {items}\n- Mengandung `search_offset`: {has_offset}\n- Konteks pola \"2000\": {}\n",
-            response.url,
+            safe_url(&response.url),
             response.status,
             page_title(&doc),
             cap_context
