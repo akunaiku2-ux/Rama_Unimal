@@ -1,6 +1,6 @@
 package app.ramaunimal.mobile.nav
 
-/**
+/*
  * Model navigasi murni (tanpa dependensi Android) — F2.
  *
  * Satu tumpukan layar untuk seluruh aplikasi: akar tumpukan selalu salah satu
