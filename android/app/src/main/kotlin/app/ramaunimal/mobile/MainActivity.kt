@@ -9,7 +9,6 @@ import app.ramaunimal.mobile.ui.AppRoot
 
 /** Activity tunggal aplikasi. Seluruh antarmuka dirender Jetpack Compose (tanpa WebView). */
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)

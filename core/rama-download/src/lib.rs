@@ -6,9 +6,13 @@
 //! diterima bertahan saat koneksi putus dan dilanjutkan dengan
 //! `Range: bytes={N}-` pada percobaan berikutnya (§13 sambung-ulang).
 
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+
+use tokio::sync::Mutex as AsyncMutex;
 
 use rama_http::RamaClient;
 use thiserror::Error;
@@ -35,6 +39,32 @@ pub struct Downloaded {
     pub content_type: Option<String>,
 }
 
+/// Mutex per tujuan mencegah dua unduhan dalam proses yang sama menulis
+/// file sementara yang sama. Weak + pembersihan membatasi pertumbuhan registry.
+static DESTINATION_LOCKS: OnceLock<Mutex<HashMap<PathBuf, Weak<AsyncMutex<()>>>>> = OnceLock::new();
+
+fn lock_for_destination(dest: &Path) -> Arc<AsyncMutex<()>> {
+    let parent = dest
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let parent = parent
+        .canonicalize()
+        .unwrap_or_else(|_| parent.to_path_buf());
+    let key = parent.join(dest.file_name().unwrap_or_default());
+    let registry = DESTINATION_LOCKS.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut locks = registry
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    locks.retain(|_, lock| lock.strong_count() > 0);
+    if let Some(lock) = locks.get(&key).and_then(Weak::upgrade) {
+        return lock;
+    }
+    let lock = Arc::new(AsyncMutex::new(()));
+    locks.insert(key, Arc::downgrade(&lock));
+    lock
+}
+
 /// Unduh `url` ke `dest` (induk direktori dibuat bila perlu).
 ///
 /// - `dest` sudah ada → langsung sukses, tanpa permintaan jaringan.
@@ -44,6 +74,14 @@ pub struct Downloaded {
 /// - Hanya status 2xx diterima; status lain tidak menyentuh `dest`
 ///   (`.part` berisi potongan tetap dipertahankan untuk sambung-ulang).
 pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Downloaded> {
+    if let Some(parent) = dest.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    let destination_lock = lock_for_destination(dest);
+    let _guard = destination_lock.lock().await;
+
     if let Ok(meta) = std::fs::metadata(dest) {
         if meta.is_file() {
             return Ok(Downloaded {
@@ -51,11 +89,6 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
                 bytes: meta.len(),
                 content_type: None,
             });
-        }
-    }
-    if let Some(parent) = dest.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
         }
     }
     let mut tmp_name = dest.as_os_str().to_os_string();
@@ -77,7 +110,16 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
         let hasil = client.get_bytes_to(url, offset, &mut tulis).await;
         drop(tulis);
         drop(file);
-        let (status, ct) = hasil?;
+        let (status, ct) = match hasil {
+            Ok(response) => response,
+            Err(error @ rama_http::Error::InvalidRangeResponse(_)) => {
+                // Respons 206 yang tidak konsisten tidak boleh meninggalkan
+                // byte yang belum tervalidasi di depan offset lama.
+                OpenOptions::new().write(true).open(&tmp)?.set_len(offset)?;
+                return Err(Error::Http(error));
+            }
+            Err(error) => return Err(Error::Http(error)),
+        };
         match status {
             200 if offset > 0 => {
                 // Server mengabaikan `Range`: `.part` kini [lama][penuh] —
@@ -86,7 +128,8 @@ pub async fn download(client: &RamaClient, url: &str, dest: &Path) -> Result<Dow
                 offset = 0;
                 continue;
             }
-            200..=299 => break ct,
+            200 if offset == 0 => break ct,
+            206 if offset > 0 => break ct,
             416 if offset > 0 => {
                 // Offset melebihi ukuran berkas — mulai ulang dari nol.
                 std::fs::remove_file(&tmp)?;
@@ -198,6 +241,43 @@ mod tests {
     }
 
     #[test]
+    fn unduhan_serentak_ke_tujuan_sama_hanya_mengirim_satu_permintaan() {
+        block_on(async {
+            let isi = b"%PDF-1.4 isi tunggal";
+            let (base, mut rx) = serve_urut(vec![respons("200 OK", &[], isi)]).await;
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("serentak.pdf");
+            let client = Arc::new(fast_client());
+            let url = format!("{base}/x.pdf");
+
+            let client_pertama = Arc::clone(&client);
+            let url_pertama = url.clone();
+            let dest_pertama = dest.clone();
+            let pertama = tokio::spawn(async move {
+                download(&client_pertama, &url_pertama, &dest_pertama).await
+            });
+
+            let client_kedua = Arc::clone(&client);
+            let url_kedua = url.clone();
+            let dest_kedua = dest.clone();
+            let kedua =
+                tokio::spawn(async move { download(&client_kedua, &url_kedua, &dest_kedua).await });
+
+            let pertama = pertama.await.unwrap().unwrap();
+            let kedua = kedua.await.unwrap().unwrap();
+
+            assert_eq!(pertama.bytes, isi.len() as u64);
+            assert_eq!(kedua.bytes, isi.len() as u64);
+            assert_eq!(std::fs::read(&dest).unwrap(), isi);
+            let _ = rx.recv().await.unwrap();
+            assert!(
+                rx.try_recv().is_err(),
+                "hanya satu GET boleh memakai file sementara"
+            );
+        });
+    }
+
+    #[test]
     fn unduh_berhasil_ke_dest() {
         block_on(async {
             let isi: &[u8] = b"%PDF-1.4\x00\xFF isi uji";
@@ -260,6 +340,58 @@ mod tests {
                 request.contains("range: bytes=3-"),
                 "header Range wajib menyambung dari offset .part: {request}"
             );
+        });
+    }
+
+    #[test]
+    fn content_range_yang_tidak_sesuai_ditolak_tanpa_mengubah_part() {
+        block_on(async {
+            let (base, _rx) = serve_urut(vec![respons(
+                "206 Partial Content",
+                &[("Content-Range", "bytes 2-5/6")],
+                b"BBBB",
+            )])
+            .await;
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("range-salah.pdf");
+            let part = part_path(&dest);
+            std::fs::write(&part, b"AAA").unwrap();
+
+            let err = download(&fast_client(), &format!("{base}/x.pdf"), &dest)
+                .await
+                .unwrap_err();
+            assert!(matches!(
+                err,
+                Error::Http(rama_http::Error::InvalidRangeResponse(_))
+            ));
+            assert_eq!(std::fs::read(&part).unwrap(), b"AAA");
+            assert!(!dest.exists());
+        });
+    }
+
+    #[test]
+    fn rentang_tidak_lengkap_ditolak_dan_part_dipulihkan() {
+        block_on(async {
+            let (base, _rx) = serve_urut(vec![respons(
+                "206 Partial Content",
+                &[("Content-Range", "bytes 3-4/6")],
+                b"BB",
+            )])
+            .await;
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("range-tidak-lengkap.pdf");
+            let part = part_path(&dest);
+            std::fs::write(&part, b"AAA").unwrap();
+
+            let err = download(&fast_client(), &format!("{base}/x.pdf"), &dest)
+                .await
+                .unwrap_err();
+            assert!(matches!(
+                err,
+                Error::Http(rama_http::Error::InvalidRangeResponse(_))
+            ));
+            assert_eq!(std::fs::read(&part).unwrap(), b"AAA");
+            assert!(!dest.exists());
         });
     }
 

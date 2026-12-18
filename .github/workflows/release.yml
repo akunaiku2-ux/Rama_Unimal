@@ -33,20 +33,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Tag rilis harus berasal dari main
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+              echo "::error::Tag rilis harus menunjuk commit yang sudah berada di main"
+              exit 1
+            }
+          fi
 
       - name: Versi dari tag (dispatch memakai versi dev)
         id: ver
         run: |
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            raw="${GITHUB_REF_NAME#v}"
-            if ! printf '%s' "$raw" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-              echo "Tag harus berformat vX.Y.Z — dapat: $GITHUB_REF_NAME"
-              exit 1
-            fi
-            IFS=. read -r X Y Z <<< "$raw"
-            echo "name=$raw" >> "$GITHUB_OUTPUT"
-            echo "code=$((10#$X * 10000 + 10#$Y * 100 + 10#$Z))" >> "$GITHUB_OUTPUT"
+            python3 scripts/ci/version_code.py "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
           else
             echo "name=0.0.0-dev" >> "$GITHUB_OUTPUT"
             echo "code=1" >> "$GITHUB_OUTPUT"

@@ -17,7 +17,13 @@ publish = false
 # produksi), sehingga inherit lint workspace sengaja tidak dipasang di
 # sini. Kode produksi tetap dilarang `unsafe` di seluruh crate lain.
 
-[dependencies]
+[dev-dependencies]
 rama-ffi = { path = "../rama-ffi" }
 uniffi.workspace = true
 tokio = { version = "1", features = ["rt", "time"] }
+
+# Harness ini sengaja tidak mewarisi workspace Rust lints karena menguji
+# wrapper unsafe UniFFI; hanya peringatan metadata Cargo yang diredam.
+[lints.cargo]
+missing_lints_inheritance = "allow"
+unused_dependencies = "allow"

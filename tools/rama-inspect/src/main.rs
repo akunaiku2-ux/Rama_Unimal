@@ -16,7 +16,7 @@ mod public;
 
 use std::path::PathBuf;
 
-use rama_sanitize::Sanitizer;
+use rama_sanitize::{safe_url, Sanitizer};
 
 use crate::error::{Error, Result};
 
@@ -51,7 +51,7 @@ pub fn report_header(ctx: &Ctx, title: &str) -> String {
         ctx.version,
         ctx.stamp,
         ctx.run_id,
-        ctx.base,
+        safe_url(&ctx.base),
         ua(ctx)
     )
 }

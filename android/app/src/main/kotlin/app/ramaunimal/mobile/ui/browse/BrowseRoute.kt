@@ -79,65 +79,76 @@ fun BrowseRoute(
                 entryLabel = null
             }
 
-            else -> categoryKey = null
+            else -> {
+                categoryKey = null
+            }
         }
     }
 
     val urlItem = subUrl ?: entryUrl
     when {
-        category == null -> CategoryList(
-            modifier = modifier,
-            onPick = { categoryKey = it.key },
-        )
+        category == null -> {
+            CategoryList(
+                modifier = modifier,
+                onPick = { categoryKey = it.key },
+            )
+        }
 
-        entryUrl == null -> EntryLevel(
-            category = category,
-            modifier = modifier,
-            onBack = { categoryKey = null },
-            onPick = { entry ->
-                entryUrl = entry.url
-                entryLabel = entry.label
-            },
-        )
+        entryUrl == null -> {
+            EntryLevel(
+                category = category,
+                modifier = modifier,
+                onBack = { categoryKey = null },
+                onPick = { entry ->
+                    entryUrl = entry.url
+                    entryLabel = entry.label
+                },
+            )
+        }
 
-        category == BrowseCategory.Divisions && subUrl == null -> SubLevel(
-            entryLabel = entryLabel ?: "",
-            entryUrl = entryUrl ?: "",
-            modifier = modifier,
-            onBack = {
-                entryUrl = null
-                entryLabel = null
-            },
-            onPick = { sub ->
-                subUrl = sub.url
-                subLabel = sub.label
-            },
-        )
-
-        else -> ItemLevel(
-            title = subLabel ?: entryLabel ?: "",
-            pageUrl = urlItem ?: "",
-            modifier = modifier,
-            onBack = {
-                if (subUrl != null) {
-                    subUrl = null
-                    subLabel = null
-                } else {
+        category == BrowseCategory.Divisions && subUrl == null -> {
+            SubLevel(
+                entryLabel = entryLabel ?: "",
+                entryUrl = entryUrl ?: "",
+                modifier = modifier,
+                onBack = {
                     entryUrl = null
                     entryLabel = null
-                }
-            },
-            onOpenDetail = onOpenDetail,
-        )
+                },
+                onPick = { sub ->
+                    subUrl = sub.url
+                    subLabel = sub.label
+                },
+            )
+        }
+
+        else -> {
+            ItemLevel(
+                title = subLabel ?: entryLabel ?: "",
+                pageUrl = urlItem ?: "",
+                modifier = modifier,
+                onBack = {
+                    if (subUrl != null) {
+                        subUrl = null
+                        subLabel = null
+                    } else {
+                        entryUrl = null
+                        entryLabel = null
+                    }
+                },
+                onOpenDetail = onOpenDetail,
+            )
+        }
     }
 }
 
-private fun BrowseCategory.ffiKey(): String = when (this) {
-    BrowseCategory.Years -> "year"
-    BrowseCategory.Subjects -> "subjects"
-    BrowseCategory.Divisions -> "divisions"
-    BrowseCategory.Authors -> "creators"
-}
+private fun BrowseCategory.ffiKey(): String =
+    when (this) {
+        BrowseCategory.Years -> "year"
+        BrowseCategory.Subjects -> "subjects"
+        BrowseCategory.Divisions -> "divisions"
+        BrowseCategory.Authors -> "creators"
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -150,16 +161,18 @@ private fun CategoryList(
         modifier = modifier.fillMaxSize(),
         topBar = { TopAppBar(title = { Text(stringResource(R.string.browse_title)) }) },
     ) { innerPadding ->
-        val rows = listOf(
-            Triple(BrowseCategory.Years, Sym.Schedule, R.string.browse_years),
-            Triple(BrowseCategory.Subjects, Sym.Category, R.string.browse_subjects),
-            Triple(BrowseCategory.Divisions, Sym.School, R.string.browse_divisions),
-            Triple(BrowseCategory.Authors, Sym.Groups, R.string.browse_authors),
-        )
+        val rows =
+            listOf(
+                Triple(BrowseCategory.Years, Sym.Schedule, R.string.browse_years),
+                Triple(BrowseCategory.Subjects, Sym.Category, R.string.browse_subjects),
+                Triple(BrowseCategory.Divisions, Sym.School, R.string.browse_divisions),
+                Triple(BrowseCategory.Authors, Sym.Groups, R.string.browse_authors),
+            )
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             items(rows, key = { it.first.key }) { (cat, icon, labelRes) ->
@@ -182,22 +195,26 @@ private fun EntryLevel(
     onPick: (CategoryEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val titleRes = when (category) {
-        BrowseCategory.Years -> R.string.browse_years
-        BrowseCategory.Subjects -> R.string.browse_subjects
-        BrowseCategory.Divisions -> R.string.browse_divisions
-        BrowseCategory.Authors -> R.string.browse_authors
-    }
+    val titleRes =
+        when (category) {
+            BrowseCategory.Years -> R.string.browse_years
+            BrowseCategory.Subjects -> R.string.browse_subjects
+            BrowseCategory.Divisions -> R.string.browse_divisions
+            BrowseCategory.Authors -> R.string.browse_authors
+        }
     var state by remember { mutableStateOf<LoadState<List<CategoryEntry>>>(LoadState.Loading) }
     var muatUlang by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(category.key, muatUlang) {
         state = LoadState.Loading
-        state = try {
-            LoadState.Ok(muatDenganUlang { RamaCore.browseIndex(category.ffiKey()) })
-        } catch (e: Exception) {
-            LoadState.Err(e.message.orEmpty())
-        }
+        state =
+            try {
+                LoadState.Ok(muatDenganUlang { RamaCore.browseIndex(category.ffiKey()) })
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LoadState.Err(e.message.orEmpty())
+            }
     }
 
     Scaffold(
@@ -217,40 +234,49 @@ private fun EntryLevel(
             )
         },
     ) { innerPadding ->
-        val contentModifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
+        val contentModifier =
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         when (val s = state) {
-            is LoadState.Loading -> LoadingBox(modifier = contentModifier)
-            is LoadState.Err -> ErrorBox(
-                message = s.message.ifBlank { stringResource(R.string.load_error) },
-                onRetry = { muatUlang++ },
-                modifier = contentModifier,
-            )
+            is LoadState.Loading -> {
+                LoadingBox(modifier = contentModifier)
+            }
 
-            is LoadState.Ok -> if (s.data.isEmpty()) {
-                EmptyState(
-                    icon = Sym.Schedule,
-                    title = stringResource(R.string.browse_empty),
-                    description = stringResource(R.string.browse_empty_text),
+            is LoadState.Err -> {
+                ErrorBox(
+                    message = s.message.ifBlank { stringResource(R.string.load_error) },
+                    onRetry = { muatUlang++ },
                     modifier = contentModifier,
                 )
-            } else {
-                LazyColumn(
-                    modifier = contentModifier,
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                ) {
-                    items(s.data, key = { it.url }) { entry ->
-                        NavigationRow(
-                            icon = null,
-                            title = entry.label,
-                            trailing = if (entry.count > 0u) {
-                                stringResource(R.string.browse_entry_count, entry.count.toInt())
-                            } else {
-                                null
-                            },
-                            onClick = { onPick(entry) },
-                        )
+            }
+
+            is LoadState.Ok -> {
+                if (s.data.isEmpty()) {
+                    EmptyState(
+                        icon = Sym.Schedule,
+                        title = stringResource(R.string.browse_empty),
+                        description = stringResource(R.string.browse_empty_text),
+                        modifier = contentModifier,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = contentModifier,
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                    ) {
+                        items(s.data, key = { it.url }) { entry ->
+                            NavigationRow(
+                                icon = null,
+                                title = entry.label,
+                                trailing =
+                                    if (entry.count > 0u) {
+                                        stringResource(R.string.browse_entry_count, entry.count.toInt())
+                                    } else {
+                                        null
+                                    },
+                                onClick = { onPick(entry) },
+                            )
+                        }
                     }
                 }
             }
@@ -273,11 +299,14 @@ private fun SubLevel(
 
     LaunchedEffect(entryUrl, muatUlang) {
         state = LoadState.Loading
-        state = try {
-            LoadState.Ok(muatDenganUlang { RamaCore.browseDivisionYears(entryUrl) })
-        } catch (e: Exception) {
-            LoadState.Err(e.message.orEmpty())
-        }
+        state =
+            try {
+                LoadState.Ok(muatDenganUlang { RamaCore.browseDivisionYears(entryUrl) })
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LoadState.Err(e.message.orEmpty())
+            }
     }
 
     Scaffold(
@@ -303,35 +332,43 @@ private fun SubLevel(
             )
         },
     ) { innerPadding ->
-        val contentModifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
+        val contentModifier =
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         when (val s = state) {
-            is LoadState.Loading -> LoadingBox(modifier = contentModifier)
-            is LoadState.Err -> ErrorBox(
-                message = s.message.ifBlank { stringResource(R.string.load_error) },
-                onRetry = { muatUlang++ },
-                modifier = contentModifier,
-            )
+            is LoadState.Loading -> {
+                LoadingBox(modifier = contentModifier)
+            }
 
-            is LoadState.Ok -> if (s.data.isEmpty()) {
-                EmptyState(
-                    icon = Sym.Schedule,
-                    title = stringResource(R.string.browse_empty),
-                    description = stringResource(R.string.browse_empty_text),
+            is LoadState.Err -> {
+                ErrorBox(
+                    message = s.message.ifBlank { stringResource(R.string.load_error) },
+                    onRetry = { muatUlang++ },
                     modifier = contentModifier,
                 )
-            } else {
-                LazyColumn(
-                    modifier = contentModifier,
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                ) {
-                    items(s.data, key = { it.url }) { tahun ->
-                        NavigationRow(
-                            icon = null,
-                            title = tahun.label,
-                            onClick = { onPick(tahun) },
-                        )
+            }
+
+            is LoadState.Ok -> {
+                if (s.data.isEmpty()) {
+                    EmptyState(
+                        icon = Sym.Schedule,
+                        title = stringResource(R.string.browse_empty),
+                        description = stringResource(R.string.browse_empty_text),
+                        modifier = contentModifier,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = contentModifier,
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                    ) {
+                        items(s.data, key = { it.url }) { tahun ->
+                            NavigationRow(
+                                icon = null,
+                                title = tahun.label,
+                                onClick = { onPick(tahun) },
+                            )
+                        }
                     }
                 }
             }
@@ -354,11 +391,14 @@ private fun ItemLevel(
 
     LaunchedEffect(pageUrl, muatUlang) {
         state = LoadState.Loading
-        state = try {
-            LoadState.Ok(muatDenganUlang { RamaCore.browseList(pageUrl, 200u) })
-        } catch (e: Exception) {
-            LoadState.Err(e.message.orEmpty())
-        }
+        state =
+            try {
+                LoadState.Ok(muatDenganUlang { RamaCore.browseList(pageUrl, 200u) })
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LoadState.Err(e.message.orEmpty())
+            }
     }
 
     Scaffold(
@@ -384,31 +424,39 @@ private fun ItemLevel(
             )
         },
     ) { innerPadding ->
-        val contentModifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
+        val contentModifier =
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         when (val s = state) {
-            is LoadState.Loading -> LoadingBox(modifier = contentModifier)
-            is LoadState.Err -> ErrorBox(
-                message = s.message.ifBlank { stringResource(R.string.load_error) },
-                onRetry = { muatUlang++ },
-                modifier = contentModifier,
-            )
+            is LoadState.Loading -> {
+                LoadingBox(modifier = contentModifier)
+            }
 
-            is LoadState.Ok -> if (s.data.isEmpty()) {
-                EmptyState(
-                    icon = Sym.Schedule,
-                    title = stringResource(R.string.browse_empty),
-                    description = stringResource(R.string.browse_empty_text),
+            is LoadState.Err -> {
+                ErrorBox(
+                    message = s.message.ifBlank { stringResource(R.string.load_error) },
+                    onRetry = { muatUlang++ },
                     modifier = contentModifier,
                 )
-            } else {
-                LazyColumn(
-                    modifier = contentModifier,
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                ) {
-                    items(s.data, key = { it.id }) { item ->
-                        ItemRow(item = item, onClick = { onOpenDetail(item.id) })
+            }
+
+            is LoadState.Ok -> {
+                if (s.data.isEmpty()) {
+                    EmptyState(
+                        icon = Sym.Schedule,
+                        title = stringResource(R.string.browse_empty),
+                        description = stringResource(R.string.browse_empty_text),
+                        modifier = contentModifier,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = contentModifier,
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                    ) {
+                        items(s.data, key = { it.id }) { item ->
+                            ItemRow(item = item, onClick = { onOpenDetail(item.id) })
+                        }
                     }
                 }
             }
@@ -426,10 +474,11 @@ private fun NavigationRow(
     trailing: String? = null,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

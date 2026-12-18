@@ -17,8 +17,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use reqwest::header::{
-    CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION, RANGE,
-    RETRY_AFTER, WWW_AUTHENTICATE,
+    CONTENT_RANGE, CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION,
+    RANGE, RETRY_AFTER, WWW_AUTHENTICATE,
 };
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method};
@@ -57,11 +57,13 @@ pub struct Fetched {
 impl std::fmt::Debug for Fetched {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Fetched")
-            .field("url", &self.url)
+            // URL, Location, dan challenge dapat memuat token/query dari server;
+            // jangan pernah mencetak nilainya melalui Debug.
+            .field("url_present", &!self.url.is_empty())
             .field("status", &self.status)
             .field("content_type", &self.content_type)
-            .field("location", &self.location)
-            .field("www_authenticate", &self.www_authenticate)
+            .field("location_present", &self.location.is_some())
+            .field("www_authenticate_present", &self.www_authenticate.is_some())
             .field("body_len", &self.body.len())
             .field("not_modified", &self.not_modified)
             .finish_non_exhaustive()
@@ -106,7 +108,8 @@ impl FetchedBytes {
 impl std::fmt::Debug for FetchedBytes {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("FetchedBytes")
-            .field("url", &self.url)
+            // URL biner juga dapat membawa token atau parameter sesi.
+            .field("url_present", &!self.url.is_empty())
             .field("status", &self.status)
             .field("content_type", &self.content_type)
             .field("body_len", &self.body.len())
@@ -171,6 +174,7 @@ pub struct RamaClient {
 
 impl RamaClient {
     pub fn new(policy: MethodPolicy, config: ClientConfig) -> Result<Self> {
+        let max_redirects = config.max_redirects as usize;
         let follow = Client::builder()
             .user_agent(&config.user_agent)
             .timeout(config.timeout)
@@ -178,7 +182,18 @@ impl RamaClient {
             // HTTP/1.1 saja — kompatibilitas maksimum dengan penyaring
             // jaringan kampus/lama (D-033); beban muatan aplikasi kecil.
             .http1_only()
-            .redirect(Policy::limited(config.max_redirects as usize))
+            // Redirect hanya boleh tetap pada origin yang sama. Ini mencegah
+            // URL RAMA yang lolos allowlist mengalihkan kredensial/permintaan
+            // ke host lain atau menurunkan HTTPS ke HTTP.
+            .redirect(Policy::custom(move |attempt| {
+                if attempt.previous().len() > max_redirects {
+                    return attempt.error("batas redirect terlampaui");
+                }
+                match attempt.previous().last() {
+                    Some(previous) if same_origin(previous, attempt.url()) => attempt.follow(),
+                    _ => attempt.error("redirect lintas origin ditolak"),
+                }
+            }))
             .build()?;
         let probe = Client::builder()
             .user_agent(&config.user_agent)
@@ -220,9 +235,30 @@ impl RamaClient {
         }
     }
 
-    /// Jumlah permintaan yang sudah dibebankan (termasuk yang ditolak anggaran).
+    /// Jumlah permintaan yang berhasil dicadangkan dalam anggaran.
     pub fn used(&self) -> usize {
         self.used.load(Ordering::SeqCst)
+    }
+
+    /// Cadangkan satu slot anggaran secara atomik agar burst konkurensi
+    /// tidak dapat melewati batas sebelum memperoleh semaphore.
+    fn charge_budget(&self) -> Result<()> {
+        let budget = self.config.budget;
+        let mut current = self.used.load(Ordering::SeqCst);
+        loop {
+            if current >= budget {
+                return Err(Error::BudgetExceeded(budget));
+            }
+            match self.used.compare_exchange_weak(
+                current,
+                current + 1,
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            ) {
+                Ok(_) => return Ok(()),
+                Err(actual) => current = actual,
+            }
+        }
     }
 
     /// GET mengikuti pengalihan, dengan cache bersyarat bila validator ada.
@@ -346,9 +382,40 @@ impl RamaClient {
             SendOutcome::Response(mut resp) => {
                 let code = resp.status().as_u16();
                 let content_type = header_str(&resp, CONTENT_TYPE);
-                if (200..300).contains(&code) {
+                let expected_range_bytes = if code == 206 {
+                    if offset == 0 {
+                        return Err(Error::InvalidRangeResponse(url.to_string()));
+                    }
+                    let content_range = header_str(&resp, CONTENT_RANGE);
+                    let expected = content_range
+                        .as_deref()
+                        .and_then(|value| content_range_length(value, offset))
+                        .ok_or_else(|| Error::InvalidRangeResponse(url.to_string()))?;
+                    if resp
+                        .content_length()
+                        .is_some_and(|length| length != expected)
+                    {
+                        return Err(Error::InvalidRangeResponse(url.to_string()));
+                    }
+                    Some(expected)
+                } else {
+                    None
+                };
+                // Hanya respons penuh awal (200) atau rentang yang mencakup
+                // seluruh sisa objek (206 + panjang badan tepat) boleh ditulis.
+                if (code == 200 && offset == 0) || expected_range_bytes.is_some() {
+                    let mut received = 0u64;
                     while let Some(potongan) = resp.chunk().await? {
+                        received = received
+                            .checked_add(potongan.len() as u64)
+                            .ok_or_else(|| Error::InvalidRangeResponse(url.to_string()))?;
+                        if expected_range_bytes.is_some_and(|expected| received > expected) {
+                            return Err(Error::InvalidRangeResponse(url.to_string()));
+                        }
                         tulis(&potongan)?;
+                    }
+                    if expected_range_bytes.is_some_and(|expected| received != expected) {
+                        return Err(Error::InvalidRangeResponse(url.to_string()));
                     }
                 }
                 Ok((code, content_type))
@@ -374,26 +441,26 @@ impl RamaClient {
         if !self.allows(method, &path) {
             return Err(Error::MethodNotAllowed(method.to_string()));
         }
-        // Anggaran: menolak bila sudah penuh sebelum menambah hitungan.
-        // (Load + fetch_add — sengaja tanpa `fetch_update`/`try_update`
-        // agar tetap kompatibel dengan MSRV; selisih maksimal akibat
-        // balapan adalah jumlah permintaan bersamaan yang sudah diizinkan.)
-        let current = self.used.load(Ordering::SeqCst);
-        if current >= self.config.budget {
-            return Err(Error::BudgetExceeded(self.config.budget));
-        }
-        self.used.fetch_add(1, Ordering::SeqCst);
-
         let _permit = self.gate.acquire().await.map_err(|_| Error::GateClosed)?;
-        self.wait_turn().await;
 
-        let client = if follow { &self.follow } else { &self.probe };
+        // POST login tidak boleh mengikuti redirect: 307/308 dapat
+        // mengulang permintaan POST dan header otorisasi ke path lain pada origin yang sama.
+        let client = if follow && (*method == Method::GET || *method == Method::HEAD) {
+            &self.follow
+        } else {
+            &self.probe
+        };
         let mut attempt = 0u32;
         // Galat transport (putus, reset, timeout, TLS) =3 kali percobaan
         // dengan backoff — jaringan berfluktuasi tak langsung menjadi
         // galat di layar (D-031). Terpisah dari penghitung 429/503.
         let mut transport = 0u32;
         loop {
+            // Setiap percobaan jaringan (termasuk retry transport/429/503)
+            // harus memesan anggaran dan mematuhi jarak laju secara atomik.
+            self.charge_budget()?;
+            self.wait_turn().await;
+
             let mut req = client.request(method.clone(), url);
             if let Some((user, pass)) = &self.basic {
                 req = req.basic_auth(user, Some(pass));
@@ -501,6 +568,29 @@ pub fn backoff_duration(attempt: u32, retry_after: Option<u64>, jitter: u64) -> 
     Duration::from_secs(with_jitter.min(60))
 }
 
+fn content_range_length(value: &str, expected_start: u64) -> Option<u64> {
+    let value = value.strip_prefix("bytes ")?;
+    let (range, total) = value.split_once('/')?;
+    let (start, end) = range.split_once('-')?;
+    let start = start.parse::<u64>().ok()?;
+    let end = end.parse::<u64>().ok()?;
+    let total = total.parse::<u64>().ok()?;
+    if start != expected_start || end < start || end.checked_add(1) != Some(total) {
+        return None;
+    }
+    end.checked_sub(start)?.checked_add(1)
+}
+
+fn same_origin(previous: &reqwest::Url, next: &reqwest::Url) -> bool {
+    previous.scheme() == next.scheme()
+        && previous.host_str() == next.host_str()
+        && previous.port_or_known_default() == next.port_or_known_default()
+        && previous.username().is_empty()
+        && previous.password().is_none()
+        && next.username().is_empty()
+        && next.password().is_none()
+}
+
 fn header_str(resp: &reqwest::Response, name: reqwest::header::HeaderName) -> Option<String> {
     resp.headers()
         .get(name)
@@ -523,9 +613,65 @@ mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+    use std::sync::Arc;
 
     fn client(policy: MethodPolicy) -> Result<RamaClient> {
         RamaClient::new(policy, ClientConfig::new("TestUA/0.0"))
+    }
+
+    #[test]
+    fn debug_respons_tidak_mencetak_url_atau_header_yang_mungkin_rahasia() {
+        let fetched = Fetched {
+            url: "https://rama.unimal.ac.id/file.pdf?token=RAHASIA".to_string(),
+            status: 302,
+            content_type: Some("text/html".to_string()),
+            location: Some("/login?session=RAHASIA".to_string()),
+            www_authenticate: Some("Basic realm=RAHASIA".to_string()),
+            body: "ISI-RAHASIA".to_string(),
+            not_modified: false,
+        };
+        let debug = format!("{fetched:?}");
+        assert!(!debug.contains("RAHASIA"));
+        assert!(!debug.contains("token="));
+        assert!(!debug.contains("ISI-RAHASIA"));
+        assert!(debug.contains("body_len"));
+        assert!(debug.contains("url_present"));
+
+        let bytes = FetchedBytes {
+            url: "https://rama.unimal.ac.id/file.pdf?token=RAHASIA".to_string(),
+            status: 200,
+            content_type: Some("application/pdf".to_string()),
+            body: b"ISI-RAHASIA".to_vec(),
+            not_modified: false,
+        };
+        let debug_bytes = format!("{bytes:?}");
+        assert!(!debug_bytes.contains("RAHASIA"));
+        assert!(!debug_bytes.contains("token="));
+        assert!(debug_bytes.contains("body_len"));
+    }
+
+    #[test]
+    fn anggaran_tidak_dapat_dilewati_oleh_pemanggil_serentak() {
+        let mut config = ClientConfig::new("TestUA/0.0");
+        config.budget = 10;
+        let client = Arc::new(RamaClient::new(MethodPolicy::ReadOnly, config).unwrap());
+        let workers: Vec<_> = (0..64)
+            .map(|_| {
+                let client = Arc::clone(&client);
+                std::thread::spawn(move || client.charge_budget().is_ok())
+            })
+            .collect();
+        let admitted = workers
+            .into_iter()
+            .map(|worker| worker.join().unwrap())
+            .filter(|accepted| *accepted)
+            .count();
+        assert_eq!(admitted, 10);
+        assert_eq!(client.used(), 10);
+        assert!(matches!(
+            client.charge_budget(),
+            Err(Error::BudgetExceeded(10))
+        ));
     }
 
     #[test]
@@ -567,6 +713,32 @@ mod tests {
         assert!(with_jitter >= Duration::from_secs(4));
         assert!(with_jitter <= Duration::from_secs(7));
         assert_eq!(backoff_duration(9, Some(999), 0), Duration::from_secs(60));
+    }
+
+    #[test]
+    fn redirect_hanya_diizinkan_pada_origin_yang_sama() {
+        let asal = reqwest::Url::parse("https://rama.unimal.ac.id/cgi/search").unwrap();
+        let path_sama = reqwest::Url::parse("https://rama.unimal.ac.id/cgi/detail").unwrap();
+        let host_lain = reqwest::Url::parse("https://evil.example/cgi/detail").unwrap();
+        let downgrade = reqwest::Url::parse("http://rama.unimal.ac.id/cgi/detail").unwrap();
+        let port_lain = reqwest::Url::parse("https://rama.unimal.ac.id:8443/cgi/detail").unwrap();
+        let userinfo = reqwest::Url::parse("https://user@rama.unimal.ac.id/cgi/detail").unwrap();
+        assert!(same_origin(&asal, &path_sama));
+        assert!(!same_origin(&asal, &host_lain));
+        assert!(!same_origin(&asal, &downgrade));
+        assert!(!same_origin(&asal, &port_lain));
+        assert!(!same_origin(&asal, &userinfo));
+    }
+
+    #[test]
+    fn content_range_harus_dimulai_dari_offset_yang_diminta() {
+        assert_eq!(content_range_length("bytes 3-5/6", 3), Some(3));
+        assert_eq!(content_range_length("bytes 3-5/*", 3), None);
+        assert_eq!(content_range_length("bytes 3-4/6", 3), None);
+        assert_eq!(content_range_length("bytes 2-5/6", 3), None);
+        assert_eq!(content_range_length("bytes 3-2/6", 3), None);
+        assert_eq!(content_range_length("items 3-5/6", 3), None);
+        assert_eq!(content_range_length("bytes 3-5/5", 3), None);
     }
 
     #[test]

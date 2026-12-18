@@ -1,10 +1,21 @@
 # Status Proyek
 
-Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
+Terakhir diperbarui: 2026-12-18 (UTC). Label kejujuran:
 `[TERVERIFIKASI-KODE]`, `[HASIL-INSPEKSI]`, `[DARI-DOKUMENTASI]`,
 `[HASIL-CI]`, `[HASIL-PERANGKAT]`, `[HIPOTESIS]`.
 
-## Sesi aktif — 2026-12-14 (UTC)
+
+## Sesi aktif — audit menyeluruh 2026-12-18 (UTC)
+
+- [TERVERIFIKASI-KODE] Audit lanjutan dikerjakan pada branch audit/comprehensive-hardening, berbasis head PR #102 754f91b481ceea4d4114d4ff6deb6294225a6459. PR audit ditujukan ke branch fix/security-download-hardening agar PR #102 ditinjau/digabung lebih dahulu.
+- [HASIL-CI] Baseline PR [#102](https://github.com/akunaiku2-ux/Rama_Unimal/pull/102): CI [50218886321](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/50218886321) success (Rust fmt/Clippy/test, supply-chain, APK debug, verifikasi APK, report). APK release dan verifikasi release dilewati pada pull request.
+- [HASIL-CI] CodeQL [50218886392](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/50218886392) success pada Rust/Python/Actions; kompilasi Kotlin berhasil, tetapi langkah analisis Kotlin dilewati.
+- [HASIL-CI] Leak scan [50218886357](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/50218886357) success.
+- [TERVERIFIKASI-KODE] Temuan A-01 sampai A-09 dan daftar risiko yang belum ditutup dicatat di [REPO_AUDIT.md](REPO_AUDIT.md). Perbaikan branch audit **belum** memiliki hasil CI sendiri.
+- [HIPOTESIS] Uji perangkat, fuzzing, pentest eksternal, dan login live belum dilakukan dalam sesi audit ini. Tidak ada klaim bahwa aplikasi bebas dari seluruh kerentanan.
+
+
+## Sesi historis — 2026-12-14 (UTC)
 
 - [TERVERIFIKASI-KODE] Branch aktif `arena/704dc90c-rama-unimal`, basis
   `a4989531183a1dcb5e218f4b1f65e01074ea7e3c`; issue pelacakan

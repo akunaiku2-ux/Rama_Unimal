@@ -122,6 +122,9 @@ pub fn is_dashboard(doc: &Html) -> Result<bool> {
 /// `/cgi/logout`, dedupe, dibatasi `limit`).
 pub fn parse_dashboard_links(doc: &Html, limit: usize) -> Result<Vec<DashboardLink>> {
     let anchor = sel("a")?;
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
     let mut out: Vec<DashboardLink> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     for element in doc.select(&anchor) {
@@ -165,6 +168,13 @@ mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+
+    #[test]
+    fn batas_nol_tidak_menghasilkan_tautan() {
+        let doc =
+            Html::parse_document("<html><body><a href='/cgi/logout'>Keluar</a></body></html>");
+        assert!(parse_dashboard_links(&doc, 0).unwrap().is_empty());
+    }
 
     const DASHBOARD: &str = r#"<!DOCTYPE html>
 <html><head><title>User Home</title></head><body>

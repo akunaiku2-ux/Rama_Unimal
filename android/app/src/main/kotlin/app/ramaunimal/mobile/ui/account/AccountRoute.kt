@@ -1,14 +1,14 @@
 package app.ramaunimal.mobile.ui.account
 
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -76,12 +76,13 @@ fun AccountRoute(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_account)) }) },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val s = state
@@ -123,9 +124,13 @@ fun AccountRoute(
                                 } else {
                                     model.fail(hasil.reason)
                                 }
-                            } catch (_: Throwable) {
-                                // Tangkap Error juga (UnsatisfiedLinkError
-                                // dsb.) — jangan force close (D-029).
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (_: LinkageError) {
+                                // Tangkap kegagalan pemuatan native library tanpa
+                                // menelan pembatalan coroutine atau Error fatal.
+                                model.fail("internal")
+                            } catch (_: Exception) {
                                 model.fail("internal")
                             }
                         }
@@ -191,31 +196,40 @@ private fun LoginCard(
                 Text(stringResource(R.string.account_login_button))
             }
             when {
-                busy -> Text(
-                    text = stringResource(R.string.account_login_busy),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                errorReason != null -> Text(
-                    text = loginErrorText(errorReason),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
+                busy -> {
+                    Text(
+                        text = stringResource(R.string.account_login_busy),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                errorReason != null -> {
+                    Text(
+                        text = loginErrorText(errorReason),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun loginErrorText(reason: String): String = when (reason) {
-    "auth" -> stringResource(R.string.account_login_error_auth)
-    "network" -> stringResource(R.string.account_login_error_network)
-    "budget" -> stringResource(R.string.account_login_error_budget)
-    else -> stringResource(R.string.account_login_error_internal)
-}
+private fun loginErrorText(reason: String): String =
+    when (reason) {
+        "auth" -> stringResource(R.string.account_login_error_auth)
+        "network" -> stringResource(R.string.account_login_error_network)
+        "budget" -> stringResource(R.string.account_login_error_budget)
+        else -> stringResource(R.string.account_login_error_internal)
+    }
 
 @Composable
-private fun DashboardCard(items: List<DashboardItem>, onLogout: () -> Unit) {
+private fun DashboardCard(
+    items: List<DashboardItem>,
+    onLogout: () -> Unit,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -254,12 +268,16 @@ private fun DashboardCard(items: List<DashboardItem>, onLogout: () -> Unit) {
 }
 
 @Composable
-private fun SettingsRow(title: String, onClick: () -> Unit) {
+private fun SettingsRow(
+    title: String,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -306,21 +324,23 @@ private fun AboutBlock() {
         // Versi APK (versionName dari tag rilis) — pengguna perlu bisa
         // memastikan build yang terpasang, bukan hanya versi inti Rust.
         val konteks = LocalContext.current
-        val versiAplikasi = remember(konteks) {
-            runCatching {
-                konteks.packageManager.getPackageInfo(konteks.packageName, 0).versionName ?: "?"
-            }.getOrElse { "?" }
-        }
+        val versiAplikasi =
+            remember(konteks) {
+                runCatching {
+                    konteks.packageManager.getPackageInfo(konteks.packageName, 0).versionName ?: "?"
+                }.getOrElse { "?" }
+            }
         Text(
             text = stringResource(R.string.app_version, versiAplikasi),
             style = MaterialTheme.typography.bodyMedium,
         )
         // Panggilan FFI pertama di layar ini pernah force-close (D-029);
         // gagal-muat kini tampil sebagai teks diagnostik, bukan crash.
-        val versi = remember {
-            runCatching { RamaCore.coreVersion() }
-                .getOrElse { t -> "gagal: ${t.javaClass.simpleName}" }
-        }
+        val versi =
+            remember {
+                runCatching { RamaCore.coreVersion() }
+                    .getOrElse { t -> "gagal: ${t.javaClass.simpleName}" }
+            }
         Text(
             text = stringResource(R.string.core_version, versi),
             style = MaterialTheme.typography.bodyMedium,

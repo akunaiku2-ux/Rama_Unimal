@@ -12,9 +12,27 @@ fn squash(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Buang kurung kurawal yang bisa merusak struktur BibTeX.
+/// Escape karakter khusus TeX agar metadata eksternal tidak dapat
+/// menyisipkan perintah LaTeX atau merusak struktur nilai BibTeX.
 fn bibtex_escape(text: &str) -> String {
-    text.replace(['{', '}'], "")
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '\\' => out.push_str(r"\textbackslash{}"),
+            '{' => out.push_str(r"\{"),
+            '}' => out.push_str(r"\}"),
+            '$' => out.push_str(r"\$"),
+            '&' => out.push_str(r"\&"),
+            '%' => out.push_str(r"\%"),
+            '#' => out.push_str(r"\#"),
+            '_' => out.push_str(r"\_"),
+            '~' => out.push_str(r"\textasciitilde{}"),
+            '^' => out.push_str(r"\textasciicircum{}"),
+            c if c.is_control() => {}
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// Kunci BibTeX: hanya karakter ASCII alfanumerik.
@@ -41,7 +59,7 @@ pub fn plain(item: &ItemSummary) -> String {
     )
 }
 
-/// Sitasi BibTeX `@misc` — tanpa kurung kurawal pada nilai.
+/// Sitasi BibTeX `@misc`.
 pub fn bibtex(item: &ItemSummary) -> String {
     let key = format!("eprint{}", bibtex_key(&item.id));
     let mut out = format!(
@@ -106,15 +124,26 @@ mod tests {
     fn bibtex_struktur_dan_escape() {
         let mut item = karya();
         item.title = "Judul {Kurawal} \"Aneh\"".to_string();
-        item.id = "110".to_string();
         let out = bibtex(&item);
         assert!(out.starts_with("@misc{eprint110,"));
-        assert!(out.contains("title = {Judul Kurawal \"Aneh\"},"));
+        assert!(out.contains(r#"title = {Judul \{Kurawal\} "Aneh"},"#));
         assert!(out.contains("author = {Budi Santoso and Siti Aminah},"));
         assert!(out.contains("year = {2026},"));
         assert!(out.contains("howpublished = {RAMA Unimal eprint 110},"));
         assert!(out.ends_with('}'));
-        assert!(!out.contains("{{"));
+    }
+
+    #[test]
+    fn bibtex_escape_semua_karakter_khusus_dan_perintah_tex() {
+        let mut item = karya();
+        item.title = r"100%_test & $5 #1 ~ ^ \input{rahasia}".to_string();
+        item.authors = vec![r"Penulis_\".to_string()];
+        let out = bibtex(&item);
+        assert!(out.contains(
+            r"title = {100\%\_test \& \$5 \#1 \textasciitilde{} \textasciicircum{} \textbackslash{}input\{rahasia\}},"
+        ));
+        assert!(out.contains(r"author = {Penulis\_\textbackslash{}},"));
+        assert!(!out.contains(r"\input"));
     }
 
     #[test]

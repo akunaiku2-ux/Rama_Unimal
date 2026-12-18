@@ -26,6 +26,9 @@ pub fn sel(pattern: &str) -> Result<Selector> {
 
 /// Memotong teks pada batas karakter aman (multi-byte), tanpa memotong huruf.
 pub fn clip(text: &str, max: usize) -> String {
+    if max == 0 {
+        return String::new();
+    }
     let squashed = squash(text);
     if squashed.chars().count() <= max {
         return squashed;
@@ -61,6 +64,9 @@ pub struct LinkInfo {
 /// Kumpulkan tautan sesuai selector, dibatasi `limit`.
 pub fn links(doc: &Html, selector: &str, limit: usize) -> Result<Vec<LinkInfo>> {
     let selector = sel(selector)?;
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
     let mut out = Vec::new();
     for element in doc.select(&selector) {
         let href = element.value().attr("href").unwrap_or_default().to_string();
@@ -83,8 +89,6 @@ pub struct FieldInfo {
     pub tag: String,
     pub name: String,
     pub kind: String,
-    /// Hanya untuk input tersembunyi (nilai konfigurasi, bukan data pribadi).
-    pub value: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,17 +114,9 @@ pub fn forms(doc: &Html) -> Result<Vec<FormInfo>> {
             }
             let tag = field.value().name().to_string();
             let kind = field.value().attr("type").unwrap_or(&tag).to_string();
-            let value = if tag == "input" && kind == "hidden" {
-                field.value().attr("value").map(str::to_string)
-            } else {
-                None
-            };
-            fields.push(FieldInfo {
-                tag,
-                name,
-                kind,
-                value,
-            });
+            // Nilai field tidak disimpan, termasuk input hidden:
+            // nilainya dapat berupa token CSRF atau penanda sesi.
+            fields.push(FieldInfo { tag, name, kind });
         }
         out.push(FormInfo {
             action,
@@ -134,6 +130,9 @@ pub fn forms(doc: &Html) -> Result<Vec<FormInfo>> {
 /// Judul bagian h1–h3 (teks struktural), dibatasi `limit`.
 pub fn headings(doc: &Html, limit: usize) -> Result<Vec<String>> {
     let selector = sel("h1, h2, h3")?;
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
     let mut out = Vec::new();
     for element in doc.select(&selector) {
         let text = clip(&element.text().collect::<String>(), 120);
@@ -222,9 +221,8 @@ mod tests {
         assert_eq!(names, vec!["dataset", "q"]);
         let hidden = &form.fields[0];
         assert_eq!(hidden.kind, "hidden");
-        assert_eq!(hidden.value.as_deref(), Some("eprint"));
-        // Input teks biasa tidak menyimpan nilai.
-        assert_eq!(form.fields[1].value, None);
+        assert_eq!(form.fields[0].name, "dataset");
+        assert_eq!(form.fields[1].name, "q");
     }
 
     #[test]
@@ -252,6 +250,14 @@ mod tests {
         assert!(absolutize("bukan url", "x").is_err());
     }
 
+    #[test]
+    fn batas_nol_menghasilkan_teks_dan_daftar_kosong() {
+        let d = doc(CONTOH);
+        assert_eq!(clip("teks", 0), "");
+        assert!(links(&d, "a", 0).unwrap().is_empty());
+        assert!(headings(&d, 0).unwrap().is_empty());
+    }
+
     // Sifat pada input sembarang (§13.2): kontrak output terpenuhi tanpa
     // panic — melengkapi uji contoh tetap di atas.
     proptest! {
@@ -267,7 +273,7 @@ mod tests {
         }
 
         #[test]
-        fn clip_idempoten_dan_sesuai_batas(s in ".*", max in 1usize..=100) {
+        fn clip_idempoten_dan_sesuai_batas(s in ".*", max in 0usize..=100) {
             let dipotong = clip(&s, max);
             prop_assert!(dipotong.chars().count() <= max);
             let ulang = clip(&dipotong, max);

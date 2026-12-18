@@ -1,8 +1,7 @@
 package app.ramaunimal.mobile.ui
 
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -19,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.mobile.R
 import app.ramaunimal.mobile.nav.NavModel
@@ -91,64 +91,80 @@ fun RamaApp(
             }
         },
     ) { innerPadding ->
-        val modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
-            .consumeWindowInsets(innerPadding)
+        val modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         when (val key = stack.last()) {
-            ScreenKey.HOME -> HomeRoute(
-                onOpenSearch = { commit(NavModel.push(stack, ScreenKey.SEARCH)) },
-                onOpenSettings = { commit(NavModel.push(stack, ScreenKey.SETTINGS)) },
-                onOpenDetail = { id -> commit(NavModel.push(stack, ScreenKey.detail(id))) },
-                modifier = modifier,
-            )
+            ScreenKey.HOME -> {
+                HomeRoute(
+                    onOpenSearch = { commit(NavModel.push(stack, ScreenKey.SEARCH)) },
+                    onOpenSettings = { commit(NavModel.push(stack, ScreenKey.SETTINGS)) },
+                    onOpenDetail = { id -> commit(NavModel.push(stack, ScreenKey.detail(id))) },
+                    modifier = modifier,
+                )
+            }
 
-            ScreenKey.BROWSE -> BrowseRoute(
-                onOpenDetail = { id -> commit(NavModel.push(stack, ScreenKey.detail(id))) },
-                modifier = modifier,
-            )
+            ScreenKey.BROWSE -> {
+                BrowseRoute(
+                    onOpenDetail = { id -> commit(NavModel.push(stack, ScreenKey.detail(id))) },
+                    modifier = modifier,
+                )
+            }
 
-            ScreenKey.LIBRARY -> LibraryRoute(
-                onOpenReader = { path ->
-                    commit(NavModel.push(stack, ScreenKey.reader(path)))
-                },
-                modifier = modifier,
-            )
+            ScreenKey.LIBRARY -> {
+                LibraryRoute(
+                    onOpenReader = { path ->
+                        commit(NavModel.push(stack, ScreenKey.reader(path)))
+                    },
+                    modifier = modifier,
+                )
+            }
 
-            ScreenKey.ACCOUNT -> AccountRoute(
-                onOpenSettings = { commit(NavModel.push(stack, ScreenKey.SETTINGS)) },
-                modifier = modifier,
-            )
+            ScreenKey.ACCOUNT -> {
+                AccountRoute(
+                    onOpenSettings = { commit(NavModel.push(stack, ScreenKey.SETTINGS)) },
+                    modifier = modifier,
+                )
+            }
 
-            ScreenKey.SEARCH -> SearchRoute(
-                onBack = { commit(NavModel.pop(stack)) },
-                onOpenDetail = { id -> commit(NavModel.push(stack, ScreenKey.detail(id))) },
-                modifier = modifier,
-            )
+            ScreenKey.SEARCH -> {
+                SearchRoute(
+                    onBack = { commit(NavModel.pop(stack)) },
+                    onOpenDetail = { id -> commit(NavModel.push(stack, ScreenKey.detail(id))) },
+                    modifier = modifier,
+                )
+            }
 
-            ScreenKey.SETTINGS -> SettingsRoute(
-                settings = DisplaySettings(
-                    style = settings.style,
-                    dynamicColor = settings.dynamicColor,
-                    reduceMotion = settings.reduceMotion,
-                ),
-                onChange = { next ->
-                    onSettingsChange(
-                        DisplaySettingsHolder(
-                            style = next.style,
-                            dynamicColor = next.dynamicColor,
-                            reduceMotion = next.reduceMotion,
+            ScreenKey.SETTINGS -> {
+                SettingsRoute(
+                    settings =
+                        DisplaySettings(
+                            style = settings.style,
+                            dynamicColor = settings.dynamicColor,
+                            reduceMotion = settings.reduceMotion,
                         ),
-                    )
-                },
-                onBack = { commit(NavModel.pop(stack)) },
-                modifier = modifier,
-            )
+                    onChange = { next ->
+                        onSettingsChange(
+                            DisplaySettingsHolder(
+                                style = next.style,
+                                dynamicColor = next.dynamicColor,
+                                reduceMotion = next.reduceMotion,
+                            ),
+                        )
+                    },
+                    onBack = { commit(NavModel.pop(stack)) },
+                    modifier = modifier,
+                )
+            }
 
-            ScreenKey.READER -> ReaderRoute(
-                onBack = { commit(NavModel.pop(stack)) },
-                modifier = modifier,
-            )
+            ScreenKey.READER -> {
+                ReaderRoute(
+                    onBack = { commit(NavModel.pop(stack)) },
+                    modifier = modifier,
+                )
+            }
 
             else -> {
                 if (key.startsWith(ScreenKey.READER_PREFIX)) {

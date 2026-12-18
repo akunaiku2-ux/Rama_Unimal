@@ -115,8 +115,9 @@ Alur ujung-ke-ujung tanpa WebView dan tanpa dependensi Gradle baru:
    lewat `RamaClient` global (aturan jaringan D-017; tujuan dibatasi
    allowlist host RAMA, D-023) → berkas di `filesDir/baca/`.
 3. `PdfPageSource` membuka berkas dengan `PdfRenderer` (platform) dan
-   merender halaman aktif ke Bitmap width-fit pada `Dispatchers.IO`
-   (satu thread; `page.close()` eksplisit).
+   merender halaman aktif ke Bitmap width-fit pada `Dispatchers.IO`;
+   pageCount/render/close diserialisasi agar lifecycle penutupan tidak
+   berjalan bersamaan dengan render (`page.close()` eksplisit).
 4. `ReaderModel` (murni, diuji JVM) memegang state
    Idle/Loading/Ready/Failed; `ReaderRoute` memetakan state ke Compose:
    tap sepertiga kiri/kanan (prev/next), pinch-zoom 1–4×, indikator halaman

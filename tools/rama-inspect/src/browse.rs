@@ -4,6 +4,7 @@
 //! berkas contoh. Hanya GET dengan jarak ≥1,1 detik; setiap laporan
 //! melewati sanitisasi sebelum ditulis (gerbang PII terpisah di CI).
 
+use rama_sanitize::safe_url;
 use regex::Regex;
 use scraper::Html;
 
@@ -57,7 +58,7 @@ fn item_rows(base: &str, doc: &Html, limit: usize) -> Vec<String> {
                 format!(
                     "- {} → `{}`",
                     clip(&squash(&l.text), 90),
-                    absolutize(base, &l.href)
+                    safe_url(&absolutize(base, &l.href))
                 )
             })
             .collect(),
@@ -94,7 +95,7 @@ fn view_rows(base: &str, doc: &Html, pattern: &str, limit: usize) -> Vec<String>
                 format!(
                     "- {} → `{}`",
                     clip(&squash(&l.text), 90),
-                    absolutize(base, &l.href)
+                    safe_url(&absolutize(base, &l.href))
                 )
             })
             .collect(),
@@ -108,7 +109,7 @@ fn first_sub_link(base: &str, doc: &Html, pattern: &str) -> Option<String> {
     let found = links(doc, &selector, 200).ok()?;
     found
         .into_iter()
-        .map(|l| absolutize(base, &l.href))
+        .map(|l| safe_url(&absolutize(base, &l.href)))
         .find(|href| {
             // Sub-halaman = segmen tambahan setelah pola view (indeksnya
             // berakhir tepat di pola, mis. /view/subjects/ → tail kosong).
@@ -177,7 +178,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                 body.push_str(&format!(
                     "- Status: {} · URL akhir: `{}`\n- Judul: {}\n- Opsi `<select>` (maks 80):\n",
                     fetched.status,
-                    fetched.url,
+                    safe_url(&fetched.url),
                     page_title(&doc)
                 ));
                 for row in option_rows(&doc) {
@@ -217,7 +218,8 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                 let rows = item_rows(&ctx.base, &doc, 8);
                 let lewat = fetched.body.contains("exceeded system limits");
                 body.push_str(&format!(
-                    "### {url}\n\n- Status: {} · Judul: {}\n- Tautan item (maks 8, dari {}): {}\n- Mengandung \"exceeded system limits\": {lewat}\n- Mengandung `search_offset`: {}\n",
+                    "### {}\n\n- Status: {} · Judul: {}\n- Tautan item (maks 8, dari {}): {}\n- Mengandung \"exceeded system limits\": {lewat}\n- Mengandung `search_offset`: {}\n",
+                    safe_url(&url),
                     fetched.status,
                     page_title(&doc),
                     item_rows(&ctx.base, &doc, 400).len(),
@@ -239,7 +241,7 @@ fn inspect_views(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary
                     ));
                 }
             }
-            Err(err) => body.push_str(&format!("- Gagal {url}: {err}\n")),
+            Err(err) => body.push_str(&format!("- Gagal {}: {err}\n", safe_url(&url))),
         }
     }
 
@@ -367,7 +369,10 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
                 Ok(found) if found.is_empty() => body.push_str("- tidak ada\n"),
                 Ok(found) => {
                     for l in found {
-                        body.push_str(&format!("- `{}`\n", absolutize(&ctx.base, &l.href)));
+                        body.push_str(&format!(
+                            "- `{}`\n",
+                            safe_url(&absolutize(&ctx.base, &l.href))
+                        ));
                     }
                 }
                 Err(_) => body.push_str("- gagal membaca\n"),
@@ -379,7 +384,7 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
                         body.push_str(&format!(
                             "- {} → `{}`\n",
                             clip(&squash(&l.text), 60),
-                            absolutize(&ctx.base, &l.href)
+                            safe_url(&absolutize(&ctx.base, &l.href))
                         ));
                     }
                 }
@@ -405,7 +410,7 @@ fn inspect_item(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
             body.push_str(&format!(
                 "- Status: {} · URL akhir: `{}`\n- Judul: {}\n",
                 fetched.status,
-                fetched.url,
+                safe_url(&fetched.url),
                 page_title(&doc)
             ));
             body.push_str(&section("Semua `<meta name/content>` (maks 50)"));
@@ -439,7 +444,7 @@ fn inspect_item(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                         body.push_str(&format!(
                             "- {} → `{}`\n",
                             clip(&squash(&l.text), 70),
-                            absolutize(&ctx.base, &l.href)
+                            safe_url(&absolutize(&ctx.base, &l.href))
                         ));
                     }
                 }
@@ -493,7 +498,7 @@ fn inspect_download(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSumm
                     "- Status: {} · Tipe: {} · Lokasi: {}\n- Awal badan (20 karakter): {:?}\n- Diawali `%PDF`: {pdf}\n",
                     fetched.status,
                     fetched.content_type.as_deref().unwrap_or("-"),
-                    fetched.location.as_deref().unwrap_or("-"),
+                    fetched.location.as_deref().map(safe_url).unwrap_or_else(|| "-".to_string()),
                     awal
                 ));
                 summary.highlights.push(format!(
@@ -576,7 +581,7 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                     body.push_str(&format!(
                         "- {} → `{}`\n",
                         clip(&squash(&l.text), 60),
-                        absolutize(&ctx.base, &l.href)
+                        safe_url(&absolutize(&ctx.base, &l.href))
                     ));
                 }
             }
@@ -593,7 +598,7 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                 body.push_str(&format!(
                     "- {} → `{}`\n",
                     clip(&squash(&l.text), 60),
-                    absolutize(&ctx.base, &l.href)
+                    safe_url(&absolutize(&ctx.base, &l.href))
                 ));
             }
         }
@@ -610,7 +615,7 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                 body.push_str(&format!(
                     "- {} → `{}`\n",
                     clip(&squash(&l.text), 60),
-                    absolutize(&ctx.base, &l.href)
+                    safe_url(&absolutize(&ctx.base, &l.href))
                 ));
             }
         }
@@ -628,12 +633,12 @@ fn inspect_ajax(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
                 body.push_str(&format!(
                     "- {} → `{}`\n",
                     clip(&squash(&l.text), 60),
-                    absolutize(&ctx.base, &l.href)
+                    safe_url(&absolutize(&ctx.base, &l.href))
                 ));
             }
             let sub = semua
                 .iter()
-                .map(|l| absolutize(&ctx.base, &l.href))
+                .map(|l| safe_url(&absolutize(&ctx.base, &l.href)))
                 .find(|h| h.contains("/view/divisions/EKP/") && h.ends_with(".html"));
             if let Some(sub) = sub {
                 body.push_str(&format!("\n- Sub: `{sub}`\n"));

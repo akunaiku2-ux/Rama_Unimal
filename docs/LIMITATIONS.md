@@ -3,6 +3,25 @@
 Dokumen ini mencatat celah dan klaim yang **belum** terbukti. Diperbarui setiap
 fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
+## Audit lanjutan 2026-12-18
+
+Temuan dan status terperinci: [REPO_AUDIT.md](REPO_AUDIT.md). Perbaikan A-01
+sampai A-09 telah ditulis pada branch audit, tetapi belum dinyatakan lulus
+sebelum CI branch tersebut berhasil.
+
+Hal yang masih terbuka:
+- Batas ukuran respons HTTP dan unduhan belum ditetapkan.
+- Header Retry-After dengan format HTTP-date belum diproses.
+- CodeQL membangun sumber Kotlin tetapi melewati analisis Kotlin pada versi
+  bahasa saat ini.
+- ktlint/detekt masih advisory dan checksum alat belum seluruhnya dipatok.
+- rust-toolchain.toml masih memakai channel stable yang bergerak.
+- Uji perangkat, fuzzing, pentest eksternal, dan login live belum dilakukan.
+- File PDF tersimpan berada di sandbox privat aplikasi, tetapi tidak dienkripsi
+  dengan kunci aplikasi.
+- Workflow rilis belum diuji dengan tag produksi setelah validasi tag diperketat.
+
+
 ## Umum
 
 1. **F0–F8 lulus; F9 (rilis resmi — `release.yml`, rilis
@@ -16,9 +35,9 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
    pengaturan tampilan masih **sesi saja** (belum persisten setelah proses
    mati); pembukaan detail dari Jelajah mempertahankan state drill-down.
 2. **Sisa temuan audit F7** (rincian di [SECURITY_AUDIT.md](SECURITY_AUDIT.md)):
-   F-01 (baris `SecureStore` di SECURITY.md tak sesuai implementasi —
-   keputusan penyesuaian kata di tangan pemilik) dan F-05 (login e2e
-   ber-kredensial belum dari CI) masih terbuka; F-04 (jalur dump
+   F-01 (baris `SecureStore` di SECURITY.md tak sesuai implementasi) telah
+   dikoreksi pada PR #102; F-05 (login e2e ber-kredensial belum dari CI)
+   masih terbuka; F-04 (jalur dump
    classpath), F-06 (WebView/keep-rule release), dan F-07
    (`APK_SCAN_FORBIDDEN`) **diselesaikan pada F8**.
 3. **Metrik perangkat belum ada** — semua angka perangkat berlabel
@@ -103,8 +122,9 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     tepi viewport dan reset otomatis saat zoom kembali 1 / ganti halaman
     (perilaku gesture = [BELUM DIVERIFIKASI DI PERANGKAT]).
 21. Halaman dirender ulang setiap navigasi/resize tanpa cache bitmap LRU;
-    pemakaian memori per halaman = lebar × tinggi × 4 byte (ARGB) dan
-    `PdfRenderer` wajib diakses dari satu thread saja.
+    pemakaian memori per halaman = lebar × tinggi × 4 byte (ARGB).
+    Akses pageCount/render/close kini diserialisasi melalui monitor pada
+    branch audit; hasil CI dan uji perangkat masih menunggu.
 22. Unduh PDF **sudah per-bkas** dari layar detail (`file.url`, allowlist
     host RAMA, D-023) dan dibuka lewat pembaca bawaan — **teruji end-to-end
     dari CI** terhadap server nyata (probe

@@ -25,11 +25,12 @@ fun AppRoot() {
         reduceMotion = reduceMotion,
     ) {
         RamaApp(
-            settings = DisplaySettingsHolder(
-                style = style,
-                dynamicColor = dynamicColor,
-                reduceMotion = reduceMotion,
-            ),
+            settings =
+                DisplaySettingsHolder(
+                    style = style,
+                    dynamicColor = dynamicColor,
+                    reduceMotion = reduceMotion,
+                ),
             onSettingsChange = { next ->
                 style = next.style
                 dynamicColor = next.dynamicColor
