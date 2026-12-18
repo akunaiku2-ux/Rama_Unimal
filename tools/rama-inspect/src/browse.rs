@@ -407,7 +407,7 @@ fn inspect_item(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummary)
             body.push_str(&format!(
                 "- Status: {} · URL akhir: `{}`\n- Judul: {}\n",
                 fetched.status,
-                fetched.url,
+                safe_url(&fetched.url),
                 page_title(&doc)
             ));
             body.push_str(&section("Semua `<meta name/content>` (maks 50)"));
