@@ -292,8 +292,10 @@ mod tests {
         </form>
         <a href="/download?token=RAHASIA">teks-rahasia</a>"#;
         let doc = Html::parse_document(html);
-        let parsed_forms = forms(&doc).unwrap();
-        let parsed_links = links(&doc, "a[href]", 5).unwrap();
+        let parsed_forms = forms(&doc)
+            .unwrap_or_else(|error| panic!("form parsing failed: {error}"));
+        let parsed_links = links(&doc, "a[href]", 5)
+            .unwrap_or_else(|error| panic!("link parsing failed: {error}"));
 
         // Nilai tetap tersedia bagi replay GET, tetapi Debug hanya struktur.
         assert_eq!(parsed_forms[0].fields[0].value.as_deref(), Some("RAHASIA"));
