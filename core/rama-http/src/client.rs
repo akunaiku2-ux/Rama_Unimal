@@ -359,6 +359,9 @@ impl RamaClient {
                 let code = resp.status().as_u16();
                 let content_type = header_str(&resp, CONTENT_TYPE);
                 let expected_range_bytes = if code == 206 {
+                    if offset == 0 {
+                        return Err(Error::InvalidRangeResponse(url.to_string()));
+                    }
                     let content_range = header_str(&resp, CONTENT_RANGE);
                     let expected = content_range
                         .as_deref()

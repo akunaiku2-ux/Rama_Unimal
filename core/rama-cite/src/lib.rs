@@ -137,7 +137,7 @@ mod tests {
     fn bibtex_escape_semua_karakter_khusus_dan_perintah_tex() {
         let mut item = karya();
         item.title = r"100%_test & $5 #1 ~ ^ \input{rahasia}".to_string();
-        item.authors = vec![r"Penulis_\\".to_string()];
+        item.authors = vec![r"Penulis_\".to_string()];
         let out = bibtex(&item);
         assert!(out.contains(
             r"title = {100\%\_test \& \$5 \#1 \textasciitilde{} \textasciicircum{} \textbackslash{}input\{rahasia\}},"

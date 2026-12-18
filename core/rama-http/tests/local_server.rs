@@ -158,6 +158,32 @@ fn probe_tidak_mengikuti_pengalihan_tetapi_get_mengikuti() {
 }
 
 #[test]
+fn respons_206_tanpa_range_diminta_ditolak() {
+    block_on(async {
+        let (base, _rx) = serve(vec![response(
+            "206 Partial Content",
+            &[("Content-Range", "bytes 0-2/3")],
+            "abc",
+        )])
+        .await;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, fast_config()).unwrap();
+        let mut body = Vec::new();
+        let error = client
+            .get_bytes_to(&format!("{base}/f.pdf"), 0, &mut |part| {
+                body.extend_from_slice(part);
+                Ok(())
+            })
+            .await
+            .unwrap_err();
+        assert!(matches!(
+            error,
+            rama_http::Error::InvalidRangeResponse(_)
+        ));
+        assert!(body.is_empty());
+    });
+}
+
+#[test]
 fn post_login_tidak_mengikuti_redirect_307_ke_path_lain() {
     block_on(async {
         let (base, mut rx) = serve(vec![response(
