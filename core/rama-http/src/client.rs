@@ -441,12 +441,7 @@ impl RamaClient {
         if !self.allows(method, &path) {
             return Err(Error::MethodNotAllowed(method.to_string()));
         }
-        // Reservasi CAS sebelum antre di semaphore: pemanggil serentak
-        // tidak dapat melampaui anggaran akibat pola load-then-increment.
-        self.charge_budget()?;
-
         let _permit = self.gate.acquire().await.map_err(|_| Error::GateClosed)?;
-        self.wait_turn().await;
 
         // POST login tidak boleh mengikuti redirect: 307/308 dapat
         // mengulang permintaan POST dan header otorisasi ke path lain pada origin yang sama.
@@ -461,6 +456,11 @@ impl RamaClient {
         // galat di layar (D-031). Terpisah dari penghitung 429/503.
         let mut transport = 0u32;
         loop {
+            // Setiap percobaan jaringan (termasuk retry transport/429/503)
+            // harus memesan anggaran dan mematuhi jarak laju secara atomik.
+            self.charge_budget()?;
+            self.wait_turn().await;
+
             let mut req = client.request(method.clone(), url);
             if let Some((user, pass)) = &self.basic {
                 req = req.basic_auth(user, Some(pass));

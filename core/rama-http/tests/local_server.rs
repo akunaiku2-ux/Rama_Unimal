@@ -225,6 +225,27 @@ fn backoff_429_menghormati_retry_after_lalu_berhasil() {
         let kedua = rx.recv().await.unwrap();
         assert!(pertama.starts_with("GET /limited"));
         assert!(kedua.starts_with("GET /limited"));
+        assert_eq!(client.used(), 2, "retry dihitung sebagai percobaan jaringan");
+    });
+}
+
+#[test]
+fn anggaran_menghitung_retry_sebagai_percobaan_jaringan() {
+    block_on(async {
+        let (base, mut rx) = serve(vec![response(
+            "429 Too Many Requests",
+            &[("Retry-After", "0")],
+            "",
+        )])
+        .await;
+        let mut cfg = fast_config();
+        cfg.budget = 1;
+        let client = RamaClient::new(MethodPolicy::ReadOnly, cfg).unwrap();
+        let err = client.get(&format!("{base}/limited")).await.unwrap_err();
+        assert!(matches!(err, rama_http::Error::BudgetExceeded(1)));
+        assert_eq!(client.used(), 1);
+        let request = rx.recv().await.unwrap();
+        assert!(request.starts_with("GET /limited"));
     });
 }
 
