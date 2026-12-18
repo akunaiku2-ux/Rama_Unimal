@@ -325,15 +325,8 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
         ));
         for field in &form.fields {
             report.push_str(&format!(
-                "  - `<{} name=\"{}\" type=\"{}\">`{}\n",
-                field.tag,
-                field.name,
-                field.kind,
-                field
-                    .value
-                    .as_ref()
-                    .map(|v| format!(" value=`{v}`"))
-                    .unwrap_or_default()
+                "  - `<{} name=\"{}\" type=\"{}\">`\n",
+                field.tag, field.name, field.kind
             ));
         }
         if form.method == "get" {
@@ -384,15 +377,8 @@ fn inspect_search(ctx: &Ctx, client: &mut InspectClient, summary: &mut RunSummar
         ));
         for field in &form.fields {
             report.push_str(&format!(
-                "  - `<{} name=\"{}\" type=\"{}\">`{}\n",
-                field.tag,
-                field.name,
-                field.kind,
-                field
-                    .value
-                    .as_ref()
-                    .map(|v| format!(" value=`{v}`"))
-                    .unwrap_or_default()
+                "  - `<{} name=\"{}\" type=\"{}\">`\n",
+                field.tag, field.name, field.kind
             ));
         }
     }
@@ -722,15 +708,8 @@ fn inspect_login_page(
         ));
         for field in &form.fields {
             report.push_str(&format!(
-                "  - `<{} name=\"{}\" type=\"{}\">`{}\n",
-                field.tag,
-                field.name,
-                field.kind,
-                field
-                    .value
-                    .as_ref()
-                    .map(|v| format!(" value=`{v}`"))
-                    .unwrap_or_default()
+                "  - `<{} name=\"{}\" type=\"{}\">`\n",
+                field.tag, field.name, field.kind
             ));
         }
     }
