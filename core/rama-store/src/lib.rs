@@ -124,6 +124,7 @@ fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
         dibuat = true;
         file.write_all(data)?;
         file.sync_all()?;
+        drop(file);
         fs::rename(&tmp, path)?;
         Ok(())
     })();

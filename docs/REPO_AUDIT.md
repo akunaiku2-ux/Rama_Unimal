@@ -46,7 +46,7 @@ Pemeriksaan ini tidak berarti setiap baris setiap berkas telah diverifikasi seca
 4. **Pemeriksaan ktlint/detekt bersifat advisory.** Workflow memakai continue-on-error dan pipeline anotasi yang tidak menjadikan temuan sebagai gerbang gagal. Biner alat diunduh saat workflow berjalan dan belum seluruhnya diverifikasi terhadap checksum tepercaya yang dipatok.
 5. **Toolchain Rust masih memakai channel stable bergerak.** Cargo.lock mengunci dependensi, tetapi rust-toolchain.toml belum mematok versi compiler persis sehingga build tidak sepenuhnya reproduktif lintas waktu.
 6. **Validasi perangkat belum dilakukan.** Tidak ada klaim tentang kestabilan gesture PDF, konsumsi memori, baterai, rotasi, atau kompatibilitas perangkat. Fuzzing parser dan pentest eksternal juga belum dilakukan.
-7. **Login live belum diverifikasi.** Uji dengan kredensial nyata tidak dijalankan oleh audit ini; pekerjaan autentikasi tetap mengikuti batasan dan persetujuan pemilik serta issue #73.
+7. **Login live belum diverifikasi.** Uji dengan kredensial nyata tidak dijalankan oleh audit ini; validasi autentikasi live tetap memerlukan akun uji dan persetujuan pemilik.
 8. **Dokumen lokal tidak dienkripsi aplikasi.** Berkas tersimpan berada di sandbox privat aplikasi dan backup dinonaktifkan, tetapi isi file tidak dienkripsi dengan kunci aplikasi. Ini merupakan keputusan produk/privasi yang perlu dipertimbangkan sebelum menyimpan dokumen sensitif.
 9. **Workflow rilis belum diuji dengan tag produksi setelah perubahan.** Self-test pemetaan versi masuk ke CI; pemeriksaan leluhur main baru akan teruji ketika workflow rilis dijalankan pada tag yang sah atau uji dispatch yang sesuai.
 
