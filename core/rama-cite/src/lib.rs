@@ -1,7 +1,7 @@
 //! Sitasi dari metadata karya — **dihasilkan klien**.
 //!
-//! Endpoint ekspor server (\`/cgi/export/…\` JSON/BibTeX/EP3/EndNote) balas 404
-//! [HASIL-INSPEKSI \`docs/rea/rama/05-exports.md\`], sehingga sitasi disusun
+//! Endpoint ekspor server (`/cgi/export/…` JSON/BibTeX/EP3/EndNote) balas 404
+//! [HASIL-INSPEKSI `docs/rea/rama/05-exports.md`], sehingga sitasi disusun
 //! lokal dari metadata karya (keputusan D-019). Fungsi ini murni dan tanpa
 //! jaringan.
 
@@ -41,7 +41,7 @@ fn bibtex_key(id: &str) -> String {
 }
 
 /// Sitasi gaya teks sederhana, mis.
-/// \`Budi; Siti (2026). Judul Karya. RAMA Unimal — eprint 110.\`
+/// `Budi; Siti (2026). Judul Karya. RAMA Unimal — eprint 110.`
 pub fn plain(item: &ItemSummary) -> String {
     let penulis = if item.authors.is_empty() {
         "Anon.".to_string()
@@ -59,7 +59,7 @@ pub fn plain(item: &ItemSummary) -> String {
     )
 }
 
-/// Sitasi BibTeX \`@misc\`.
+/// Sitasi BibTeX `@misc`.
 pub fn bibtex(item: &ItemSummary) -> String {
     let key = format!("eprint{}", bibtex_key(&item.id));
     let mut out = format!(
