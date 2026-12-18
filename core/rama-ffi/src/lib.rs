@@ -114,10 +114,7 @@ fn url_diizinkan(url: &str) -> bool {
     let Some((scheme, remainder)) = url.split_once("://") else {
         return false;
     };
-    let authority = remainder
-        .split(['/', '?', '#'])
-        .next()
-        .unwrap_or_default();
+    let authority = remainder.split(['/', '?', '#']).next().unwrap_or_default();
 
     if scheme == "https" && authority == "rama.unimal.ac.id" {
         return true;
