@@ -123,7 +123,6 @@ private fun DetailContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     var mengunduh by remember { mutableStateOf<String?>(null) }
     var sitasiDisalin by remember { mutableStateOf(false) }
