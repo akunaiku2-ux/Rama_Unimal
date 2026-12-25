@@ -49,6 +49,14 @@ fn pencarian_nyata_mengembalikan_karya() {
             .await
             .unwrap();
         assert!(!halaman.items.is_empty(), "pencarian 'panduan' kosong");
+        assert!(
+            halaman
+                .items
+                .iter()
+                .take(5)
+                .any(|item| !item.authors.is_empty() && item.year.is_some()),
+            "lima hasil pertama tidak memuat pasangan penulis/tahun"
+        );
     });
 }
 

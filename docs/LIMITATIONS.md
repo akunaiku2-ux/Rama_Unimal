@@ -5,8 +5,8 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## Umum
 
-1. **F0–F8 lulus; F9 (rilis resmi — `release.yml`, rilis
-   [v0.1.0](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v0.1.0))
+1. **F0–F8 lulus; F9 (rilis resmi — `release.yml`, rentang rilis
+   [v0.1.0 … v1.0.7](https://github.com/akunaiku2-ux/Rama_Unimal/releases))
    selesai.**
    EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul. Status F2
    diperbarui (D-030): sejak **v0.1.2** seluruh layar memakai **data nyata**
@@ -74,10 +74,11 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## F3 — crate inti
 
-14. `ItemSummary` dari parser F3 (`rama-browse`/`rama-search`) belum memuat
-    penulis/tahun/subjek — struktur teks listing tidak tercatat dalam
-    sanitasi laporan F1; diisi kosong sampai fixture halaman nyata di F4/F5
-    (D-020).
+14. `ItemSummary` dari parser F3 (`rama-browse`/`rama-search`) kini memuat
+    penulis/tahun untuk baris hasil nyata (`tr.ep_search_result`,
+    `span.person_name`, dan tahun polos; D-020). Halaman tanpa penanda baris
+    itu tetap memakai fallback tanpa penulis/tahun agar parser tidak
+    mengarang metadata dari teks bebas; `subject` tidak ada di listing.
 15. Pagination pencarian memakai parameter `search_offset` yang diambil dari
     tautan halaman hasil. **Teruji terhadap server sungguhan** lewat uji
     `pencarian_nyata_paginasi_offset_bekerja` (probe-app run
