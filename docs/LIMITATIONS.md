@@ -115,9 +115,9 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     ber-URL-tetap (hasil inspeksi F1) tetap berfungsi sebagai berkas contoh
     mandiri di layar pembaca.
 23. Tombol "Unduh PDF" (per-bkas, dan "Baca PDF") **sudah aktif** dengan
-    status sibuk + pesan galat. Yang tetap nonaktif hanya "Kutip
-    (BibTeX)" — ekspor sitasi menunggu F lanjutan sesuai D-019 (ditunda
-    pemilik).
+    status sibuk + pesan galat. Tombol "Kutip (BibTeX)" juga aktif: inti
+    Rust `rama-cite` membentuk sitasi dari metadata detail dan UI menyalinnya
+    ke clipboard tanpa jaringan tambahan.
 24. EPUB dan ringkasan AI belum dikerjakan (urutan pemilik: PDF dahulu,
     D-021).
 25. Kecepatan render PDF, waktu unduh jaringan nyata, dan konsumsi memori
@@ -139,9 +139,10 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 
 ## F8 — rilis
 
-29. **Tanda tangan rilis di CI = keystore ephemeral per run** — bukan
-   kunci rilis pemilik; rilis bertanda tangan pemilik + versi dari tag =
-   F9. Build lokal tanpa env tetap unsigned.
+29. Build CI non-tag dapat memakai keystore sementara; **rilis resmi tag
+   memakai keystore pemilik** bila secret tersedia. v1.0.8 terbukti berlabel
+   `pemilik` pada run 51760508123 dengan sidik jari yang sama seperti rilis
+   sebelumnya. Build lokal tanpa environment penandatangan tetap unsigned.
 30. **Anggaran debug ≤ 14,5 MB (D-022) terlampaui** — kini 17,94 MB
    arm64 / 16,17 MB v7a (run 49089287783) `[HIPOTESIS]` akibat perubahan
    toolchain/isi; tak memengaruhi gerbang rilis, telusuri pada F9.

@@ -1,10 +1,27 @@
 # Status Proyek
 
-Terakhir diperbarui: 2026-12-14 (UTC). Label kejujuran:
+Terakhir diperbarui: 2026-12-25 (UTC). Label kejujuran:
 `[TERVERIFIKASI-KODE]`, `[HASIL-INSPEKSI]`, `[DARI-DOKUMENTASI]`,
 `[HASIL-CI]`, `[HASIL-PERANGKAT]`, `[HIPOTESIS]`.
 
-## Sesi aktif — 2026-12-14 (UTC)
+## Status terbaru — 2026-12-25 (UTC)
+
+- [HASIL-CI] Main `f4f782ddff787fa63db020f07152190db0ea055b`:
+  CI [51760483641](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/51760483641),
+  CodeQL `51760483662`, dan leak scan `51760483650` sukses.
+- [HASIL-CI] Probe server nyata
+  [51760234344](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/51760234344)
+  sukses, termasuk asersi penulis+tahun hasil pencarian.
+- [HASIL-CI] Rilis pemilik
+  [v1.0.8](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.8)
+  dari commit `f4f782d`, run `51760508123`, sukses; APK arm64 6.936.863 B
+  dan armeabi-v7a 4.997.329 B, keduanya lolos R8, zipalign 16 KB,
+  apksigner, dan pemindaian konten.
+- [TERVERIFIKASI-KODE] Pekerjaan lanjutan mengaktifkan BibTeX end-to-end
+  (`rama-cite` → UniFFI → clipboard Android) dan persistensi pengaturan
+  tampilan lokal; bukti CI menyusul pada PR aktif.
+
+## Riwayat sesi — 2026-12-14 (UTC)
 
 - [TERVERIFIKASI-KODE] Branch aktif `arena/704dc90c-rama-unimal`, basis
   `a4989531183a1dcb5e218f4b1f65e01074ea7e3c`; issue pelacakan

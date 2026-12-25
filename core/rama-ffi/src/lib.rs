@@ -20,6 +20,24 @@ pub fn core_version() -> String {
     CORE_VERSION.to_owned()
 }
 
+/// Buat BibTeX lokal dari metadata detail; tanpa jaringan dan tanpa data
+/// tambahan di luar yang sudah ditampilkan kepada pengguna.
+#[uniffi::export]
+pub fn cite_bibtex(id: String, title: String, authors: Vec<String>, date: String) -> String {
+    let year = date
+        .split(|c: char| !c.is_ascii_digit())
+        .find(|part| part.len() == 4)
+        .and_then(|part| part.parse::<i32>().ok())
+        .filter(|year| (1900..=2100).contains(year));
+    rama_cite::bibtex(&rama_types::ItemSummary {
+        id,
+        title,
+        authors,
+        year,
+        subject: None,
+    })
+}
+
 /// Galat FFI — varian satuan agar aman melintasi batas UniFFI.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
@@ -732,6 +750,28 @@ mod tests {
     use std::time::{Duration, Instant};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
+
+    #[test]
+    fn sitasi_bibtex_ffi_memakai_metadata_detail() {
+        let out = cite_bibtex(
+            "18020".to_string(),
+            "Judul {Karya}".to_string(),
+            vec!["Taqwa, Heru".to_string()],
+            "2026-12-25".to_string(),
+        );
+        assert!(out.starts_with("@misc{eprint18020,"));
+        assert!(out.contains("title = {Judul Karya},"));
+        assert!(out.contains("author = {Taqwa, Heru},"));
+        assert!(out.contains("year = {2026},"));
+
+        let tanpa_tahun = cite_bibtex(
+            "1".to_string(),
+            "Panduan".to_string(),
+            Vec::new(),
+            "tidak diketahui".to_string(),
+        );
+        assert!(!tanpa_tahun.contains("year ="));
+    }
 
     #[test]
     fn semua_ekspor_async_menyatakan_runtime_tokio() {

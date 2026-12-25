@@ -31,14 +31,6 @@ data class AuthorEntry(
     val works: Int,
 )
 
-/** Kategori jelajah — mengikuti struktur temuan inspeksi F1 (By Years/Subjects/Divisions/Authors). */
-enum class BrowseCategory(val key: String) {
-    Years("years"),
-    Subjects("subjects"),
-    Divisions("divisions"),
-    Authors("authors"),
-}
-
 object Fixtures {
 
     val items: List<FixtureItem> = listOf(

@@ -30,7 +30,7 @@ import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.core.designsystem.theme.ThemeStyle
 import app.ramaunimal.mobile.R
 
-/** Pengaturan tampilan sesi (belum bertahan setelah aplikasi ditutup — F3+). */
+/** Pengaturan tampilan yang disimpan lokal oleh [AppRoot]. */
 data class DisplaySettings(
     val style: ThemeStyle,
     val dynamicColor: Boolean,

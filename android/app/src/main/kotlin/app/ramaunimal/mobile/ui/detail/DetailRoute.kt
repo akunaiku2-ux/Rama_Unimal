@@ -1,5 +1,8 @@
 package app.ramaunimal.mobile.ui.detail
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -125,6 +128,7 @@ private fun DetailContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var mengunduh by remember { mutableStateOf<String?>(null) }
+    var sitasiDisalin by remember { mutableStateOf(false) }
     var galatUnduh by remember { mutableStateOf(false) }
     var tersimpan by remember { mutableStateOf<String?>(null) }
 
@@ -277,11 +281,33 @@ private fun DetailContent(
                     }
                 }
                 OutlinedButton(
-                    onClick = {},
-                    enabled = false,
+                    onClick = {
+                        val authors = detail.authors.map { author ->
+                            listOf(author.family, author.given)
+                                .filter(String::isNotBlank)
+                                .joinToString(", ")
+                        }
+                        val bibtex = Core.citeBibtex(
+                            detail.id,
+                            detail.title,
+                            authors,
+                            detail.date,
+                        )
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                            as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("BibTeX", bibtex))
+                        sitasiDisalin = true
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.detail_cite_button))
+                }
+                if (sitasiDisalin) {
+                    Text(
+                        text = stringResource(R.string.detail_cite_copied),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
                 Text(
                     text = stringResource(R.string.detail_cite_note),

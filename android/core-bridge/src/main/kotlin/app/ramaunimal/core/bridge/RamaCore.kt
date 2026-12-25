@@ -12,6 +12,7 @@ import uniffi.rama.browseIndex as ffiBrowseIndex
 import uniffi.rama.browseList as ffiBrowseList
 import uniffi.rama.browseYear as ffiBrowseYear
 import uniffi.rama.coreVersion as ffiCoreVersion
+import uniffi.rama.citeBibtex as ffiCiteBibtex
 import uniffi.rama.itemDetail as ffiItemDetail
 import uniffi.rama.loginDashboard as ffiLoginDashboard
 import uniffi.rama.searchItems as ffiSearchItems
@@ -69,4 +70,12 @@ object RamaCore {
 
     /** Detail karya dari JSON export resmi (judul/penulis/berkas unduh). */
     suspend fun itemDetail(id: String): ItemDetail = ffiItemDetail(id)
+
+    /** BibTeX lokal dari metadata karya yang sudah dimuat. */
+    fun citeBibtex(
+        id: String,
+        title: String,
+        authors: List<String>,
+        date: String,
+    ): String = ffiCiteBibtex(id, title, authors, date)
 }
