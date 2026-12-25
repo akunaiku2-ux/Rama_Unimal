@@ -54,6 +54,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountRoute(
+    model: LoginModel,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

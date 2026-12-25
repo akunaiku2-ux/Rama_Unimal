@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import app.ramaunimal.core.designsystem.icon.Sym
 import app.ramaunimal.mobile.R
+import app.ramaunimal.mobile.account.LoginModel
 import app.ramaunimal.mobile.nav.NavModel
 import app.ramaunimal.mobile.nav.ScreenKey
 import app.ramaunimal.mobile.nav.Tab
@@ -57,6 +59,7 @@ fun RamaApp(
     onSettingsChange: (DisplaySettingsHolder) -> Unit,
 ) {
     var stackText by rememberSaveable { mutableStateOf(NavModel.encode(NavModel.initial())) }
+    val loginModel = remember { LoginModel() }
     val stack = NavModel.decode(stackText)
     val activeTab = NavModel.tabOf(stack)
 
