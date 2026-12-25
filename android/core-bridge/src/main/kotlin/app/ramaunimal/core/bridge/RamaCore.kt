@@ -16,6 +16,7 @@ import uniffi.rama.citeBibtex as ffiCiteBibtex
 import uniffi.rama.itemDetail as ffiItemDetail
 import uniffi.rama.loginDashboard as ffiLoginDashboard
 import uniffi.rama.searchItems as ffiSearchItems
+import uniffi.rama.summarizeAbstract as ffiSummarizeAbstract
 
 /**
  * Pintu masuk Kotlin ke inti Rust.
@@ -70,6 +71,9 @@ object RamaCore {
 
     /** Detail karya dari JSON export resmi (judul/penulis/berkas unduh). */
     suspend fun itemDetail(id: String): ItemDetail = ffiItemDetail(id)
+
+    /** Ringkasan ekstraktif lokal, deterministik, tanpa jaringan. */
+    fun summarizeAbstract(text: String): String = ffiSummarizeAbstract(text)
 
     /** BibTeX lokal dari metadata karya yang sudah dimuat. */
     fun citeBibtex(

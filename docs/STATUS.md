@@ -13,9 +13,9 @@ Terakhir diperbarui: 2026-12-25 (UTC). Label kejujuran:
   [51760234344](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/51760234344)
   sukses, termasuk asersi penulis+tahun hasil pencarian.
 - [HASIL-CI] Rilis pemilik
-  [v1.0.8](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.8)
-  dari commit `f4f782d`, run `51760508123`, sukses; APK arm64 6.936.863 B
-  dan armeabi-v7a 4.997.329 B, keduanya lolos R8, zipalign 16 KB,
+  [v1.0.9](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.9)
+  dari commit `890ba57`, run `51772281832`, sukses; APK arm64 6.965.771 B
+  dan armeabi-v7a 5.014.181 B, keduanya lolos R8, zipalign 16 KB,
   apksigner, dan pemindaian konten.
 - [TERVERIFIKASI-KODE] Pekerjaan lanjutan mengaktifkan BibTeX end-to-end
   (`rama-cite` → UniFFI → clipboard Android) dan persistensi pengaturan
