@@ -13,13 +13,18 @@ Terakhir diperbarui: 2026-12-25 (UTC). Label kejujuran:
   [51760234344](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/51760234344)
   sukses, termasuk asersi penulis+tahun hasil pencarian.
 - [HASIL-CI] Rilis pemilik
-  [v1.0.9](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.9)
-  dari commit `890ba57`, run `51772281832`, sukses; APK arm64 6.965.771 B
+  [v1.0.10](https://github.com/akunaiku2-ux/Rama_Unimal/releases/tag/v1.0.10)
+  dari commit `a6a6af6`, run `51780396175`, sukses; APK arm64 6.965.771 B
   dan armeabi-v7a 5.014.181 B, keduanya lolos R8, zipalign 16 KB,
   apksigner, dan pemindaian konten.
 - [TERVERIFIKASI-KODE] Pekerjaan lanjutan mengaktifkan BibTeX end-to-end
   (`rama-cite` → UniFFI → clipboard Android) dan persistensi pengaturan
   tampilan lokal; bukti CI menyusul pada PR aktif.
+
+- [TERVERIFIKASI-KODE] Pekerjaan lanjutan menambahkan pembaca EPUB 2/3 lokal:
+  validasi ZIP berukuran terbatas, parsing aman container/OPF/spine, navigasi
+  bab, integrasi unduh/detail/Tersimpan, serta uji JVM. Tidak ada WebView,
+  eksekusi skrip, atau pengiriman isi buku. Bukti CI/rilis menyusul.
 
 ## Riwayat sesi — 2026-12-14 (UTC)
 
@@ -87,7 +92,7 @@ Terakhir diperbarui: 2026-12-25 (UTC). Label kejujuran:
 | F2 — UI aplikasi (statis/mock) | **LULUS** | Cakupan pemilih (D-016): 4 tab + detail + pencarian + pengaturan; fixture dummy; tanpa dependensi baru. [HASIL-CI] run **49006424030** (head `7a26d24`): 5/5 job hijau — compile, 18 uji unit JVM, lint, assembleDebug, verifikasi APK |
 | F3 — inti Rust (9 crate) | **LULUS** | `rama-http` (aturan jaringan, D-017), `rama-parse`, `rama-browse`, `rama-search`, `rama-auth` (D-015), `rama-account`, `rama-cite` (D-019), `rama-store` (D-018), `rama-download` (D-020). [HASIL-CI] PR #22/#23/#24/#25 → main `973eefc`; run hijau: **49011566247**, **49013065930**, **49015087689**, **49017132060** (5/5 job, uji workspace lulus) |
 | F4 — performa (baseline) | **LULUS** | Bagian F4 fase gabung F4+F5 (D-021, D-022): baseline [HASIL-CI] run pascamerge F3 **49019066079** — APK debug 13,39/13,24 MB per ABI (+0,18 MB vs F0), wall CI 3m31s; anggaran debug ≤14,5 MB/ABI; `DEVICE_TEST_PLAN.md` siap untuk metrik perangkat |
-| F5 — baca/PDF (gabungan, D-021) | **LULUS** | Bagian PDF fase gabungan: PR-a **#28** parse tautan dokumen + FFI `download_document` (allowlist host RAMA, D-023) [HASIL-CI] **49024910226**; PR-b **#29** pembaca Android `PdfRenderer` self-contained (D-024) + 5 uji `ReaderModelTest` [HASIL-CI] **49026881677**; pascamerge PR-b **49027341687** — semua 5/5 job hijau. Sisa F5 (EPUB, ringkasan AI) menyusul |
+| F5 — baca/PDF (gabungan, D-021) | **LULUS** | Bagian PDF fase gabungan: PR-a **#28** parse tautan dokumen + FFI `download_document` (allowlist host RAMA, D-023) [HASIL-CI] **49024910226**; PR-b **#29** pembaca Android `PdfRenderer` self-contained (D-024) + 5 uji `ReaderModelTest` [HASIL-CI] **49026881677**; pascamerge PR-b **49027341687** — semua 5/5 job hijau. Ringkasan ekstraktif lokal telah dirilis; pembaca EPUB teks lokal sedang diverifikasi pada pekerjaan lanjutan |
 | F6 — akun/login (D-025) | **LULUS** | PR **#31** login HTTP Basic + struktur dashboard baca-saja (squash → main `de24f3c`) [HASIL-CI] **49080008296** (5/5) + pascamerge **49080145222**; PR susulan memulihkan `verification-metadata.xml` hasil regenerasi CI + dokumen F6 |
 | F7 — audit keamanan (D-026) | **LULUS** | `docs/SECURITY_AUDIT.md`: 6 jaminan SECURITY.md → 5 LULUS, 1 tak sesuai tulisan (F-01); 7 temuan tanpa kritis (F-02 dipulihkan, F-03 diperbaiki). Basis bukti [HASIL-CI] **49082704438** |
 | F8 — R8 + rilis < 15 MB (D-027) | **LULUS** | APK release **6,34 MB** arm64 / **4,57 MB** v7a (< 15 MB); WebView bersih tanpa pengecualian; UniFFI+JNA bertahan R8 [HASIL-CI] run **49089287783** |

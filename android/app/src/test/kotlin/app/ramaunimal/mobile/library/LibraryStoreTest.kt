@@ -17,16 +17,17 @@ class LibraryStoreTest {
         }
 
     @Test
-    fun daftarPdf_hanya_pdf_terisi_urut_terbaru() {
+    fun daftarPdf_pdf_dan_epub_terisi_urut_terbaru() {
         val dir = folderTemp()
         File(dir, "a.pdf").apply { writeText("isi"); setLastModified(1_000L) }
         File(dir, "b.PDF").apply { writeText("isi"); setLastModified(3_000L) }
+        File(dir, "buku.epub").apply { writeText("isi"); setLastModified(4_000L) }
         File(dir, "c.txt").apply { writeText("bukan pdf"); setLastModified(9_000L) }
         File(dir, "kosong.pdf").apply { setLastModified(8_000L) } // 0 byte — bukan unduhan
 
         val hasil = LibraryStore.daftarPdf(dir)
 
-        assertEquals(listOf("b.PDF", "a.pdf"), hasil.map { it.name })
+        assertEquals(listOf("buku.epub", "b.PDF", "a.pdf"), hasil.map { it.name })
     }
 
     @Test

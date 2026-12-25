@@ -6,16 +6,16 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 ## Umum
 
 1. **F0–F8 lulus; F9 (rilis resmi — `release.yml`, rentang rilis
-   [v0.1.0 … v1.0.9](https://github.com/akunaiku2-ux/Rama_Unimal/releases))
+   [v0.1.0 … v1.0.10](https://github.com/akunaiku2-ux/Rama_Unimal/releases))
    selesai.**
-   Pembaca EPUB dan optimasi ukuran lanjutan menyusul; ringkasan ekstraktif
-   lokal sudah tersedia tanpa mengirim data. Status F2
+   Pembaca EPUB lokal kini tersedia untuk EPUB 2/3 berstruktur OPF/spine;
+   optimasi ukuran lanjutan menyusul; ringkasan ekstraktif lokal sudah tersedia tanpa mengirim data. Status F2
    diperbarui (D-030): sejak **v0.1.2** seluruh layar memakai **data nyata**
    inti Rust (fixture hanya untuk uji JVM); tombol unduh berkas dan login
    akun **aktif**; tombol **kutip (BibTeX) masih nonaktif** (ekspor sitasi
    menyusul); tab **Tersimpan kini nyata** (daftar PDF terunduh + hapus);
-   pengaturan tampilan masih **sesi saja** (belum persisten setelah proses
-   mati); pembukaan detail dari Jelajah mempertahankan state drill-down.
+   pengaturan tampilan dipersist lokal di sandbox aplikasi dan pulih setelah
+   proses mati; pembukaan detail dari Jelajah mempertahankan state drill-down.
 2. **Sisa temuan audit F7** (rincian di [SECURITY_AUDIT.md](SECURITY_AUDIT.md)):
    F-01 (baris `SecureStore` di SECURITY.md tak sesuai implementasi —
    keputusan penyesuaian kata di tangan pemilik) dan F-05 (login e2e
@@ -121,8 +121,11 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     ke clipboard tanpa jaringan tambahan.
 24. Ringkasan otomatis kini tersedia secara **ekstraktif lokal** dari abstrak
     (maksimal tiga kalimat/600 karakter), deterministik dan tanpa mengirim
-    data. Ini sengaja tidak dilabeli AI generatif. Pembaca EPUB belum tersedia;
-    katalog nyata yang terverifikasi saat ini menyediakan PDF/dokumen biasa.
+    data. Ini sengaja tidak dilabeli AI generatif. Pembaca EPUB lokal tersedia tanpa WebView dan tanpa jaringan setelah unduhan;
+    dukungannya berfokus pada teks XHTML di urutan spine (CSS kompleks, DRM,
+    audio/video, skrip, dan tata letak tetap tidak dijalankan). Katalog nyata
+    yang terverifikasi saat ini menyediakan PDF/dokumen biasa, sehingga alur
+    EPUB server-nyata belum dapat diklaim.
 25. Kecepatan render PDF, waktu unduh jaringan nyata, dan konsumsi memori
     pembaca: `[BELUM DIVERIFIKASI DI PERANGKAT]` — rencana di
     `DEVICE_TEST_PLAN.md` skenario 6–7.

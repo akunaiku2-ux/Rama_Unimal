@@ -31,6 +31,7 @@ import app.ramaunimal.mobile.ui.browse.BrowseRoute
 import app.ramaunimal.mobile.ui.detail.DetailRoute
 import app.ramaunimal.mobile.ui.home.HomeRoute
 import app.ramaunimal.mobile.ui.library.LibraryRoute
+import app.ramaunimal.mobile.ui.reader.EpubReaderRoute
 import app.ramaunimal.mobile.ui.reader.ReaderRoute
 import app.ramaunimal.mobile.ui.search.SearchRoute
 import app.ramaunimal.mobile.ui.settings.DisplaySettings
@@ -156,11 +157,20 @@ fun RamaApp(
 
             else -> {
                 if (key.startsWith(ScreenKey.READER_PREFIX)) {
-                    ReaderRoute(
-                        filePath = key.removePrefix(ScreenKey.READER_PREFIX),
-                        onBack = { commit(NavModel.pop(stack)) },
-                        modifier = modifier,
-                    )
+                    val path = key.removePrefix(ScreenKey.READER_PREFIX)
+                    if (path.endsWith(".epub", ignoreCase = true)) {
+                        EpubReaderRoute(
+                            filePath = path,
+                            onBack = { commit(NavModel.pop(stack)) },
+                            modifier = modifier,
+                        )
+                    } else {
+                        ReaderRoute(
+                            filePath = path,
+                            onBack = { commit(NavModel.pop(stack)) },
+                            modifier = modifier,
+                        )
+                    }
                 } else if (key.startsWith(ScreenKey.DETAIL_PREFIX)) {
                     DetailRoute(
                         itemId = key.removePrefix(ScreenKey.DETAIL_PREFIX),
