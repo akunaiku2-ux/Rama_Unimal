@@ -73,9 +73,17 @@ class EpubBook private constructor(
             val entry = zip.getEntry(safe) ?: error("Entri EPUB tidak ditemukan")
             require(!entry.isDirectory && entry.size <= MAX_ENTRY_BYTES) { "Entri EPUB terlalu besar" }
             return zip.getInputStream(entry).use { input ->
-                val bytes = input.readNBytes(MAX_ENTRY_BYTES + 1)
-                require(bytes.size <= MAX_ENTRY_BYTES) { "Entri EPUB terlalu besar" }
-                bytes
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8 * 1024)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_ENTRY_BYTES) { "Entri EPUB terlalu besar" }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
             }
         }
 
