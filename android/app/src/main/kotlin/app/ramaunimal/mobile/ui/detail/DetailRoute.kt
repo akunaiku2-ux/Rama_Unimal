@@ -1,5 +1,8 @@
 package app.ramaunimal.mobile.ui.detail
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -290,7 +293,9 @@ private fun DetailContent(
                             authors,
                             detail.date,
                         )
-                        clipboard.setText(AnnotatedString(bibtex))
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                            as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("BibTeX", bibtex))
                         sitasiDisalin = true
                     },
                     modifier = Modifier.fillMaxWidth(),
