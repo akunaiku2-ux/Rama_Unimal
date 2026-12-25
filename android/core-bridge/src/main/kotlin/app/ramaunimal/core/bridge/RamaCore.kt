@@ -16,6 +16,7 @@ import uniffi.rama.citeBibtex as ffiCiteBibtex
 import uniffi.rama.itemDetail as ffiItemDetail
 import uniffi.rama.loginDashboard as ffiLoginDashboard
 import uniffi.rama.searchItems as ffiSearchItems
+import uniffi.rama.summarizeAbstract as ffiSummarizeAbstract
 
 /**
  * Pintu masuk Kotlin ke inti Rust.
