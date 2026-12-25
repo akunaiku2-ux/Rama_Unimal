@@ -21,7 +21,7 @@ use std::collections::HashSet;
 
 use rama_parse::{absolutize, clip, sel, squash};
 use rama_types::{BrowseEntry, ItemSummary};
-use scraper::Html;
+use scraper::{ElementRef, Html};
 use thiserror::Error;
 use url::Url;
 
@@ -250,11 +250,12 @@ pub fn parse_year_children(doc: &Html, page_url: &str) -> Result<Vec<BrowseEntry
 
 /// Daftar karya dari halaman hasil/halaman daftar: tautan `/id/eprint/<n>`.
 ///
-/// Penulis/tahun tidak diekstrak dari halaman daftar (struktur barisnya
-/// bervariasi antar-view); data lengkap tersedia lewat `item_detail` (JSON).
+/// Penulis/tahun diekstrak hanya dari struktur hasil terverifikasi
+/// (`tr.ep_search_result`); halaman view lain tetap memakai fallback kosong.
 pub fn parse_eprint_list(doc: &Html, limit: usize) -> Result<Vec<ItemSummary>> {
     let pattern = "a[href*=\"/id/eprint/\"]";
     let link_sel = sel(pattern)?;
+    let author_sel = sel("span.person_name")?;
 
     let mut out: Vec<ItemSummary> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
@@ -270,11 +271,29 @@ pub fn parse_eprint_list(doc: &Html, limit: usize) -> Result<Vec<ItemSummary>> {
         if title.is_empty() {
             continue;
         }
+        // Struktur asli server: tautan berada di tr.ep_search_result,
+        // penulis memakai span.person_name, sedangkan tahun berupa teks
+        // polos "(2026)". Halaman tanpa penanda baris mempertahankan
+        // fallback lama dan tidak mengarang metadata dari teks bebas.
+        let mut authors = Vec::new();
+        let mut year = None;
+        if let Some(row) = element.ancestors().filter_map(ElementRef::wrap).find(|e| {
+            e.value()
+                .attr("class")
+                .is_some_and(|c| c.split_whitespace().any(|k| k == "ep_search_result"))
+        }) {
+            authors = row
+                .select(&author_sel)
+                .map(|n| clip(&squash(&n.text().collect::<String>()), 120))
+                .filter(|name| !name.is_empty())
+                .collect();
+            year = tahun_dari_teks(&squash(&row.text().collect::<String>()));
+        }
         out.push(ItemSummary {
             id,
             title,
-            authors: Vec::new(),
-            year: None,
+            authors,
+            year,
             subject: None,
         });
         if out.len() >= limit {
@@ -742,6 +761,26 @@ mod tests {
 
         let kosong = parse("<div><p>tidak ada</p></div>");
         assert!(parse_eprint_list(&kosong, 5).unwrap().is_empty());
+        assert!(items[0].authors.is_empty());
+        assert_eq!(items[0].year, None);
+    }
+
+    #[test]
+    fn parse_eprint_baris_nyata_memuat_penulis_dan_tahun() {
+        let html = r#"<table><tr class="ep_search_result">
+<td>1.</td><td><span class="person_name">Taqwa, Heru</span> (2026)
+<a href="https://rama.unimal.ac.id/id/eprint/18020/"><em>ANALISIS KENDARAAN LISTRIK.</em></a>
+S1 thesis, Universitas Malikussaleh.</td></tr>
+<tr class="ep_search_result"><td>2.</td><td>
+<a href="/id/eprint/18021/">Karya Tanpa Metadata</a></td></tr></table>"#;
+        let items = parse_eprint_list(&parse(html), 10).unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].id, "18020");
+        assert_eq!(items[0].title, "ANALISIS KENDARAAN LISTRIK.");
+        assert_eq!(items[0].authors, vec!["Taqwa, Heru"]);
+        assert_eq!(items[0].year, Some(2026));
+        assert!(items[1].authors.is_empty());
+        assert_eq!(items[1].year, None);
     }
 
     #[test]
