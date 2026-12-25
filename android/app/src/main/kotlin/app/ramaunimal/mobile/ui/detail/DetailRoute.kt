@@ -163,8 +163,8 @@ private fun DetailContent(
 
     // Tombol baca hanya untuk PDF — berkas lain (docx dsb.) tetap bisa
     // diunduh lewat baris berkas, tanpa membuka pembaca yang pasti gagal.
-    val berkasPdf = detail.files.firstOrNull { it.main && it.isPdf }
-        ?: detail.files.firstOrNull { it.isPdf }
+    val berkasBaca = detail.files.firstOrNull { it.main && it.isReadable }
+        ?: detail.files.firstOrNull { it.isReadable }
 
     LazyColumn(
         modifier = modifier,
@@ -274,10 +274,10 @@ private fun DetailContent(
 
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val pdf = berkasPdf
-                if (pdf != null) {
+                val readable = berkasBaca
+                if (readable != null) {
                     Button(
-                        onClick = { unduh(pdf, buka = true) },
+                        onClick = { unduh(readable, buka = true) },
                         enabled = mengunduh == null,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -329,9 +329,11 @@ private fun DetailContent(
     }
 }
 
-private val FileRef.isPdf: Boolean
+private val FileRef.isReadable: Boolean
     get() = mime.contains("pdf", ignoreCase = true) ||
-        filename.endsWith(".pdf", ignoreCase = true)
+        mime.contains("epub", ignoreCase = true) ||
+        filename.endsWith(".pdf", ignoreCase = true) ||
+        filename.endsWith(".epub", ignoreCase = true)
 
 @Composable
 private fun FileRow(

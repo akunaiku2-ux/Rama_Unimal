@@ -21,7 +21,7 @@
 ## Status
 
 Fase F0–F9 **LULUS** — termasuk rilis resmi
-[v0.1.0 … v1.0.9](https://github.com/akunaiku2-ux/Rama_Unimal/releases)
+[v0.1.0 … v1.0.10](https://github.com/akunaiku2-ux/Rama_Unimal/releases)
 (APK terbit tiap perbaikan, update-in-place). Sejak **v0.1.2** seluruh
 layar memakai data nyata inti Rust (fixture hanya untuk uji JVM). Bukti
 rinci di [docs/STATUS.md](docs/STATUS.md), celah yang masih terbuka di
