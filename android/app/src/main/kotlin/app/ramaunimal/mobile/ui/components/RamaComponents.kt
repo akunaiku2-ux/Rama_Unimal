@@ -86,7 +86,7 @@ fun ItemRow(
     }
 }
 
-/** Baris penulis teratas: nama + jumlah karya (angka dummy fixture). */
+/** Baris penulis teratas dari statistik server nyata. */
 @Composable
 fun AuthorRow(
     name: String,
