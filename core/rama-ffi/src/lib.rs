@@ -765,7 +765,7 @@ mod tests {
             }));
             assert!(panic.is_err());
 
-            let mut wrapped = Box::pin(uniffi::deps::async_compat::Compat::new(async {
+            let mut wrapped = std::pin::pin!(uniffi::deps::async_compat::Compat::new(async {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }));
             let deadline = Instant::now() + Duration::from_secs(2);
