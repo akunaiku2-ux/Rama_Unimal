@@ -6,9 +6,10 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 ## Umum
 
 1. **F0–F8 lulus; F9 (rilis resmi — `release.yml`, rentang rilis
-   [v0.1.0 … v1.0.7](https://github.com/akunaiku2-ux/Rama_Unimal/releases))
+   [v0.1.0 … v1.0.9](https://github.com/akunaiku2-ux/Rama_Unimal/releases))
    selesai.**
-   EPUB, ringkasan AI, dan optimasi ukuran lanjutan menyusul. Status F2
+   Pembaca EPUB dan optimasi ukuran lanjutan menyusul; ringkasan ekstraktif
+   lokal sudah tersedia tanpa mengirim data. Status F2
    diperbarui (D-030): sejak **v0.1.2** seluruh layar memakai **data nyata**
    inti Rust (fixture hanya untuk uji JVM); tombol unduh berkas dan login
    akun **aktif**; tombol **kutip (BibTeX) masih nonaktif** (ekspor sitasi
@@ -118,17 +119,20 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     status sibuk + pesan galat. Tombol "Kutip (BibTeX)" juga aktif: inti
     Rust `rama-cite` membentuk sitasi dari metadata detail dan UI menyalinnya
     ke clipboard tanpa jaringan tambahan.
-24. EPUB dan ringkasan AI belum dikerjakan (urutan pemilik: PDF dahulu,
-    D-021).
+24. Ringkasan otomatis kini tersedia secara **ekstraktif lokal** dari abstrak
+    (maksimal tiga kalimat/600 karakter), deterministik dan tanpa mengirim
+    data. Ini sengaja tidak dilabeli AI generatif. Pembaca EPUB belum tersedia;
+    katalog nyata yang terverifikasi saat ini menyediakan PDF/dokumen biasa.
 25. Kecepatan render PDF, waktu unduh jaringan nyata, dan konsumsi memori
     pembaca: `[BELUM DIVERIFIKASI DI PERANGKAT]` — rencana di
     `DEVICE_TEST_PLAN.md` skenario 6–7.
 
 ## F6 — akun/login
 
-26. **Sesi login tidak dipersist** — klien login dibuat baru per
-    panggilan; status hanya hidup di memori UI (`LoginModel`). Perangkat
-    kehilangan memori komposisi kembali ke layar masuk.
+26. **Sesi login tidak dipersist lintas proses** demi tidak menyimpan
+    kredensial. `LoginModel` kini dihoist ke akar aplikasi sehingga status
+    login tetap hidup saat pengguna berpindah tab/layar selama proses yang
+    sama; setelah proses mati pengguna wajib login kembali.
 27. **Tautan dashboard tidak menavigasi** — daftar F6 menampilkan label
     + href sebagai teks baca-saja; membuka halaman akun terautentikasi
     butuh lapisan navigasi yang sengaja tidak dibangun (tanpa WebView).

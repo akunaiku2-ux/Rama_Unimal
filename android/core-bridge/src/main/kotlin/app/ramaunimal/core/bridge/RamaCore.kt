@@ -71,6 +71,9 @@ object RamaCore {
     /** Detail karya dari JSON export resmi (judul/penulis/berkas unduh). */
     suspend fun itemDetail(id: String): ItemDetail = ffiItemDetail(id)
 
+    /** Ringkasan ekstraktif lokal, deterministik, tanpa jaringan. */
+    fun summarizeAbstract(text: String): String = ffiSummarizeAbstract(text)
+
     /** BibTeX lokal dari metadata karya yang sudah dimuat. */
     fun citeBibtex(
         id: String,

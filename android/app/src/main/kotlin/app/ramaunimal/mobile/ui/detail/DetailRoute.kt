@@ -218,6 +218,16 @@ private fun DetailContent(
         if (detail.abstrak.isNotBlank()) {
             item(key = "abstract") {
                 HorizontalDivider()
+                SectionHeader(title = stringResource(R.string.detail_summary))
+                Text(
+                    text = Core.summarizeAbstract(detail.abstrak),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.detail_summary_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 SectionHeader(title = stringResource(R.string.detail_abstract))
                 Text(
                     text = detail.abstrak,

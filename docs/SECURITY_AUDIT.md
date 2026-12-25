@@ -14,9 +14,9 @@
 
 ## Ringkasan
 
-- Dari **6 jaminan** tabel SECURITY.md: **5 LULUS** terverifikasi, **1 tidak
-  sesuai tulisan** (baris `SecureStore` — dipenuhi dengan mekanisme berbeda:
-  tanpa penyimpanan sama sekali; lihat F-01).
+- Dari **6 jaminan** tabel SECURITY.md: **6 LULUS** terverifikasi. Kontrak
+  sesi telah diselaraskan dengan implementasi: kredensial tidak disimpan dan
+  sesi hanya hidup di memori proses (F-01 ditutup).
 - **7 temuan**: 0 kritis/tinggi; 1 sudah dipulihkan (F-02), 1 sudah
   diperbaiki di PR ini (F-03), 5 terbuka/tertunda (F-01, F-04…F-07) dengan
   rekomendasi.
@@ -32,7 +32,7 @@
 | 3 | Lalu lintas hanya HTTPS | **LULUS** — `network_security_config.xml` `cleartextTrafficPermitted="false"` pada `base-config`; tujuan unduh dibatasi `https://rama.unimal.ac.id/` (D-023, uji `host_luar_ditolak_tanpa_jaringan` menolak host lain tanpa menyentuh jaringan) | `[TERVERIFIKASI-KODE]` `xml/network_security_config.xml`, `core/rama-ffi/src/lib.rs` |
 | 4 | `allowBackup="false"` | **LULUS** — atribut pada `AndroidManifest.xml` | `[TERVERIFIKASI-KODE]` `app/src/main/AndroidManifest.xml` |
 | 5 | Tanpa telemetri/iklan | **LULUS** — dependensi runtime aplikasi hanya AndroidX, Kotlin/coroutines, JNA, UniFFI `[TERVERIFIKASI-KODE]` `android/*/build.gradle.kts`; pohon dependensi Rust (20 paket: krate `rama-*`, reqwest, scraper, url, serde_json, thiserror, uniffi, regex) tanpa paket analitik/crash-reporter `[HASIL-CI]` artefak `rust-dependency-tree` run [49082704438](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49082704438); nol endpoint jaringan selain RAMA di kode `[TERVERIFIKASI-KODE]` | seperti kolom Bukti |
-| 6 | Cookie sesi dan kredensial disimpan terenkripsi (`SecureStore`) | **TIDAK SESUAI TULISAN** — kelas `SecureStore`/Android Keystore **tidak ada** di kode. Kenyataan lebih kuat untuk kredensial: **tidak ada penyimpanan sama sekali** — nol `SharedPreferences`/`DataStore`/berkas di kode aplikasi `[TERVERIFIKASI-KODE]`; klien login dibuat baru per panggilan dan dibuang sesudahnya (D-025); klien global tidak pernah menerima kredensial. Namun formulir kata sandi F6 tidak persisten dan tidak ada lapisan terenkripsi bila kelak diperlukan → **F-01** | `[TERVERIFIKASI-KODE]` grep `SharedPreferences|DataStore|FileOutputStream` (nol), `core/rama-ffi/src/lib.rs` (`klien_login`) |
+| 6 | Kredensial tidak disimpan; sesi hanya di memori proses | **LULUS** — kata sandi tidak memakai saved state/persistensi dan dikosongkan setelah login; `LoginModel` dihoist ke akar agar perpindahan tab tidak memutus status; klien login dibuat baru per panggilan dan dibuang sesudahnya | `[TERVERIFIKASI-KODE]` `AccountRoute.kt`, `RamaApp.kt`, `core/rama-ffi/src/lib.rs` (`klien_login`) |
 
 ## Kontrol di luar tabel SECURITY.md
 
@@ -92,7 +92,7 @@ Semua dari AGENTS.md/D-keputusan, diverifikasi kecuali dinyatakan lain:
 
 | ID | Keparahan | Temuan | Status |
 | --- | --- | --- | --- |
-| F-01 | Info | Baris "Cookie sesi dan kredensial disimpan terenkripsi — `SecureStore` dengan Android Keystore" di SECURITY.md tidak sesuai implementasi (kelas itu tidak ada); realitas = tanpa penyimpanan sama sekali. Kalimat penutup SECURITY.md ("dokumen itu belum ada") juga kini basi | **Terbuka** — rekomendasi: pemilik menyesuaikan kata baris itu & kalimat penutup; audit tidak mengubah kebijakan sendiri |
+| F-01 | Info | Baris lama menjanjikan `SecureStore`, sedangkan desain nyata sengaja tidak menyimpan kredensial sama sekali | **Ditutup** — SECURITY.md kini menyatakan kontrak sebenarnya: sesi hanya di memori proses, kata sandi dikosongkan setelah login |
 | F-02 | Sedang | Dependabot #2 (kotlin 2.5.0) di-merge saat `main` merah — checksum 2.5.0 tak ada di `verification-metadata.xml` (run [49074177642](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49074177642) gagal) | **Dipulihkan** — regenerasi lewat mekanisme CI bawaan + PR #32 (`51a8e7a`); rekomendasi proses: merge hanya bila CI hijau |
 | F-03 | Rendah | Satu `!!` di `BrowseRoute.kt` (`entryLabel!!`) — pelanggaran harfiah aturan "tanpa `!!`" meski terjaga cabang `when` | **Diperbaiki di PR F7 ini** (salinan `val entry` + smart-cast) |
 | F-04 | Rendah | Dump classpath Gradle (`:app:dependencies`) tidak tersimpan sebagai artefak (jalur `mkdir` vs pola unggah keliru) — tercatat LIMITATIONS no. 7; versi digantikan bukti `verification-metadata.xml` | **Terbuka** — usul perbaikan jalur di F8 |

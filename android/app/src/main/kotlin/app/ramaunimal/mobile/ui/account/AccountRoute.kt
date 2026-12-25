@@ -57,14 +57,13 @@ fun AccountRoute(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val model = remember { LoginModel() }
     val scope = rememberCoroutineScope()
 
     var username by rememberSaveable { mutableStateOf("") }
     // Kata sandi sengaja TIDAK rememberSaveable: tidak boleh bertahan
     // melewati siklus compose atau tersimpan di saved state.
     var password by remember { mutableStateOf("") }
-    var state by remember { mutableStateOf<LoginState>(LoginState.Idle) }
+    var state by remember(model) { mutableStateOf(model.state) }
 
     LaunchedEffect(model) {
         model.onChange = { next -> state = next }

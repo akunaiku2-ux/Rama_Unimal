@@ -38,6 +38,28 @@ pub fn cite_bibtex(id: String, title: String, authors: Vec<String>, date: String
     })
 }
 
+/// Ringkasan ekstraktif lokal: ambil hingga tiga kalimat pertama dan batasi
+/// 600 karakter Unicode. Deterministik, tanpa model, jaringan, atau telemetri.
+#[uniffi::export]
+pub fn summarize_abstract(text: String) -> String {
+    let clean = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut summary = String::new();
+    let mut sentences = 0;
+    for ch in clean.chars().take(600) {
+        summary.push(ch);
+        if matches!(ch, '.' | '!' | '?') {
+            sentences += 1;
+            if sentences == 3 {
+                break;
+            }
+        }
+    }
+    if summary.chars().count() < clean.chars().count() && !summary.ends_with(['.', '!', '?']) {
+        summary.push('…');
+    }
+    summary
+}
+
 /// Galat FFI — varian satuan agar aman melintasi batas UniFFI.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
@@ -771,6 +793,18 @@ mod tests {
             "tidak diketahui".to_string(),
         );
         assert!(!tanpa_tahun.contains("year ="));
+    }
+
+    #[test]
+    fn ringkasan_abstrak_lokal_terbatas() {
+        assert_eq!(
+            summarize_abstract("Kalimat satu. Kalimat dua! Kalimat tiga? Keempat.".to_string()),
+            "Kalimat satu. Kalimat dua! Kalimat tiga?"
+        );
+        let panjang = "kata ".repeat(200);
+        let result = summarize_abstract(panjang);
+        assert!(result.chars().count() <= 601);
+        assert!(result.ends_with('…'));
     }
 
     #[test]

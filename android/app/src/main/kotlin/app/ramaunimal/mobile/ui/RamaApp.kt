@@ -116,6 +116,7 @@ fun RamaApp(
             )
 
             ScreenKey.ACCOUNT -> AccountRoute(
+                model = loginModel,
                 onOpenSettings = { commit(NavModel.push(stack, ScreenKey.SETTINGS)) },
                 modifier = modifier,
             )
