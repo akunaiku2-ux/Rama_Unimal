@@ -111,8 +111,8 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
     host RAMA, D-023) dan dibuka lewat pembaca bawaan — **teruji end-to-end
     dari CI** terhadap server nyata (probe
     [49270150949](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49270150949):
-    `file.url` → `download_document` → byte > 0 + kepala `%PDF`). Yang belum
-    ada: file picker/pemilihan berkas pengguna di luar katalog; PDF contoh
+    `file.url` → `download_document` → byte > 0 + kepala `%PDF`). File picker kini menerima PDF/EPUB lokal ke sandbox dengan batas 64 MiB,
+    signature dasar, nama aman, dan penulisan parsial atomik. PDF contoh
     ber-URL-tetap (hasil inspeksi F1) tetap berfungsi sebagai berkas contoh
     mandiri di layar pembaca.
 23. Tombol "Unduh PDF" (per-bkas, dan "Baca PDF") **sudah aktif** dengan
@@ -147,8 +147,8 @@ fase. Tidak ada placeholder; setiap butir menyatakan keadaan sebenarnya.
 ## F8 — rilis
 
 29. Build CI non-tag dapat memakai keystore sementara; **rilis resmi tag
-   memakai keystore pemilik** bila secret tersedia. v1.0.8 terbukti berlabel
-   `pemilik` pada run 51760508123 dengan sidik jari yang sama seperti rilis
+   memakai keystore pemilik** bila secret tersedia. v1.0.11 terbukti dibangun dan diverifikasi pada run 51787349529;
+   rangkaian rilis memakai sidik jari pemilik yang konsisten sejak run 51760508123 dengan sidik jari yang sama seperti rilis
    sebelumnya. Build lokal tanpa environment penandatangan tetap unsigned.
 30. **Anggaran debug ≤ 14,5 MB (D-022) terlampaui** — kini 17,94 MB
    arm64 / 16,17 MB v7a (run 49089287783) `[HIPOTESIS]` akibat perubahan

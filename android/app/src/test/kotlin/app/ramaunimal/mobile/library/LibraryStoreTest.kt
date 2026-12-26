@@ -17,7 +17,7 @@ class LibraryStoreTest {
         }
 
     @Test
-    fun daftarPdf_pdf_dan_epub_terisi_urut_terbaru() {
+    fun daftarBerkas_pdf_dan_epub_terisi_urut_terbaru() {
         val dir = folderTemp()
         File(dir, "a.pdf").apply { writeText("isi"); setLastModified(1_000L) }
         File(dir, "b.PDF").apply { writeText("isi"); setLastModified(3_000L) }
@@ -25,15 +25,38 @@ class LibraryStoreTest {
         File(dir, "c.txt").apply { writeText("bukan pdf"); setLastModified(9_000L) }
         File(dir, "kosong.pdf").apply { setLastModified(8_000L) } // 0 byte — bukan unduhan
 
-        val hasil = LibraryStore.daftarPdf(dir)
+        val hasil = LibraryStore.daftarBerkas(dir)
 
         assertEquals(listOf("buku.epub", "b.PDF", "a.pdf"), hasil.map { it.name })
     }
 
     @Test
-    fun daftarPdf_folder_tidak_ada_jadi_kosong() {
+    fun daftarBerkas_folder_tidak_ada_jadi_kosong() {
         val hilang = File(folderTemp(), "tak-ada")
-        assertEquals(emptyList<File>(), LibraryStore.daftarPdf(hilang))
+        assertEquals(emptyList<File>(), LibraryStore.daftarBerkas(hilang))
+    }
+
+    @Test
+    fun importDocument_memvalidasi_signature_nama_dan_duplikat() {
+        val dir = folderTemp()
+        val first = LibraryStore.importDocument("%PDF-1.7 isi".byteInputStream(), "../skripsi?.pdf", dir)
+        val second = LibraryStore.importDocument("%PDF-1.7 isi".byteInputStream(), "../skripsi?.pdf", dir)
+
+        assertEquals("skripsi.pdf", first.name)
+        assertEquals("skripsi (2).pdf", second.name)
+        assertTrue(first.readText().startsWith("%PDF"))
+    }
+
+    @Test
+    fun importDocument_menolak_format_dan_signature_palsu_tanpa_part() {
+        val dir = folderTemp()
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            LibraryStore.importDocument("bukan zip".byteInputStream(), "buku.epub", dir)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            LibraryStore.importDocument("isi".byteInputStream(), "catatan.txt", dir)
+        }
+        assertEquals(emptyList<String>(), dir.list()?.toList())
     }
 
     @Test
