@@ -95,10 +95,10 @@ Semua dari AGENTS.md/D-keputusan, diverifikasi kecuali dinyatakan lain:
 | F-01 | Info | Baris lama menjanjikan `SecureStore`, sedangkan desain nyata sengaja tidak menyimpan kredensial sama sekali | **Ditutup** — SECURITY.md kini menyatakan kontrak sebenarnya: sesi hanya di memori proses, kata sandi dikosongkan setelah login |
 | F-02 | Sedang | Dependabot #2 (kotlin 2.5.0) di-merge saat `main` merah — checksum 2.5.0 tak ada di `verification-metadata.xml` (run [49074177642](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49074177642) gagal) | **Dipulihkan** — regenerasi lewat mekanisme CI bawaan + PR #32 (`51a8e7a`); rekomendasi proses: merge hanya bila CI hijau |
 | F-03 | Rendah | Satu `!!` di `BrowseRoute.kt` (`entryLabel!!`) — pelanggaran harfiah aturan "tanpa `!!`" meski terjaga cabang `when` | **Diperbaiki di PR F7 ini** (salinan `val entry` + smart-cast) |
-| F-04 | Rendah | Dump classpath Gradle (`:app:dependencies`) tidak tersimpan sebagai artefak (jalur `mkdir` vs pola unggah keliru) — tercatat LIMITATIONS no. 7; versi digantikan bukti `verification-metadata.xml` | **Terbuka** — usul perbaikan jalur di F8 |
+| F-04 | Rendah | Dump classpath Gradle dahulu tidak tersimpan sebagai artefak | **Ditutup pada F8** — jalur artefak diperbaiki; versi tetap dikunci verification metadata |
 | F-05 | Info | Login end-to-end dengan kredensial nyata ke RAMA belum pernah dijalankan dari CI (uji F6 memakai server lokal in-process) | **Tertunda** — LIMITATIONS no. 28; ranah pemilik/perangkat |
-| F-06 | Info | Aturan R8 `consumer-rules.pro` dan kebersihan WebView pada APK **release** masih `[HIPOTESIS]` (pengecualian `LinkifyCompat` hilang setelah R8) | **Tertunda** — F8 |
-| F-07 | Rendah | `APK_SCAN_FORBIDDEN` (pemindaian varian kredensial mentah/base64/URL ke APK) belum dipasang di workflow — kemampuan ada di `apk_verify.py`, env kosong | **Terbuka** — usul: setel dari secret di job `apk / verifikasi` (F8) |
+| F-06 | Info | Aturan R8 dan kebersihan WebView release belum terbukti saat audit awal | **Ditutup pada F8** — release menjalankan R8 dan pemindaian ketat tanpa pengecualian WebView |
+| F-07 | Rendah | Pemindaian varian kredensial belum dipasang saat audit awal | **Ditutup pada F8** — `APK_SCAN_FORBIDDEN` dipasang pada CI debug/release dan workflow rilis |
 
 ## Bukti utama
 

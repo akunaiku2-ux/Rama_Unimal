@@ -1,6 +1,9 @@
 package app.ramaunimal.mobile.ui.library
 
+import android.provider.OpenableColumns
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +24,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +50,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Tab Tersimpan — daftar PDF yang sudah diunduh ke folder baca aplikasi
+ * Tab Tersimpan — daftar PDF/EPUB yang diunduh atau diimpor ke folder baca aplikasi
  * (dari layar detail). Ketuk untuk membaca; tombol hapus membuang berkas
  * (bisa diunduh ulang dari detail). Folder kosong → status kosong jujur.
  */
@@ -60,17 +65,51 @@ fun LibraryRoute(
     var berkas by remember { mutableStateOf<List<File>>(emptyList()) }
     var muatUlang by remember { mutableIntStateOf(0) }
     var akanHapus by remember { mutableStateOf<File?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val pesanImporGagal = stringResource(R.string.library_import_failed)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        } ?: "dokumen"
+                    val saved = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri).use { input ->
+                            requireNotNull(input)
+                            LibraryStore.importDocument(input, name, LibraryStore.folder(context.filesDir))
+                        }
+                    }
+                    muatUlang++
+                    onOpenReader(saved.absolutePath)
+                } catch (_: Throwable) {
+                    snackbar.showSnackbar(pesanImporGagal)
+                }
+            }
+        }
+    }
 
     LaunchedEffect(muatUlang) {
         berkas = withContext(Dispatchers.IO) {
-            LibraryStore.daftarPdf(LibraryStore.folder(context.filesDir))
+            LibraryStore.daftarBerkas(LibraryStore.folder(context.filesDir))
         }
     }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
         modifier = modifier.fillMaxSize(),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_library)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_library)) },
+                actions = {
+                    TextButton(onClick = { launcher.launch(arrayOf("application/pdf", "application/epub+zip")) }) {
+                        Text(stringResource(R.string.library_import))
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { innerPadding ->
         val contentModifier = Modifier
             .fillMaxSize()

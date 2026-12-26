@@ -26,6 +26,11 @@ Terakhir diperbarui: 2026-12-25 (UTC). Label kejujuran:
   bab, integrasi unduh/detail/Tersimpan, serta uji JVM. Tidak ada WebView,
   eksekusi skrip, atau pengiriman isi buku. Bukti CI/rilis menyusul.
 
+- [TERVERIFIKASI-KODE] Pekerjaan berikutnya menambahkan impor PDF/EPUB dari
+  document picker: salin terbatas 64 MiB, validasi signature, sanitasi nama,
+  nama duplikat deterministik, dan berkas `.part` yang dibersihkan saat gagal.
+  Tab Tersimpan membuka hasil impor langsung; uji JVM mencakup sukses/gagal.
+
 ## Riwayat sesi — 2026-12-14 (UTC)
 
 - [TERVERIFIKASI-KODE] Branch aktif `arena/704dc90c-rama-unimal`, basis

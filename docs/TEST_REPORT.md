@@ -1,6 +1,6 @@
 # Laporan pengujian
 
-Terakhir diperbarui: 2026-12-14 (UTC). Label: `[TERVERIFIKASI-KODE]`,
+Terakhir diperbarui: 2026-12-25 (UTC). Label: `[TERVERIFIKASI-KODE]`,
 `[HASIL-INSPEKSI]`, `[DARI-DOKUMENTASI]`, `[HASIL-CI]`, `[HASIL-PERANGKAT]`,
 `[HIPOTESIS]`.
 
@@ -8,6 +8,7 @@ Terakhir diperbarui: 2026-12-14 (UTC). Label: `[TERVERIFIKASI-KODE]`,
 
 | Komponen | Bukti | Hasil |
 | --- | --- | --- |
+| EPUB + impor dokumen, PR aktif | CI PR pekerjaan lanjutan | [TERVERIFIKASI-KODE] parser EPUB aman, navigasi bab, PDF/EPUB Tersimpan, impor picker dengan batas/signature/atomic temp; bukti run diisi setelah CI |
 | Rust + Android debug, PR #69 | [49230913335](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49230913335), SHA `a89c280` | [HASIL-CI] `success`: supply-chain, fmt/clippy/test, Android debug, verifikasi APK, laporan; release dilewati pada PR |
 | APK debug per ABI | Artefak `16725695183`, run 49230913335 | [HASIL-CI] arm64-v8a dan armeabi-v7a; 30.507.395 byte total; verifikasi ABI, konten terlarang, zipalign, signing lulus |
 | Baseline main | [49221890477](https://github.com/akunaiku2-ux/Rama_Unimal/actions/runs/49221890477), SHA `a498953` | [HASIL-CI] `success`; debug/verify-debug dilewati pada push main; artefak release tersedia |
